@@ -1,0 +1,129 @@
+#pragma once
+// Shared types and functions between main.cpp (core), ui.cpp (screens) and menu.cpp.
+#include <Arduino.h>
+#include <functional>
+#include "config.h"
+
+#define LOG(...) Serial.printf(__VA_ARGS__)
+
+// ---------------------------------------------------------------- data
+constexpr int MAX_EVENTS = 48;
+
+struct Event {
+  uint32_t s, e;  // UTC seconds
+  uint32_t k;     // series key (same for every occurrence of a recurring meeting)
+  uint8_t g;      // other guests
+  uint8_t f;      // 1 = "Show as: Free"
+  char t[41];
+};
+
+// Survives deep sleep (RTC memory); reset on power loss.
+struct State {
+  uint32_t magic;
+  uint32_t boots;
+  uint8_t n;
+  Event ev[MAX_EVENTS];
+  int16_t tz;           // minutes east of UTC
+  uint32_t lastSyncOk;  // 0 = never
+  uint32_t nextSyncAt;
+  uint8_t fails;
+  char lastErr[40];
+  uint32_t shownHash;
+  bool wifiCached;
+  uint8_t bssid[6];
+  int32_t channel;
+  uint8_t netIdx;  // saved network used last time
+  int8_t lastBatt; // last battery % shown (-1 = none), to hide noise on battery
+  uint32_t chimedFor;  // meeting (key ^ start) the chime last played for
+  uint32_t battRefT;   // on battery since (0 = on the cable or unknown)
+  int8_t battRefPct;   // charge at battRefT
+};
+extern State st;
+
+// Saved Wi-Fi networks (networks.cpp), kept in flash.
+struct WifiNet {
+  char ssid[33];
+  char pass[65];
+};
+constexpr int MAX_NETS = 6;
+void loadNetworks();
+int netCount();
+const WifiNet &netAt(int i);
+void addNet(const char *ssid, const char *pass);
+void forgetNet(int i);
+const char *calendarUrl();  // nullptr if not set
+void setCalendarUrl(const char *url);
+bool connectWifi();
+void wifiOff();
+
+// Phone setup (portal.cpp): badge hotspot + QR code + web page.
+enum class SetupResult { Saved, Cancelled, TimedOut };
+SetupResult runWifiSetup();
+
+// Saved in flash (NVS): survives power loss and reflashing.
+struct Settings {
+  uint8_t version = 1;
+  uint8_t syncMin = 30;
+  uint8_t workStart = 8, workEnd = 19;
+  bool weekends = false;    // keep syncing on Sat/Sun
+  bool showTitles = true;   // meeting title on the badge
+  bool alertNew = true;     // default for meetings you haven't chosen
+  bool alertSolo = true;    // events with no other guests
+  bool alertFree = false;   // events marked "Show as: Free"
+  bool chime = true;        // sound when a meeting starts
+  // New fields go at the end: older saved settings load into the fields they had.
+};
+extern Settings cfg;
+
+void playChime();  // audio.cpp: two-note chime, ~1.2 s
+
+// ---------------------------------------------------------------- core (main.cpp)
+bool eventAlerts(const Event &e);
+bool hasChoice(uint32_t key);
+void setChoice(uint32_t key, bool on);
+void clearChoices();
+void saveSettings();
+bool syncCalendar(uint32_t &now);
+void setErr(const char *fmt, ...);
+uint32_t rtcNow();  // current UTC, 0 if unknown
+float batteryVolts();
+int batteryPercent(float v);  // -1 = no battery
+void fmtTime(uint32_t utc, char *out, size_t n);
+const char *dayLabel(uint32_t utc, uint32_t now);  // "", "Tomorrow" or weekday
+const char *weekday(uint32_t utc);
+
+// ---------------------------------------------------------------- screens (ui.cpp)
+enum class Screen : uint8_t { Free, Busy, NoData, Critical, Maintenance };
+
+struct View {
+  Screen screen;
+  const Event *cur = nullptr, *next = nullptr;
+  bool stale = false, lowBatt = false;
+  int battPct = -1;
+  uint32_t now = 0;
+};
+
+uint32_t viewHash(const View &v);
+void render(const View &v);  // full refresh, powers the panel on and off
+// Flash-free update from what the panel shows now (`from`) to `to`: only changed pixels.
+void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSyncing);
+
+// Menu drawing (panel stays powered between frames, partial refresh).
+struct Row {
+  char text[48];
+  char value[12];
+  int8_t check = -1;  // -1 none, 0 unchecked, 1 checked
+};
+void epdOn();
+void epdOff();
+void drawList(const char *title, const Row *rows, int n, int cursor, bool full);
+void drawLines(const char *title, const char *const *lines, int n, bool full);
+void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full);
+
+// Battery % shown in the status bar on every screen (-1 = USB, no battery).
+extern int uiBattPct;
+extern bool uiCharging;  // USB connected to a computer (charging)
+extern bool uiSyncing;   // show "Syncing..." instead of the sleep mark
+
+// ---------------------------------------------------------------- menu (menu.cpp)
+void runMenu();

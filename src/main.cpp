@@ -1,0 +1,505 @@
+// Meeting Badge: Google Calendar status on a Waveshare ESP32-S3-ePaper-1.54 (V2).
+//
+// Every wake is short: read the time from the PCF85063, sync the calendar over
+// Wi-Fi only when due, redraw only if the screen content changed, then deep
+// sleep until the next meeting start/end (RTC alarm) or the next sync.
+//
+// Buttons while asleep:  BOOT = sync now (hold ~1 s: stay awake for flashing)
+//                        PWR  = open the menu
+#include <Arduino.h>
+#include <Wire.h>
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include <Preferences.h>
+#include <esp_sleep.h>
+#include <driver/rtc_io.h>
+#include <sys/time.h>
+
+#include "app.h"
+#include "google_roots.h"
+#include "pcf85063.h"
+constexpr uint32_t MAGIC = 0xBAD6E007;  // bump when State changes layout
+
+RTC_DATA_ATTR State st;
+Settings cfg;
+static PCF85063 rtc;
+static bool rtcOk = false;
+
+// ---------------------------------------------------------------- settings + meeting choices (NVS)
+struct Choice {
+  uint32_t key;
+  uint8_t on;
+};
+constexpr int MAX_CHOICES = 96;
+static Choice choices[MAX_CHOICES];
+static uint8_t nChoices = 0;
+static Preferences prefs;
+
+static void loadSettings() {
+  prefs.begin("badge", true);
+  Settings s;
+  // Settings saved by an older firmware are shorter: the newer fields keep their defaults.
+  const size_t len = prefs.getBytesLength("cfg");
+  if (len >= 2 && len <= sizeof s && prefs.getBytes("cfg", &s, len) == len && s.version == Settings().version)
+    cfg = s;
+  nChoices = prefs.getBytes("choices", choices, sizeof choices) / sizeof(Choice);
+  prefs.end();
+}
+
+void saveSettings() {
+  prefs.begin("badge", false);
+  prefs.putBytes("cfg", &cfg, sizeof cfg);
+  prefs.putBytes("choices", choices, nChoices * sizeof(Choice));
+  prefs.end();
+}
+
+static int findChoice(uint32_t key) {
+  for (int i = 0; i < nChoices; i++)
+    if (choices[i].key == key) return i;
+  return -1;
+}
+
+bool hasChoice(uint32_t key) { return findChoice(key) >= 0; }
+
+// Most recent choices live at the end; the oldest is dropped when full.
+void setChoice(uint32_t key, bool on) {
+  int i = findChoice(key);
+  if (i < 0 && nChoices == MAX_CHOICES) i = 0;
+  if (i >= 0) {
+    memmove(&choices[i], &choices[i + 1], (nChoices - i - 1) * sizeof(Choice));
+    nChoices--;
+  }
+  choices[nChoices++] = {key, (uint8_t)on};
+}
+
+void clearChoices() { nChoices = 0; }
+
+bool eventAlerts(const Event &e) {
+  const int i = findChoice(e.k);
+  if (i >= 0) return choices[i].on;
+  return cfg.alertNew && (cfg.alertSolo || e.g > 0) && (cfg.alertFree || !e.f);
+}
+
+// ---------------------------------------------------------------- time
+static uint32_t toLocal(uint32_t utc) { return utc + st.tz * 60; }
+
+void fmtTime(uint32_t utc, char *out, size_t n) {
+  const uint32_t sod = toLocal(utc) % 86400;
+  snprintf(out, n, "%02lu:%02lu", sod / 3600, sod / 60 % 60);
+}
+
+static const char *const DAY_NAMES[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+
+const char *weekday(uint32_t utc) { return DAY_NAMES[(toLocal(utc) / 86400 + 4) % 7]; }
+
+const char *dayLabel(uint32_t utc, uint32_t now) {
+  const int32_t d = toLocal(utc) / 86400, today = toLocal(now) / 86400;
+  if (d == today) return "";
+  if (d == today + 1) return "Tomorrow";
+  return weekday(utc);
+}
+
+static bool isWorkday(int32_t localDay) {
+  const int wd = (localDay + 4) % 7;
+  return cfg.weekends || (wd != 0 && wd != 6);
+}
+
+static bool inWorkHours(uint32_t now) {
+  const uint32_t local = toLocal(now);
+  const int h = local % 86400 / 3600;
+  return isWorkday(local / 86400) && h >= cfg.workStart && h < cfg.workEnd;
+}
+
+static uint32_t nextWorkStart(uint32_t now) {
+  const uint32_t local = toLocal(now);
+  for (int k = 0; k < 8; k++) {
+    const int32_t day = local / 86400 + k;
+    const uint32_t start = day * 86400u + cfg.workStart * 3600u;
+    if (isWorkday(day) && start > local) return start - st.tz * 60;
+  }
+  return now + 12 * 3600;
+}
+
+uint32_t rtcNow() {
+  uint32_t now = 0;
+  return rtcOk && rtc.readEpoch(now) ? now : 0;
+}
+
+// ---------------------------------------------------------------- hardware
+enum class Wake { PowerOn, Timer, RtcAlarm, BootButton, PwrButton };
+
+static Wake wakeCause() {
+  switch (esp_sleep_get_wakeup_cause()) {
+    case ESP_SLEEP_WAKEUP_TIMER: return Wake::Timer;
+    case ESP_SLEEP_WAKEUP_EXT1: {
+      const uint64_t m = esp_sleep_get_ext1_wakeup_status();
+      if (m & (1ULL << PIN_BTN_BOOT)) return Wake::BootButton;
+      if (m & (1ULL << PIN_BTN_PWR)) return Wake::PwrButton;
+      return Wake::RtcAlarm;
+    }
+    default: return Wake::PowerOn;
+  }
+}
+
+float batteryVolts() {
+  analogSetPinAttenuation(PIN_BAT_ADC, ADC_11db);
+  uint32_t mv = 0;
+  analogReadMilliVolts(PIN_BAT_ADC);  // first sample after wake is often off
+  for (int i = 0; i < 16; i++) {
+    mv += analogReadMilliVolts(PIN_BAT_ADC);
+    delayMicroseconds(200);
+  }
+  return mv / 16 * 2 / 1000.0f;
+}
+
+// Typical Li-ion resting-voltage curve, interpolated. Reads high while charging.
+int batteryPercent(float v) {
+  if (v < 2.5f) return -1;  // no battery (USB only)
+  // Top point at 4.15 V: once the charger stops, a full cell settles around 4.15-4.2 V,
+  // and this board's divider reads a little low.
+  static const float V[] = {3.40f, 3.50f, 3.60f, 3.65f, 3.70f, 3.75f, 3.80f, 3.90f, 4.00f, 4.08f, 4.15f};
+  static const int P[] = {0, 5, 12, 20, 30, 40, 50, 65, 78, 90, 100};
+  if (v <= V[0]) return 0;
+  for (int i = 1; i < 11; i++)
+    if (v <= V[i]) return P[i - 1] + (int)((v - V[i - 1]) / (V[i] - V[i - 1]) * (P[i] - P[i - 1]));
+  return 100;
+}
+
+static void initPins() {
+  for (int p : {PIN_VBAT_HOLD, PIN_EPD_PWR, PIN_AUDIO_PWR, PIN_LED}) gpio_hold_dis((gpio_num_t)p);
+  pinMode(PIN_VBAT_HOLD, OUTPUT);
+  digitalWrite(PIN_VBAT_HOLD, HIGH);  // latch battery power first thing
+  pinMode(PIN_LED, OUTPUT);
+  digitalWrite(PIN_LED, LOW);         // LED on = awake
+  pinMode(PIN_AUDIO_PWR, OUTPUT);
+  digitalWrite(PIN_AUDIO_PWR, HIGH);  // audio off
+  pinMode(PIN_EPD_PWR, OUTPUT);
+  digitalWrite(PIN_EPD_PWR, HIGH);    // panel off until needed
+  for (int p : {PIN_BTN_BOOT, PIN_BTN_PWR, PIN_RTC_INT}) {
+    rtc_gpio_deinit((gpio_num_t)p);
+    pinMode(p, INPUT_PULLUP);
+  }
+}
+
+// ---------------------------------------------------------------- calendar sync
+void setErr(const char *fmt, ...) {
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(st.lastErr, sizeof st.lastErr, fmt, ap);
+  va_end(ap);
+  LOG("error: %s\n", st.lastErr);
+}
+
+static bool fetchCalendar(uint32_t &serverNow) {
+  WiFiClientSecure client;
+  client.setCACert(GOOGLE_ROOT_CAS);
+  HTTPClient http;
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);  // script.google.com -> googleusercontent.com
+  http.setTimeout(30000);  // Apps Script cold starts can take 10-20 s
+  const String url = String(calendarUrl()) + "&h=" + FETCH_HOURS;
+  if (!http.begin(client, url)) {
+    setErr("Bad calendar link");
+    return false;
+  }
+  // Some hotspots hand out a DNS server that doesn't answer: fall back to public DNS.
+  IPAddress relayIp;
+  if (!WiFi.hostByName("script.google.com", relayIp) || relayIp == IPAddress(0, 0, 0, 0)) {
+    LOG("DNS from %s failed, switching to 1.1.1.1 / 8.8.8.8\n", WiFi.dnsIP().toString().c_str());
+    WiFi.setDNS(IPAddress(1, 1, 1, 1), IPAddress(8, 8, 8, 8));
+    if (!WiFi.hostByName("script.google.com", relayIp) || relayIp == IPAddress(0, 0, 0, 0)) {
+      setErr("No internet on this Wi-Fi");
+      http.end();
+      return false;
+    }
+  }
+  const uint32_t t0 = millis();
+  int code = http.GET();
+  if (code < 0) {  // network hiccup or cold start: one more try
+    char tls[80] = "";
+    client.lastError(tls, sizeof tls);
+    IPAddress ip;
+    const bool dns = WiFi.hostByName("script.google.com", ip);
+    LOG("GET failed (%d) after %lums, dns=%s tls='%s', retrying\n", code, millis() - t0,
+        dns ? ip.toString().c_str() : "FAILED", tls);
+    http.end();
+    delay(2000);
+    http.begin(client, url);
+    code = http.GET();
+  }
+  if (code != HTTP_CODE_OK) {
+    char tls[80] = "";
+    client.lastError(tls, sizeof tls);
+    IPAddress ip;
+    if (code < 0 && (!WiFi.hostByName("script.google.com", ip) || ip == IPAddress(0, 0, 0, 0)))
+      setErr("No internet (DNS)");
+    else if (code < 0 && tls[0]) setErr("TLS: %s", tls);
+    else setErr(code < 0 ? "HTTPS failed (%d)" : "HTTP %d", code);
+    http.end();
+    return false;
+  }
+  const String body = http.getString();
+  http.end();
+  LOG("relay %d bytes in %lums\n", body.length(), millis() - t0);
+
+  JsonDocument doc;
+  if (deserializeJson(doc, body)) {
+    setErr(body.startsWith("<") ? "Got HTML: check access" : "Bad JSON");
+    return false;
+  }
+  if (doc["error"].is<const char *>()) {
+    setErr("Relay: %s", doc["error"].as<const char *>());
+    return false;
+  }
+  serverNow = doc["now"] | 0;
+  if (serverNow < 1735689600) {  // 2025-01-01
+    setErr("Relay sent no time");
+    return false;
+  }
+  st.tz = doc["tz"] | 0;
+  st.n = 0;
+  for (JsonObject o : doc["ev"].as<JsonArray>()) {
+    if (st.n >= MAX_EVENTS) break;
+    Event &ev = st.ev[st.n++];
+    ev.s = o["s"].as<uint32_t>();
+    ev.e = o["e"].as<uint32_t>();
+    ev.k = o["k"].as<uint32_t>();  // keys use all 32 bits: `| 0` would turn half of them into 0
+    ev.g = o["g"] | 0;
+    ev.f = o["f"] | 0;
+    strlcpy(ev.t, o["t"] | "", sizeof ev.t);
+  }
+  LOG("%d events, tz %d\n", st.n, st.tz);
+  return true;
+}
+
+static void scheduleNextSync(uint32_t now, bool ok) {
+  if (ok) {
+    st.nextSyncAt = inWorkHours(now) ? now + cfg.syncMin * 60u : nextWorkStart(now);
+  } else {
+    st.nextSyncAt = now + min<uint32_t>(RETRY_BASE_S << min<int>(st.fails - 1, 5), RETRY_MAX_S);
+  }
+}
+
+// Updates `now` from the server clock on success.
+bool syncCalendar(uint32_t &now) {
+  bool ok = false;
+  uint32_t serverNow = 0;
+  if (!calendarUrl()) {
+    setErr("No calendar link: Menu > Wi-Fi");
+  } else if (connectWifi() && fetchCalendar(serverNow)) {
+    ok = true;
+    now = serverNow + 1;
+    rtcOk = rtc.setEpoch(now) || rtcOk;
+    timeval tv = {(time_t)now, 0};
+    settimeofday(&tv, nullptr);
+    st.lastSyncOk = now;
+    st.fails = 0;
+    st.lastErr[0] = 0;
+  }
+  wifiOff();
+  if (!ok) st.fails = min<int>(st.fails + 1, 20);
+  scheduleNextSync(now, ok);
+  return ok;
+}
+
+// ---------------------------------------------------------------- sleep
+[[noreturn]] static void sleepUntil(uint32_t now, uint32_t wakeAt, bool buttonsOnly) {
+  uint64_t mask = (1ULL << PIN_BTN_BOOT) | (1ULL << PIN_BTN_PWR);
+  if (!buttonsOnly) {
+    const uint32_t delta = wakeAt > now ? wakeAt - now : 15;
+    if (rtcOk && rtc.setAlarm(wakeAt + 1)) {
+      mask |= 1ULL << PIN_RTC_INT;
+      // Backup in case the alarm is missed; the ESP32's own clock can drift a few %.
+      esp_sleep_enable_timer_wakeup((uint64_t)(delta + max<uint32_t>(60, delta / 10)) * 1000000ULL);
+    } else {
+      esp_sleep_enable_timer_wakeup((uint64_t)delta * 1000000ULL);
+    }
+    LOG("sleep %lus (wake by %s)\n", delta, rtcOk ? "RTC alarm" : "timer");
+  } else {
+    rtc.disableAlarm();
+    LOG("sleep until a button press\n");
+  }
+
+  for (int p : {PIN_BTN_BOOT, PIN_BTN_PWR, PIN_RTC_INT}) {
+    rtc_gpio_init((gpio_num_t)p);
+    rtc_gpio_set_direction((gpio_num_t)p, RTC_GPIO_MODE_INPUT_ONLY);
+    rtc_gpio_pullup_en((gpio_num_t)p);
+    rtc_gpio_pulldown_dis((gpio_num_t)p);
+  }
+  esp_sleep_enable_ext1_wakeup(mask, ESP_EXT1_WAKEUP_ANY_LOW);
+  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);  // keeps pull-ups alive
+
+  epdOff();
+  digitalWrite(PIN_AUDIO_PWR, HIGH);
+  digitalWrite(PIN_LED, HIGH);  // LED off = deep sleep
+  for (int p : {PIN_EPD_PWR, PIN_AUDIO_PWR, PIN_VBAT_HOLD, PIN_LED}) gpio_hold_en((gpio_num_t)p);
+  gpio_deep_sleep_hold_en();
+  Serial.flush();
+  esp_deep_sleep_start();
+}
+
+// ---------------------------------------------------------------- main
+// What to show: only meetings you chose to be alerted about count.
+static View buildView(uint32_t now, int battPct, float vbat) {
+  View v;
+  v.now = now;
+  v.battPct = battPct;
+  v.lowBatt = battPct >= 0 && vbat < LOW_BATT_V;
+  v.stale = st.lastSyncOk && now - st.lastSyncOk > STALE_AFTER_MIN * 60u;
+  for (int i = 0; i < st.n; i++) {
+    const Event &e = st.ev[i];
+    if (!eventAlerts(e)) continue;
+    if (e.s <= now && now < e.e) {
+      if (!v.cur) v.cur = &e;
+    } else if (e.s > now && !v.next) {
+      v.next = &e;
+    }
+  }
+  if (!rtcOk || st.lastSyncOk == 0) v.screen = Screen::NoData;
+  else v.screen = v.cur ? Screen::Busy : Screen::Free;
+  return v;
+}
+
+// PWR pressed while we're busy (syncing): open the menu once the sync is done.
+static volatile bool pwrPressed = false;
+static void IRAM_ATTR onPwr() { pwrPressed = true; }
+
+void setup() {
+  initPins();
+  Serial.begin(115200);
+  const Wake wake = wakeCause();
+  const bool button = wake == Wake::BootButton || wake == Wake::PwrButton;
+  if (button || wake == Wake::PowerOn) {  // give the USB host a moment so logs show up
+    const uint32_t t0 = millis();
+    while (!Serial && millis() - t0 < 1500) delay(10);
+  }
+
+  if (st.magic != MAGIC) {
+    memset(&st, 0, sizeof st);
+    st.magic = MAGIC;
+    st.lastBatt = -1;
+  }
+  st.boots++;
+  loadSettings();
+  loadNetworks();
+
+  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  uint32_t now = 0;
+  const bool rtcPresent = rtc.begin();
+  rtcOk = rtcPresent && rtc.readEpoch(now);
+  if (rtcPresent) rtc.disableAlarm();  // clears the flag that holds INT low
+  if (rtcOk) {
+    timeval tv = {(time_t)now, 0};
+    settimeofday(&tv, nullptr);
+  }
+
+  const float vbat = batteryVolts();
+  delay(5);  // let the USB peripheral see a few frames
+  uiCharging = Serial.isPlugged();
+  int battPct = batteryPercent(vbat);
+  // On battery the charge can only go down: ignore small upward noise in the reading.
+  if (battPct >= 0 && st.lastBatt >= 0 && !uiCharging && battPct > st.lastBatt && battPct - st.lastBatt < 10)
+    battPct = st.lastBatt;
+  st.lastBatt = battPct;
+  uiBattPct = battPct;
+  // Battery-life estimate: remember where the charge stood when we came off the cable.
+  if (uiCharging || battPct < 0) st.battRefT = 0;
+  else if (rtcOk && (st.battRefT == 0 || battPct > st.battRefPct)) st.battRefT = now, st.battRefPct = battPct;
+  LOG("\n#%lu wake=%d rtc=%s now=%lu vbat=%.2f (%d%%)\n", st.boots, (int)wake, rtcOk ? "ok" : "invalid", now,
+      vbat, battPct);
+
+  if (battPct >= 0 && vbat < CRITICAL_BATT_V) {
+    View c{Screen::Critical};
+    c.battPct = battPct;
+    const uint32_t h = viewHash(c);
+    if (h != st.shownHash) render(c), st.shownHash = h;
+    sleepUntil(now, 0, true);
+  }
+
+  if (wake == Wake::PwrButton) {
+    runMenu();  // may sync, change settings and meeting choices
+    st.shownHash = 0;  // full redraw clears menu ghosting
+    if (rtcOk) now = rtcNow();
+  }
+
+  // Hold BOOT for ~1 s after pressing it: stay awake so the board can be flashed.
+  if (wake == Wake::BootButton) {
+    delay(1000);
+    if (digitalRead(PIN_BTN_BOOT) == LOW) {
+      View m{Screen::Maintenance};
+      m.battPct = battPct;
+      render(m);
+      st.shownHash = 0;
+      for (int i = MAINTENANCE_S; i > 0; i--) delay(1000);
+      if (rtcOk) now = rtcNow();
+    }
+  }
+
+  const bool syncDue = wake == Wake::BootButton || wake == Wake::PowerOn || !rtcOk ||
+                       st.lastSyncOk == 0 || now >= st.nextSyncAt;
+  pwrPressed = false;
+  attachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR), onPwr, FALLING);
+  bool markShown = false;  // the panel shows the current view with "Syncing..."
+  if (syncDue) {
+    if (button) {  // immediate feedback: the sync can take a while on a slow network
+      const View before = buildView(now, battPct, vbat);
+      if (viewHash(before) == st.shownHash) {
+        renderSwap(before, false, before, true);  // only the status bar text changes
+        markShown = true;
+      } else {
+        uiSyncing = true;
+        render(before);
+        uiSyncing = false;
+        st.shownHash = viewHash(before);
+        markShown = true;
+      }
+    }
+    syncCalendar(now);
+  }
+  detachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR));
+  if (pwrPressed && wake != Wake::PwrButton) {
+    LOG("PWR pressed during sync: opening menu\n");
+    runMenu();
+    st.shownHash = 0;
+    markShown = false;
+    if (rtcOk) now = rtcNow();
+  }
+
+  const View v = buildView(now, battPct, vbat);
+
+  // A meeting you chose just started: chime once, within 3 minutes of its start.
+  if (cfg.chime && v.cur && now - v.cur->s < 180 && st.chimedFor != (v.cur->k ^ v.cur->s)) {
+    st.chimedFor = v.cur->k ^ v.cur->s;
+    playChime();
+  }
+
+  const uint32_t h = viewHash(v);
+  if (markShown && h == st.shownHash) {
+    // Same view as before the sync: just take the mark away, no flash.
+    LOG("sync mark off\n");
+    renderSwap(v, true, v, false);
+  } else if (h != st.shownHash || markShown) {
+    LOG("redraw (screen %d)\n", (int)v.screen);
+    render(v);
+    st.shownHash = h;
+  } else {
+    LOG("screen unchanged\n");
+  }
+
+  // Next wake: earliest boundary of an alerting meeting, or the next sync.
+  uint32_t wakeAt = st.nextSyncAt;
+  for (int i = 0; i < st.n; i++) {
+    const Event &e = st.ev[i];
+    if (!eventAlerts(e)) continue;
+    if (e.s > now) wakeAt = min(wakeAt, e.s);
+    if (e.e > now) wakeAt = min(wakeAt, e.e);
+  }
+  // Redraw at local midnight so "Tomorrow" labels stay right.
+  const uint32_t midnight = (toLocal(now) / 86400 + 1) * 86400 - st.tz * 60;
+  if (v.next && dayLabel(v.next->s, now)[0]) wakeAt = min(wakeAt, midnight);
+  wakeAt = max(wakeAt, now + 15);
+  sleepUntil(now, wakeAt, false);
+}
+
+void loop() {}

@@ -1,0 +1,107 @@
+// Meeting-start chime on the ES8311 codec and the board's little speaker.
+//
+// The codec register sequence follows Espressif's ES8311 driver in esp_codec_dev 1.3.4
+// (Apache-2.0, Copyright 2023 Espressif Systems (Shanghai) CO LTD), as vendored by
+// InkBoy (github.com/kuslota/esp32-ws154, components/game_audio). The playback-only
+// low-power writes at the end are InkBoy's measured setup (MIT License,
+// Copyright (c) 2026 kuslota): ADC path off, about 8 mA less at the same loudness.
+//
+// The audio rail (GPIO42) is off except while a chime plays, so it costs nothing in sleep.
+#include <ESP_I2S.h>
+#include <Wire.h>
+#include <math.h>
+#include "app.h"
+
+static constexpr uint8_t ES8311_ADDR = 0x18;
+static constexpr uint32_t RATE = 32000;  // MCLK 8.192 MHz = 256 x fs
+static constexpr uint8_t VOLUME = 0xBF;  // DAC volume register: 0xBF = 0 dB, 0.5 dB steps
+
+static bool codecWrite(uint8_t reg, uint8_t value) {
+  Wire.beginTransmission(ES8311_ADDR);
+  Wire.write(reg);
+  Wire.write(value);
+  return Wire.endTransmission() == 0;
+}
+
+static bool codecStart() {
+  static const uint8_t seq[][2] = {
+      // es8311_open(): slave mode, MCLK from the pin
+      {0x44, 0x08}, {0x44, 0x08},  // I2C noise immunity (written twice, as Espressif does)
+      {0x01, 0x30}, {0x02, 0x00}, {0x03, 0x10}, {0x16, 0x24}, {0x04, 0x10}, {0x05, 0x00},
+      {0x0B, 0x00}, {0x0C, 0x00}, {0x10, 0x1F}, {0x11, 0x7F}, {0x00, 0x80},
+      {0x01, 0x3F}, {0x06, 0x03},  // clocks on; BCLK = MCLK / 4, not inverted
+      {0x13, 0x10}, {0x1B, 0x0A}, {0x1C, 0x6A}, {0x44, 0x58},
+      // set_fs(): I2S, 16-bit, and the 256 x fs clock dividers
+      {0x09, 0x0C}, {0x0A, 0x0C}, {0x02, 0x00}, {0x05, 0x00}, {0x03, 0x10}, {0x04, 0x10},
+      {0x07, 0x00}, {0x08, 0xFF},
+      // es8311_start(), DAC only
+      {0x00, 0x80}, {0x01, 0x3F}, {0x09, 0x0C}, {0x0A, 0x4C}, {0x17, 0xBF}, {0x0E, 0x02},
+      {0x12, 0x00}, {0x14, 0x1A}, {0x0D, 0x01}, {0x15, 0x40}, {0x37, 0x08}, {0x45, 0x00},
+      // InkBoy's playback-only, low-power setup
+      {0x0F, 0x84}, {0x0E, 0x66}, {0x0D, 0x31}, {0x01, 0x35}, {0x13, 0x00}, {0x00, 0x84},
+      // volume, unmute
+      {0x32, VOLUME}, {0x31, 0x00},
+  };
+  for (auto &w : seq)
+    if (!codecWrite(w[0], w[1])) return false;
+  return true;
+}
+
+static void codecStop() {
+  codecWrite(0x31, 0x60);  // mute
+  codecWrite(0x32, 0x00);
+  codecWrite(0x0E, 0xFF);  // power everything down (es8311_suspend)
+  codecWrite(0x12, 0x02);
+  codecWrite(0x14, 0x00);
+  codecWrite(0x0D, 0xFA);
+  codecWrite(0x00, 0x00);
+}
+
+// One bell-like note: fundamental plus a soft octave, with a fast decay.
+static void playNote(I2SClass &i2s, float hz, int ms, float amp) {
+  static int16_t buf[256 * 2];
+  const int total = RATE * ms / 1000;
+  const float tau = ms / 1000.0f / 4.0f;
+  for (int done = 0; done < total;) {
+    const int n = min(256, total - done);
+    for (int i = 0; i < n; i++) {
+      const float t = (done + i) / (float)RATE;
+      const float attack = min(1.0f, t / 0.004f);  // 4 ms fade-in: no click
+      const float env = attack * expf(-t / tau);
+      const float s = sinf(2 * PI * hz * t) + 0.3f * sinf(4 * PI * hz * t);
+      const int16_t v = (int16_t)(amp * env * s / 1.3f * 32767);
+      buf[2 * i] = buf[2 * i + 1] = v;
+    }
+    i2s.write((uint8_t *)buf, n * 4);
+    done += n;
+  }
+}
+
+void playChime() {
+  gpio_hold_dis((gpio_num_t)PIN_AUDIO_PWR);
+  digitalWrite(PIN_AUDIO_PWR, LOW);  // rail on
+  pinMode(PIN_PA_EN, OUTPUT);
+  digitalWrite(PIN_PA_EN, LOW);
+  delay(30);
+
+  I2SClass i2s;
+  i2s.setPins(PIN_I2S_BCLK, PIN_I2S_WS, PIN_I2S_DOUT, -1, PIN_I2S_MCLK);
+  if (!i2s.begin(I2S_MODE_STD, RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
+    LOG("chime: I2S failed\n");
+  } else if (!codecStart()) {
+    LOG("chime: codec not answering\n");
+  } else {
+    delay(20);
+    digitalWrite(PIN_PA_EN, HIGH);  // amplifier on only once the codec is unmuted
+    delay(20);
+    playNote(i2s, 1318.5f, 450, 0.6f);  // E6
+    playNote(i2s, 1046.5f, 700, 0.6f);  // C6
+    playNote(i2s, 0, 60, 0);            // let the DMA drain silence
+    digitalWrite(PIN_PA_EN, LOW);
+    codecStop();
+    LOG("chime played\n");
+  }
+  i2s.end();
+  digitalWrite(PIN_PA_EN, LOW);
+  digitalWrite(PIN_AUDIO_PWR, HIGH);  // rail off
+}
