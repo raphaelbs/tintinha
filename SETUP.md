@@ -1,8 +1,8 @@
-# Meeting Badge: setup
+# Tintinha setup
 
 ## 1. Calendar relay (Google Apps Script, ~5 min)
 
-1. Open <https://script.google.com>, signed in with your work Google account, and click **New project**. Name it "Meeting Badge".
+1. Open <https://script.google.com>, signed in with your work Google account, and click **New project**. Name it "Tintinha".
 2. Replace the contents of `Code.gs` with [`relay/Code.gs`](relay/Code.gs).
 3. Left sidebar: **Services (+)**, pick **Google Calendar API**, click **Add**.
 4. Pick `createToken` in the function dropdown and click **Run**. Google asks for permission to read your calendar: allow it. Copy the `TOKEN = ...` line from the execution log.
@@ -162,6 +162,8 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 
 ## Updates over Wi-Fi
 
+**Moving from Meeting Badge to Tintinha.** Install **v1.2.1** before the repository moves. Earlier versions can only read the first redirect from GitHub. Version 1.2.1 checks `raphaelbs/tintinha` first and uses `raphaelbs/meeting-badge` while the new name returns 404. Check the installed version under **Menu → Settings → Updates → Version**.
+
 Every push to `main` that touches the firmware runs [the release workflow](.github/workflows/release.yml). GitHub builds `firmware.bin`, runs the tests and publishes the release only if both steps pass. The badge keeps its saved Wi-Fi networks and calendar link. The release build has no `secrets.h`.
 
 The version number comes from the commit messages since the last release ([Conventional Commits](https://www.conventionalcommits.org)):
@@ -172,7 +174,7 @@ The version number comes from the commit messages since the last release ([Conve
 | `feat:` | 1.**3**.0 |
 | `feat!:` (or the body says `BREAKING CHANGE`) | **2**.0.0 |
 
-Changes to only `.md` files or the relay don't make a release.
+Changes limited to Markdown, `docs/`, the relay or `.gitignore` don't make a release.
 
 On the badge, the new firmware goes into the spare half of the flash. It only becomes permanent once it has started, drawn the screen and gone to sleep. If it crashes before that, the badge goes back to the previous version by itself and won't try that release again. Settings, networks, meeting choices, the battery scale and the battery chart all survive an update.
 
