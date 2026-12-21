@@ -19,6 +19,14 @@ struct Event {
 };
 
 // Survives deep sleep (RTC memory); reset on power loss.
+// One battery reading, saved at a wake that was happening anyway.
+struct BattPoint {
+  uint32_t t;   // unix seconds
+  int8_t pct;
+  uint8_t usb;  // on a computer's USB (charging)
+};
+constexpr int MAX_BATT_POINTS = 96;
+
 struct State {
   uint32_t magic;
   uint32_t boots;
@@ -39,6 +47,8 @@ struct State {
   uint32_t battRefT;   // on battery since (0 = on the cable or unknown)
   int8_t battRefPct;   // charge at battRefT
   uint32_t plugSince;  // on the cable since (0 = on battery), for battery calibration
+  uint8_t battN;       // battery history, oldest first
+  BattPoint batt[MAX_BATT_POINTS];
 };
 extern State st;
 
@@ -78,7 +88,9 @@ struct Settings {
 };
 extern Settings cfg;
 
-void playChime();  // audio.cpp: two-note chime, ~1.2 s
+void playChime();
+void drawBatteryChart();
+void batteryLife(char *out, size_t n, int pct);  // menu.cpp: "Lasts: ..." line  // ui.cpp: Menu > Battery  // audio.cpp: two-note chime, ~1.2 s
 
 // ---------------------------------------------------------------- core (main.cpp)
 bool eventAlerts(const Event &e);

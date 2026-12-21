@@ -43,6 +43,14 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(SETTINGS,      "Settings", "Ajustes", "Ajustes", "Réglages", "Einstellungen", "设置") \
   X(INFO,          "Info", "Info", "Info", "Infos", "Info", "信息") \
   X(EXIT,          "Exit", "Sair", "Salir", "Quitter", "Beenden", "退出") \
+  X(GROUP_SYNC,    "Sync", "Sincronização", "Sincronización", "Synchronisation", "Synchronisierung", "同步") \
+  X(GROUP_WHICH,   "Which meetings", "Quais reuniões", "Qué reuniones", "Quelles réunions", "Welche Termine", "哪些会议") \
+  X(GROUP_SCREEN,  "Screen & sound", "Tela e som", "Pantalla y sonido", "Écran et son", "Anzeige & Ton", "屏幕和声音") \
+  X(MANUAL,        "Manual", "Manual", "Manual", "Manuel", "Manuell", "手动") \
+  X(BATTERY,       "Battery", "Bateria", "Batería", "Batterie", "Akku", "电池") \
+  X(COLLECTING,    "Collecting data...", "Coletando dados...", "Recopilando datos...", "Collecte des données...", "Sammle Daten...", "正在收集数据...") \
+  X(NOW,           "now", "agora", "ahora", "maint.", "jetzt", "现在") \
+  X(ON_CABLE,      "cable", "cabo", "cable", "câble", "Kabel", "充电") \
   X(SYNC_EVERY,    "Sync every", "Sincronizar", "Sincronizar", "Synchro", "Sync alle", "同步间隔") \
   X(WORK_STARTS,   "Work starts", "Início do dia", "Inicio jornada", "Début journée", "Arbeitsbeginn", "上班时间") \
   X(WORK_ENDS,     "Work ends", "Fim do dia", "Fin jornada", "Fin journée", "Arbeitsende", "下班时间") \

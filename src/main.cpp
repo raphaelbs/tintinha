@@ -20,7 +20,7 @@
 #include "app.h"
 #include "google_roots.h"
 #include "pcf85063.h"
-constexpr uint32_t MAGIC = 0xBAD6E009;  // bump when State changes layout
+constexpr uint32_t MAGIC = 0xBAD6E00A;  // bump when State changes layout
 
 RTC_DATA_ATTR State st;
 Settings cfg;
@@ -349,9 +349,11 @@ static bool fetchCalendar(uint32_t &serverNow) {
 
 static void scheduleNextSync(uint32_t now, bool ok) {
   if (ok) {
-    st.nextSyncAt = inWorkHours(now) ? now + cfg.syncMin * 60u : nextWorkStart(now);
+    // Manual: no timed syncs at all, only BOOT or Menu > Sync now.
+    st.nextSyncAt = cfg.syncMin == 0 ? UINT32_MAX : inWorkHours(now) ? now + cfg.syncMin * 60u : nextWorkStart(now);
   } else {
-    st.nextSyncAt = now + min<uint32_t>(RETRY_BASE_S << min<int>(st.fails - 1, 5), RETRY_MAX_S);
+    st.nextSyncAt = cfg.syncMin == 0 ? UINT32_MAX
+                                     : now + min<uint32_t>(RETRY_BASE_S << min<int>(st.fails - 1, 5), RETRY_MAX_S);
   }
 }
 
@@ -420,7 +422,7 @@ static View buildView(uint32_t now, int battPct, float vbat) {
   v.now = now;
   v.battPct = battPct;
   v.lowBatt = battPct >= 0 && vbat < LOW_BATT_V;
-  v.stale = st.lastSyncOk && now - st.lastSyncOk > STALE_AFTER_MIN * 60u;
+  v.stale = cfg.syncMin != 0 && st.lastSyncOk && now - st.lastSyncOk > STALE_AFTER_MIN * 60u;  // manual: old is expected
   for (int i = 0; i < st.n; i++) {
     const Event &e = st.ev[i];
     if (!eventAlerts(e)) continue;
@@ -483,6 +485,18 @@ void setup() {
   // Battery-life estimate: remember where the charge stood when we came off the cable.
   if (uiCharging || battPct < 0) st.battRefT = 0;
   else if (rtcOk && (st.battRefT == 0 || battPct > st.battRefPct)) st.battRefT = now, st.battRefPct = battPct;
+  // Battery history: at most one point per 30 min, plus one whenever the cable
+  // goes in or out. Only on wakes that happen anyway: no extra battery cost.
+  if (rtcOk && battPct >= 0) {
+    const BattPoint *last = st.battN ? &st.batt[st.battN - 1] : nullptr;
+    if (!last || now - last->t >= 30 * 60 || last->usb != uiCharging || now < last->t) {
+      if (st.battN == MAX_BATT_POINTS) {
+        memmove(st.batt, st.batt + 1, sizeof st.batt[0] * (MAX_BATT_POINTS - 1));
+        st.battN--;
+      }
+      st.batt[st.battN++] = {now, (int8_t)battPct, (uint8_t)uiCharging};
+    }
+  }
   LOG("\n#%lu wake=%d rtc=%s now=%lu vbat=%.2f (%d%%, scale %.2f-%.2f V)\n", st.boots, (int)wake,
       rtcOk ? "ok" : "invalid", now, vbat, battPct, calEmpty, calFull);
 
@@ -575,6 +589,7 @@ void setup() {
   // Redraw at local midnight so "Tomorrow" labels stay right.
   const uint32_t midnight = (toLocal(now) / 86400 + 1) * 86400 - st.tz * 60;
   if (v.next && dayLabel(v.next->s, now)[0]) wakeAt = min(wakeAt, midnight);
+  wakeAt = min(wakeAt, now + 86400);  // at least daily (manual sync has no timed wake)
   wakeAt = max(wakeAt, now + 15);
   sleepUntil(now, wakeAt, false);
 }

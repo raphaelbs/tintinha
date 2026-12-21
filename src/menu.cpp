@@ -104,57 +104,112 @@ static bool meetingsMenu() {
 }
 
 // ---------------------------------------------------------------- settings
-static bool settingsMenu() {
-  constexpr int N = 13;
-  static Row rows[N];
+// One settings group: draws the rows, toggles on Select. Returns true on timeout.
+template <typename Fill, typename Act>
+static bool settingsGroup(Str title, int n, Fill fill, Act act) {
+  static Row rows[8];
   int cursor = 0;
   for (;;) {
-    char b[12];
-    snprintf(b, sizeof b, "%d min", cfg.syncMin);
+    fill(rows);
+    setRow(rows[n], tr(S_BACK));
+    drawList(tr(title), rows, n + 1, cursor, false);
+    const Key k = waitKey();
+    if (k == Key::None) return true;
+    if (k == Key::Back || (k == Key::Select && cursor == n)) return false;
+    if (k == Key::Select) {
+      dirty = true;
+      if (act(cursor)) return true;
+    }
+    move(cursor, k, n + 1);
+  }
+}
+
+static void syncValue(char *b, size_t n) {
+  if (cfg.syncMin == 0) snprintf(b, n, "%s", tr(S_MANUAL));
+  else snprintf(b, n, "%d min", cfg.syncMin);
+}
+
+// When the calendar syncs by itself. Manual = only with BOOT or Menu > Sync now.
+static bool syncSettings() {
+  return settingsGroup(S_GROUP_SYNC, 4, [](Row *rows) {
+    char b[24];
+    syncValue(b, sizeof b);
     setRow(rows[0], tr(S_SYNC_EVERY), b);
     snprintf(b, sizeof b, "%d:00", cfg.workStart);
     setRow(rows[1], tr(S_WORK_STARTS), b);
     snprintf(b, sizeof b, "%d:00", cfg.workEnd);
     setRow(rows[2], tr(S_WORK_ENDS), b);
     setRow(rows[3], tr(S_WEEKENDS), tr(cfg.weekends ? S_SYNC : S_OFF));
-    setRow(rows[4], tr(S_SHOW_TITLES), tr(cfg.showTitles ? S_ON : S_OFF));
-    setRow(rows[5], tr(S_NEW_MEETINGS), tr(cfg.alertNew ? S_ALERT : S_IGNORE));
-    setRow(rows[6], tr(S_ONLY_ME), tr(cfg.alertSolo ? S_ALERT : S_IGNORE));
-    setRow(rows[7], tr(S_SHOWN_FREE), tr(cfg.alertFree ? S_ALERT : S_IGNORE));
-    setRow(rows[8], tr(S_CHIME), tr(cfg.chime ? S_ON : S_OFF));
-    setRow(rows[9], tr(S_TEST_CHIME));
-    setRow(rows[10], tr(S_LANGUAGE), langName(cfg.lang));
-    setRow(rows[11], tr(S_RESET_CHOICES));
-    setRow(rows[12], tr(S_BACK));
-    drawList(tr(S_SETTINGS), rows, N, cursor, false);
+  }, [](int c) {
+    switch (c) {
+      case 0: cfg.syncMin = cfg.syncMin == 15 ? 30 : cfg.syncMin == 30 ? 60 : cfg.syncMin == 60 ? 0 : 15; break;
+      case 1: cfg.workStart = cfg.workStart >= 11 ? 6 : cfg.workStart + 1; break;
+      case 2: cfg.workEnd = cfg.workEnd >= 22 ? 16 : cfg.workEnd + 1; break;
+      case 3: cfg.weekends = !cfg.weekends; break;
+    }
+    return false;
+  });
+}
 
-    const Key k = waitKey();
-    if (k == Key::None) return true;
-    if (k == Key::Back || (k == Key::Select && cursor == N - 1)) return false;
-    if (k == Key::Select) {
-      dirty = true;
-      switch (cursor) {
-        case 0: cfg.syncMin = cfg.syncMin == 15 ? 30 : cfg.syncMin == 30 ? 60 : 15; break;
-        case 1: cfg.workStart = cfg.workStart >= 11 ? 6 : cfg.workStart + 1; break;
-        case 2: cfg.workEnd = cfg.workEnd >= 22 ? 16 : cfg.workEnd + 1; break;
-        case 3: cfg.weekends = !cfg.weekends; break;
-        case 4: cfg.showTitles = !cfg.showTitles; break;
-        case 5: cfg.alertNew = !cfg.alertNew; break;
-        case 6: cfg.alertSolo = !cfg.alertSolo; break;
-        case 7: cfg.alertFree = !cfg.alertFree; break;
-        case 8: cfg.chime = !cfg.chime; break;
-        case 9: playChime(); break;
-        case 10: cfg.lang = (cfg.lang + 1) % LANG_COUNT; break;
-        case 11: {
-          clearChoices();
-          const char *l[] = {tr(S_CLEARED_1), tr(S_CLEARED_2), tr(S_CLEARED_3)};
-          drawLines(tr(S_SETTINGS), l, 3, false);
-          if (waitKey() == Key::None) return true;
-          break;
-        }
+// Which meetings switch the badge to "In a meeting" (unless chosen in Menu > Meetings).
+static bool meetingSettings() {
+  return settingsGroup(S_GROUP_WHICH, 4, [](Row *rows) {
+    setRow(rows[0], tr(S_NEW_MEETINGS), tr(cfg.alertNew ? S_ALERT : S_IGNORE));
+    setRow(rows[1], tr(S_ONLY_ME), tr(cfg.alertSolo ? S_ALERT : S_IGNORE));
+    setRow(rows[2], tr(S_SHOWN_FREE), tr(cfg.alertFree ? S_ALERT : S_IGNORE));
+    setRow(rows[3], tr(S_RESET_CHOICES));
+  }, [](int c) {
+    switch (c) {
+      case 0: cfg.alertNew = !cfg.alertNew; break;
+      case 1: cfg.alertSolo = !cfg.alertSolo; break;
+      case 2: cfg.alertFree = !cfg.alertFree; break;
+      case 3: {
+        clearChoices();
+        const char *l[] = {tr(S_CLEARED_1), tr(S_CLEARED_2), tr(S_CLEARED_3)};
+        drawLines(tr(S_GROUP_WHICH), l, 3, false);
+        return waitKey() == Key::None;
       }
     }
-    move(cursor, k, N);
+    return false;
+  });
+}
+
+static bool screenSettings() {
+  return settingsGroup(S_GROUP_SCREEN, 4, [](Row *rows) {
+    setRow(rows[0], tr(S_SHOW_TITLES), tr(cfg.showTitles ? S_ON : S_OFF));
+    setRow(rows[1], tr(S_CHIME), tr(cfg.chime ? S_ON : S_OFF));
+    setRow(rows[2], tr(S_TEST_CHIME));
+    setRow(rows[3], tr(S_LANGUAGE), langName(cfg.lang));
+  }, [](int c) {
+    switch (c) {
+      case 0: cfg.showTitles = !cfg.showTitles; break;
+      case 1: cfg.chime = !cfg.chime; break;
+      case 2: playChime(); break;
+      case 3: cfg.lang = (cfg.lang + 1) % LANG_COUNT; break;
+    }
+    return false;
+  });
+}
+
+static bool settingsMenu() {
+  static Row rows[4];
+  int cursor = 0;
+  for (;;) {
+    char b[24];
+    syncValue(b, sizeof b);
+    setRow(rows[0], tr(S_GROUP_SYNC), b);
+    setRow(rows[1], tr(S_GROUP_WHICH), ">");
+    setRow(rows[2], tr(S_GROUP_SCREEN), ">");
+    setRow(rows[3], tr(S_BACK));
+    drawList(tr(S_SETTINGS), rows, 4, cursor, false);
+    const Key k = waitKey();
+    if (k == Key::None) return true;
+    if (k == Key::Back || (k == Key::Select && cursor == 3)) return false;
+    if (k == Key::Select) {
+      const bool timedOut = cursor == 0 ? syncSettings() : cursor == 1 ? meetingSettings() : screenSettings();
+      if (timedOut) return true;
+    }
+    move(cursor, k, 4);
   }
 }
 
@@ -211,7 +266,7 @@ static bool wifiMenu() {
 
 // ---------------------------------------------------------------- info + sync
 // Measured drain since the cable came off; needs a few % of drop to say anything.
-static void batteryLife(char *out, size_t n, int pct) {
+void batteryLife(char *out, size_t n, int pct) {
   const uint32_t now = rtcNow();
   if (pct < 0) { snprintf(out, n, "%s", tr(S_LASTS_NOBATT)); return; }
   if (Serial.isPlugged()) { snprintf(out, n, "%s", tr(S_LASTS_CABLE)); return; }
@@ -242,7 +297,8 @@ static bool infoScreen() {
     snprintf(l[1], sizeof l[1], "%s", tr(S_LAST_SYNC_NO));
   }
   fmtTime(st.nextSyncAt, t, sizeof t);
-  snprintf(l[2], sizeof l[2], tr(S_NEXT_SYNC), weekday(st.nextSyncAt), t);
+  if (cfg.syncMin == 0) snprintf(l[2], sizeof l[2], tr(S_NEXT_SYNC), tr(S_MANUAL), "");
+  else snprintf(l[2], sizeof l[2], tr(S_NEXT_SYNC), weekday(st.nextSyncAt), t);
   int alerting = 0;
   for (int i = 0; i < st.n; i++) alerting += eventAlerts(st.ev[i]);
   snprintf(l[3], sizeof l[3], tr(S_MEETINGS_FMT), st.n, alerting);
@@ -269,13 +325,18 @@ static bool syncNow() {
   return waitKey() == Key::None;
 }
 
+static bool batteryScreen() {
+  drawBatteryChart();
+  return waitKey() == Key::None;
+}
+
 // ---------------------------------------------------------------- main menu
 void runMenu() {
   waitRelease();  // ignore the press that woke us
   epdOn();
   const Settings before = cfg;
   dirty = false;
-  static Row rows[6];
+  static Row rows[7];
   int cursor = 0;
   bool full = true;
   for (;;) {
@@ -288,8 +349,11 @@ void runMenu() {
     setRow(rows[2], tr(S_WIFI), st.wifiCached ? netAt(st.netIdx).ssid : "");
     setRow(rows[3], tr(S_SETTINGS));
     setRow(rows[4], tr(S_INFO));
-    setRow(rows[5], tr(S_EXIT));
-    drawList(tr(S_MENU), rows, 6, cursor, full);
+    char pct[8] = "";
+    if (uiBattPct >= 0) snprintf(pct, sizeof pct, "%d%%", uiBattPct);
+    setRow(rows[5], tr(S_BATTERY), pct);
+    setRow(rows[6], tr(S_EXIT));
+    drawList(tr(S_MENU), rows, 7, cursor, full);
     full = false;
 
     const Key k = waitKey();
@@ -302,11 +366,12 @@ void runMenu() {
         case 2: timedOut = wifiMenu(); break;
         case 3: timedOut = settingsMenu(); break;
         case 4: timedOut = infoScreen(); break;
-        case 5: timedOut = true; break;
+        case 5: timedOut = batteryScreen(); break;
+        case 6: timedOut = true; break;
       }
       if (timedOut) break;
     }
-    move(cursor, k, 6);
+    move(cursor, k, 7);
   }
   if (dirty) {
     saveSettings();

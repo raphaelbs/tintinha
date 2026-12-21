@@ -636,3 +636,66 @@ void drawQrScreen(const char *title, const char *qrText, const char *const *line
     for (int i = 0; i < n; i++) printCentered(lines[i], bottom + 20 + i * 20);
   });
 }
+
+// ---------------------------------------------------------------- battery chart
+// Phone-style battery history: charge over time, with time on the cable as a black
+// strip under the chart. Points come from wakes that happened anyway.
+void drawBatteryChart() {
+  present(false, [&] {
+    display.fillScreen(GxEPD_WHITE);
+    drawStatusBar(tr(S_BATTERY), true);
+    textColor(GxEPD_BLACK);
+    const int n = st.battN;
+    const uint32_t now = max<uint32_t>(rtcNow(), n ? st.batt[n - 1].t : 0);
+    if (n < 2) {
+      useFont(Font::Regular);
+      printCentered(tr(S_COLLECTING), 100);
+    } else {
+      constexpr int X0 = 30, X1 = 194, Y0 = 30, Y1 = 138, STRIP = 144;
+      const uint32_t t0 = st.batt[0].t;
+      const uint32_t span = max<uint32_t>(now - t0, 3600);
+      auto px = [&](uint32_t t) { return X0 + (int)((uint64_t)(t - t0) * (X1 - X0) / span); };
+      auto py = [&](int pct) { return Y1 - constrain(pct, 0, 100) * (Y1 - Y0) / 100; };
+
+      useFont(Font::Small);
+      for (int p : {0, 50, 100}) {  // dotted grid with labels
+        const int y = py(p);
+        for (int x = X0; x <= X1; x += 4) display.drawPixel(x, y, GxEPD_BLACK);
+        char l[5];
+        snprintf(l, sizeof l, "%d", p);
+        at(X0 - 4 - textWidth(l), y + 4);
+        put(l);
+      }
+      display.drawFastVLine(X0, Y0, Y1 - Y0 + 1, GxEPD_BLACK);
+
+      for (int i = 0; i < n; i++) {  // cable strip, then the charge line (2 px thick)
+        const BattPoint &a = st.batt[i];
+        const uint32_t tEnd = i + 1 < n ? st.batt[i + 1].t : now;
+        if (a.usb) display.fillRect(px(a.t), STRIP, max(1, px(tEnd) - px(a.t)), 6, GxEPD_BLACK);
+        if (i + 1 < n) {
+          const BattPoint &b = st.batt[i + 1];
+          display.drawLine(px(a.t), py(a.pct), px(b.t), py(b.pct), GxEPD_BLACK);
+          display.drawLine(px(a.t), py(a.pct) - 1, px(b.t), py(b.pct) - 1, GxEPD_BLACK);
+        }
+      }
+      display.drawFastHLine(X0, STRIP + 6, X1 - X0 + 1, GxEPD_BLACK);
+
+      char t[8], left[24];
+      fmtTime(t0, t, sizeof t);
+      snprintf(left, sizeof left, "%s %s", weekday(t0), t);
+      at(X0, 166);
+      put(left);
+      at(X1 - textWidth(tr(S_NOW)), 166);
+      put(tr(S_NOW));
+      const int lx = 104;  // legend: black box = on the cable
+      display.fillRect(lx, 158, 10, 6, GxEPD_BLACK);
+      at(lx + 13, 166);
+      put(tr(S_ON_CABLE));
+    }
+    char life[64];
+    batteryLife(life, sizeof life, uiBattPct);
+    useFont(Font::Regular);
+    at(6, 192);
+    put(fit(life, 188));
+  });
+}

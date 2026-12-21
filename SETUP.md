@@ -104,17 +104,18 @@ Every screen has a **status bar** at the top, like a phone:
 | Meetings | Next 7 days. A checked meeting switches the badge to "In a meeting". A recurring meeting shares one choice for the whole series. |
 | Sync now | Fetch the calendar right away |
 | Wi-Fi | Saved networks, with the one in use marked. **+ Add network** opens the phone setup; select a network to forget it. |
-| Settings → Sync every | 15, 30 or 60 minutes, during work hours |
-| Settings → Work starts / ends | Outside these hours it doesn't sync, but it still wakes for meetings it already knows about |
-| Settings → Weekends | Keep syncing on Saturdays and Sundays |
-| Settings → Show titles | Show meeting titles on the badge |
-| Settings → New meetings | Default for meetings you haven't chosen: alert or ignore |
-| Settings → Only me | Default for events with no other guests (focus blocks, reminders) |
-| Settings → Shown as free | Default for events marked "Show as: Free" |
-| Settings → Chime | Play a short two-note chime when a meeting you chose starts (once per meeting) |
-| Settings → Test chime | Play it now |
-| Settings → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
-| Settings → Reset choices | Forget your per-meeting choices |
+| Settings → Sync → Sync every | 15, 30 or 60 minutes during work hours, or **Manual**: only when you press BOOT or use **Sync now** |
+| Settings → Sync → Work starts / ends | Outside these hours it doesn't sync, but it still wakes for meetings it already knows about |
+| Settings → Sync → Weekends | Keep syncing on Saturdays and Sundays |
+| Settings → Which meetings → New meetings | Default for meetings you haven't chosen in **Meetings**: alert or ignore |
+| Settings → Which meetings → Only me | Default for events with no other guests (focus blocks, reminders) |
+| Settings → Which meetings → Shown as free | Default for events marked "Show as: Free" |
+| Settings → Which meetings → Reset choices | Forget your per-meeting choices |
+| Settings → Screen & sound → Show titles | Show meeting titles on the badge |
+| Settings → Screen & sound → Chime | Play a short two-note chime when a meeting you chose starts (once per meeting) |
+| Settings → Screen & sound → Test chime | Play it now |
+| Settings → Screen & sound → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
+| Battery | Chart of the charge over the last days, with time on the cable marked. A point is saved only when the badge wakes up anyway (syncs, meetings, buttons), so it costs no extra battery. The history starts over if the battery runs completely flat. |
 | Info | Battery, last and next sync, meeting counts, last error |
 
 Settings, per-meeting choices, saved networks and the calendar link are saved in flash, so they survive deep sleep, a dead battery and reflashing.
