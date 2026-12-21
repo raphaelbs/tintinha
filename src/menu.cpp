@@ -191,8 +191,61 @@ static bool screenSettings() {
   });
 }
 
+// Check GitHub for a newer firmware and offer to install it.
+static bool checkUpdateNow() {
+  const char *wait[] = {tr(S_CHECKING)};
+  drawLines(tr(S_UPDATES), wait, 1, false);
+  char latest[16] = "", line[48];
+  const bool ok = connectWifi() && otaLatest(latest, sizeof latest);
+  if (!ok || !otaIsNewer(latest)) {
+    wifiOff();
+    snprintf(line, sizeof line, "%s", tr(ok ? S_UP_TO_DATE : S_CHECK_FAILED));
+    char cur[32];
+    snprintf(cur, sizeof cur, "%s: %s", tr(S_VERSION), fwVersion());
+    const char *res[] = {line, cur, "", tr(S_PRESS_ANY)};
+    drawLines(tr(S_UPDATES), res, 4, false);
+    return waitKey() == Key::None;
+  }
+  snprintf(line, sizeof line, tr(S_NEW_VERSION), latest);
+  static Row rows[2];
+  int cursor = 0;
+  for (;;) {
+    setRow(rows[0], tr(S_INSTALL));
+    setRow(rows[1], tr(S_BACK));
+    drawList(line, rows, 2, cursor, false);
+    const Key k = waitKey();
+    if (k == Key::None || k == Key::Back || (k == Key::Select && cursor == 1)) {
+      wifiOff();
+      return k == Key::None;
+    }
+    if (k == Key::Select) {
+      static char ver[16];
+      strlcpy(ver, latest, sizeof ver);
+      drawUpdating(ver, 0);
+      otaInstall(ver, [](int pct) { drawUpdating(ver, pct); });  // restarts on success
+      wifiOff();
+      const char *res[] = {tr(S_UPDATE_FAILED), "", "", tr(S_PRESS_ANY)};
+      drawLines(tr(S_UPDATES), res, 4, true);
+      return waitKey() == Key::None;
+    }
+    move(cursor, k, 2);
+  }
+}
+
+static bool updateSettings() {
+  return settingsGroup(S_UPDATES, 3, [](Row *rows) {
+    setRow(rows[0], tr(S_AUTOMATIC), tr(cfg.autoUpdate ? S_ON : S_OFF));
+    setRow(rows[1], tr(S_CHECK_NOW));
+    setRow(rows[2], tr(S_VERSION), fwVersion());
+  }, [](int c) {
+    if (c == 0) cfg.autoUpdate = !cfg.autoUpdate;
+    if (c == 1) return checkUpdateNow();
+    return false;
+  });
+}
+
 static bool settingsMenu() {
-  static Row rows[4];
+  static Row rows[5];
   int cursor = 0;
   for (;;) {
     char b[24];
@@ -200,16 +253,20 @@ static bool settingsMenu() {
     setRow(rows[0], tr(S_GROUP_SYNC), b);
     setRow(rows[1], tr(S_GROUP_WHICH), ">");
     setRow(rows[2], tr(S_GROUP_SCREEN), ">");
-    setRow(rows[3], tr(S_BACK));
-    drawList(tr(S_SETTINGS), rows, 4, cursor, false);
+    setRow(rows[3], tr(S_UPDATES), tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF));
+    setRow(rows[4], tr(S_BACK));
+    drawList(tr(S_SETTINGS), rows, 5, cursor, false);
     const Key k = waitKey();
     if (k == Key::None) return true;
-    if (k == Key::Back || (k == Key::Select && cursor == 3)) return false;
+    if (k == Key::Back || (k == Key::Select && cursor == 4)) return false;
     if (k == Key::Select) {
-      const bool timedOut = cursor == 0 ? syncSettings() : cursor == 1 ? meetingSettings() : screenSettings();
+      const bool timedOut = cursor == 0   ? syncSettings()
+                            : cursor == 1 ? meetingSettings()
+                            : cursor == 2 ? screenSettings()
+                                          : updateSettings();
       if (timedOut) return true;
     }
-    move(cursor, k, 4);
+    move(cursor, k, 5);
   }
 }
 

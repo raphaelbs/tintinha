@@ -23,6 +23,15 @@
 constexpr uint32_t MAGIC = 0xBAD6E00A;  // bump when State changes layout
 
 RTC_DATA_ATTR State st;
+RTC_NOINIT_ATTR BattLog hist;
+constexpr uint32_t HIST_MAGIC = 0xBA77104A ^ sizeof(BattLog);
+
+static uint32_t histSum() {
+  uint32_t s = hist.magic ^ hist.n;
+  const uint8_t *b = (const uint8_t *)hist.p;
+  for (size_t i = 0; i < sizeof hist.p; i++) s = s * 31 + b[i];
+  return s;
+}
 Settings cfg;
 static PCF85063 rtc;
 static bool rtcOk = false;
@@ -358,6 +367,27 @@ static void scheduleNextSync(uint32_t now, bool ok) {
 }
 
 // Updates `now` from the server clock on success.
+// Once a day after a good sync: install a newer firmware from GitHub, if the user
+// allows it, the battery can take it, and no meeting is on right now.
+static void progressScreen(int pct);
+static char updVersion[16];
+
+static void autoUpdate(uint32_t now) {
+  if (!cfg.autoUpdate || (st.lastUpdateCheck && now - st.lastUpdateCheck < 20 * 3600)) return;
+  if (!uiCharging && uiBattPct >= 0 && uiBattPct < 30) return;
+  for (int i = 0; i < st.n; i++)
+    if (st.ev[i].s <= now && now < st.ev[i].e && eventAlerts(st.ev[i])) return;
+  st.lastUpdateCheck = now;
+  if (!otaLatest(updVersion, sizeof updVersion) || !otaIsNewer(updVersion) || otaIsBad(updVersion)) return;
+  progressScreen(0);
+  otaInstall(updVersion, progressScreen);  // restarts on success
+  st.shownHash = 0;                       // failed: redraw over the progress screen
+}
+
+static void progressScreen(int pct) {
+  drawUpdating(updVersion, pct);
+}
+
 bool syncCalendar(uint32_t &now) {
   bool ok = false;
   uint32_t serverNow = 0;
@@ -372,6 +402,7 @@ bool syncCalendar(uint32_t &now) {
     st.lastSyncOk = now;
     st.fails = 0;
     st.lastErr[0] = 0;
+    autoUpdate(now);
   }
   wifiOff();
   if (!ok) st.fails = min<int>(st.fails + 1, 20);
@@ -381,6 +412,7 @@ bool syncCalendar(uint32_t &now) {
 
 // ---------------------------------------------------------------- sleep
 [[noreturn]] static void sleepUntil(uint32_t now, uint32_t wakeAt, bool buttonsOnly) {
+  otaMarkGood();  // a new firmware that got this far works: keep it
   uint64_t mask = (1ULL << PIN_BTN_BOOT) | (1ULL << PIN_BTN_PWR);
   if (!buttonsOnly) {
     const uint32_t delta = wakeAt > now ? wakeAt - now : 15;
@@ -458,6 +490,7 @@ void setup() {
   }
   st.boots++;
   loadSettings();
+  otaBootCheck();
   loadNetworks();
 
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
@@ -487,16 +520,21 @@ void setup() {
   else if (rtcOk && (st.battRefT == 0 || battPct > st.battRefPct)) st.battRefT = now, st.battRefPct = battPct;
   // Battery history: at most one point per 30 min, plus one whenever the cable
   // goes in or out. Only on wakes that happen anyway: no extra battery cost.
+  if (hist.magic != HIST_MAGIC || hist.n > MAX_BATT_POINTS || hist.sum != histSum()) {
+    memset(&hist, 0, sizeof hist);
+    hist.magic = HIST_MAGIC;
+  }
   if (rtcOk && battPct >= 0) {
-    const BattPoint *last = st.battN ? &st.batt[st.battN - 1] : nullptr;
+    const BattPoint *last = hist.n ? &hist.p[hist.n - 1] : nullptr;
     if (!last || now - last->t >= 30 * 60 || last->usb != uiCharging || now < last->t) {
-      if (st.battN == MAX_BATT_POINTS) {
-        memmove(st.batt, st.batt + 1, sizeof st.batt[0] * (MAX_BATT_POINTS - 1));
-        st.battN--;
+      if (hist.n == MAX_BATT_POINTS) {
+        memmove(hist.p, hist.p + 1, sizeof hist.p[0] * (MAX_BATT_POINTS - 1));
+        hist.n--;
       }
-      st.batt[st.battN++] = {now, (int8_t)battPct, (uint8_t)uiCharging};
+      hist.p[hist.n++] = {now, (int8_t)battPct, (uint8_t)uiCharging};
     }
   }
+  hist.sum = histSum();
   LOG("\n#%lu wake=%d rtc=%s now=%lu vbat=%.2f (%d%%, scale %.2f-%.2f V)\n", st.boots, (int)wake,
       rtcOk ? "ok" : "invalid", now, vbat, battPct, calEmpty, calFull);
 

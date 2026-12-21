@@ -115,6 +115,9 @@ Every screen has a **status bar** at the top, like a phone:
 | Settings → Screen & sound → Chime | Play a short two-note chime when a meeting you chose starts (once per meeting) |
 | Settings → Screen & sound → Test chime | Play it now |
 | Settings → Screen & sound → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
+| Settings → Updates → Automatic | Once a day, after a sync, install a newer firmware from GitHub Releases (only with 30%+ battery or on the cable, and never during a meeting) |
+| Settings → Updates → Check now | Look for a newer firmware right away and offer to install it |
+| Settings → Updates → Version | The firmware running now |
 | Battery | Chart of the charge over the last days, with time on the cable marked. A point is saved only when the badge wakes up anyway (syncs, meetings, buttons), so it costs no extra battery. The history starts over if the battery runs completely flat. |
 | Info | Battery, last and next sync, meeting counts, last error |
 
@@ -134,3 +137,21 @@ Settings, per-meeting choices, saved networks and the calendar link are saved in
 - The ES8311 register sequence follows Espressif's `esp_codec_dev` driver, Apache License 2.0, Copyright 2023 Espressif Systems (Shanghai) CO LTD.
 - Text: [U8g2_for_Adafruit_GFX](https://github.com/olikraus/U8g2_for_Adafruit_GFX) (BSD 2-Clause) with its Helvetica (Latin-1) and WenQuanYi (GB2312, Chinese) fonts.
 - QR codes: [Nayuki's QR Code generator](https://github.com/nayuki/QR-Code-generator), MIT License.
+
+## Updates over Wi-Fi
+
+Every push to `main` that touches the firmware runs [the release workflow](.github/workflows/release.yml): GitHub builds `firmware.bin` and publishes it as a release. Your Wi-Fi networks and calendar link are not in that build (there is no `secrets.h` on GitHub); the badge keeps the ones it already has.
+
+The version number comes from the commit messages since the last release ([Conventional Commits](https://www.conventionalcommits.org)):
+
+| Commit message starts with | New version |
+| --- | --- |
+| `fix:`, `chore:` or anything else | 1.2.**4** |
+| `feat:` | 1.**3**.0 |
+| `feat!:` (or the body says `BREAKING CHANGE`) | **2**.0.0 |
+
+Changes to only `.md` files or the relay don't make a release.
+
+On the badge, the new firmware goes into the spare half of the flash. It only becomes permanent once it has started, drawn the screen and gone to sleep. If it crashes before that, the badge goes back to the previous version by itself and won't try that release again. Settings, networks, meeting choices, the battery scale and the battery chart all survive an update.
+
+Builds you flash over USB are versioned `<last release>+dev` and won't be replaced by that same release.

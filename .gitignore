@@ -1,3 +1,4 @@
 .pio/
 include/secrets.h
 backup/
+include/fw_version.h

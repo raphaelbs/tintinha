@@ -27,6 +27,16 @@ struct BattPoint {
 };
 constexpr int MAX_BATT_POINTS = 96;
 
+// Battery history, oldest first. In memory that also survives the restart after a
+// firmware update (checked with a checksum, since a power loss leaves garbage).
+struct BattLog {
+  uint32_t magic;
+  uint8_t n;
+  BattPoint p[MAX_BATT_POINTS];
+  uint32_t sum;
+};
+extern BattLog hist;
+
 struct State {
   uint32_t magic;
   uint32_t boots;
@@ -47,8 +57,7 @@ struct State {
   uint32_t battRefT;   // on battery since (0 = on the cable or unknown)
   int8_t battRefPct;   // charge at battRefT
   uint32_t plugSince;  // on the cable since (0 = on battery), for battery calibration
-  uint8_t battN;       // battery history, oldest first
-  BattPoint batt[MAX_BATT_POINTS];
+  uint32_t lastUpdateCheck;  // last automatic look for new firmware
 };
 extern State st;
 
@@ -84,11 +93,22 @@ struct Settings {
   bool alertFree = false;   // events marked "Show as: Free"
   bool chime = true;        // sound when a meeting starts
   uint8_t lang = LANG_EN;   // screen language (i18n.h)
+  bool autoUpdate = true;   // check GitHub for new firmware once a day
   // New fields go at the end: older saved settings load into the fields they had.
 };
 extern Settings cfg;
 
 void playChime();
+
+// ota.cpp: firmware updates from GitHub Releases
+const char *fwVersion();
+void otaBootCheck();
+void otaMarkGood();
+bool otaLatest(char *out, size_t n);  // needs Wi-Fi
+bool otaIsNewer(const char *latest);
+bool otaIsBad(const char *version);    // installed before and rolled back
+bool otaInstall(const char *version, void (*progress)(int pct));  // restarts on success
+void drawUpdating(const char *version, int pct);  // ui.cpp
 void drawBatteryChart();
 void batteryLife(char *out, size_t n, int pct);  // menu.cpp: "Lasts: ..." line  // ui.cpp: Menu > Battery  // audio.cpp: two-note chime, ~1.2 s
 

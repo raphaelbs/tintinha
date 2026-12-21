@@ -51,6 +51,18 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(COLLECTING,    "Collecting data...", "Coletando dados...", "Recopilando datos...", "Collecte des données...", "Sammle Daten...", "正在收集数据...") \
   X(NOW,           "now", "agora", "ahora", "maint.", "jetzt", "现在") \
   X(ON_CABLE,      "cable", "cabo", "cable", "câble", "Kabel", "充电") \
+  X(UPDATES,       "Updates", "Atualizações", "Actualizaciones", "Mises à jour", "Updates", "更新") \
+  X(AUTOMATIC,     "Automatic", "Automáticas", "Automáticas", "Automatiques", "Automatisch", "自动") \
+  X(CHECK_NOW,     "Check now", "Verificar agora", "Buscar ahora", "Vérifier", "Jetzt prüfen", "立即检查") \
+  X(VERSION,       "Version", "Versão", "Versión", "Version", "Version", "版本") \
+  X(CHECKING,      "Checking...", "Verificando...", "Buscando...", "Vérification...", "Prüfe...", "正在检查...") \
+  X(UPDATING,      "Updating...", "Atualizando...", "Actualizando...", "Mise à jour...", "Aktualisiere...", "正在更新...") \
+  X(DONT_UNPLUG,   "Restarts by itself", "Reinicia sozinho", "Se reinicia solo", "Redémarre seul", "Startet neu", "将自动重启") \
+  X(UP_TO_DATE,    "Up to date", "Atualizado", "Actualizado", "À jour", "Aktuell", "已是最新") \
+  X(NEW_VERSION,   "New: v%s", "Nova: v%s", "Nueva: v%s", "Nouvelle : v%s", "Neu: v%s", "新版本：v%s") \
+  X(INSTALL,       "Install", "Instalar", "Instalar", "Installer", "Installieren", "安装") \
+  X(CHECK_FAILED,  "Couldn't check", "Não deu para verificar", "No se pudo buscar", "Échec de vérification", "Prüfung fehlgeschlagen", "检查失败") \
+  X(UPDATE_FAILED, "Update failed", "Falha na atualização", "Falló la actualización", "Échec de mise à jour", "Update fehlgeschlagen", "更新失败") \
   X(SYNC_EVERY,    "Sync every", "Sincronizar", "Sincronizar", "Synchro", "Sync alle", "同步间隔") \
   X(WORK_STARTS,   "Work starts", "Início do dia", "Inicio jornada", "Début journée", "Arbeitsbeginn", "上班时间") \
   X(WORK_ENDS,     "Work ends", "Fim do dia", "Fin jornada", "Fin journée", "Arbeitsende", "下班时间") \

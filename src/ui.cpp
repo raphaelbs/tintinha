@@ -657,14 +657,14 @@ void drawBatteryChart() {
     display.fillScreen(GxEPD_WHITE);
     drawStatusBar(tr(S_BATTERY), true);
     textColor(GxEPD_BLACK);
-    const int n = st.battN;
-    const uint32_t now = max<uint32_t>(rtcNow(), n ? st.batt[n - 1].t : 0);
+    const int n = hist.n;
+    const uint32_t now = max<uint32_t>(rtcNow(), n ? hist.p[n - 1].t : 0);
     if (n < 2) {
       useFont(Font::Regular);
       printCentered(tr(S_COLLECTING), 100);
     } else {
       constexpr int X0 = 30, X1 = 194, Y0 = 30, Y1 = 138, STRIP = 144;
-      const uint32_t t0 = st.batt[0].t;
+      const uint32_t t0 = hist.p[0].t;
       const uint32_t span = max<uint32_t>(now - t0, 3600);
       auto px = [&](uint32_t t) { return X0 + (int)((uint64_t)(t - t0) * (X1 - X0) / span); };
       auto py = [&](int pct) { return Y1 - constrain(pct, 0, 100) * (Y1 - Y0) / 100; };
@@ -681,11 +681,11 @@ void drawBatteryChart() {
       display.drawFastVLine(X0, Y0, Y1 - Y0 + 1, GxEPD_BLACK);
 
       for (int i = 0; i < n; i++) {  // cable strip, then the charge line (2 px thick)
-        const BattPoint &a = st.batt[i];
-        const uint32_t tEnd = i + 1 < n ? st.batt[i + 1].t : now;
+        const BattPoint &a = hist.p[i];
+        const uint32_t tEnd = i + 1 < n ? hist.p[i + 1].t : now;
         if (a.usb) display.fillRect(px(a.t), STRIP, max(1, px(tEnd) - px(a.t)), 6, GxEPD_BLACK);
         if (i + 1 < n) {
-          const BattPoint &b = st.batt[i + 1];
+          const BattPoint &b = hist.p[i + 1];
           display.drawLine(px(a.t), py(a.pct), px(b.t), py(b.pct), GxEPD_BLACK);
           display.drawLine(px(a.t), py(a.pct) - 1, px(b.t), py(b.pct) - 1, GxEPD_BLACK);
         }
@@ -709,5 +709,25 @@ void drawBatteryChart() {
     useFont(Font::Regular);
     at(6, 192);
     put(fit(life, 188));
+  });
+}
+
+// ---------------------------------------------------------------- firmware update
+void drawUpdating(const char *version, int pct) {
+  epdOn();
+  present(pct == 0, [&] {
+    display.fillScreen(GxEPD_WHITE);
+    drawStatusBar(tr(S_UPDATES), true);
+    textColor(GxEPD_BLACK);
+    useFont(Font::Bold);
+    printCentered(tr(S_UPDATING), 80);
+    char v[24];
+    snprintf(v, sizeof v, "v%s", version);
+    useFont(Font::Regular);
+    printCentered(v, 104);
+    display.drawRect(20, 124, 160, 16, GxEPD_BLACK);
+    display.fillRect(22, 126, 156 * constrain(pct, 0, 100) / 100, 12, GxEPD_BLACK);
+    useFont(Font::Small);
+    printCentered(tr(S_DONT_UNPLUG), 170);
   });
 }
