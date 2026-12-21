@@ -175,7 +175,8 @@ static bool meetingSettings() {
 }
 
 static bool screenSettings() {
-  return settingsGroup(S_GROUP_SCREEN, 4, [](Row *rows) {
+  return settingsGroup(S_GROUP_SCREEN, 5, [](Row *rows) {
+    setRow(rows[4], tr(S_THEME), tr((Str)(S_THEME_CLASSIC + cfg.theme)));
     setRow(rows[0], tr(S_SHOW_TITLES), tr(cfg.showTitles ? S_ON : S_OFF));
     setRow(rows[1], tr(S_CHIME), tr(cfg.chime ? S_ON : S_OFF));
     setRow(rows[2], tr(S_TEST_CHIME));
@@ -186,6 +187,7 @@ static bool screenSettings() {
       case 1: cfg.chime = !cfg.chime; break;
       case 2: playChime(); break;
       case 3: cfg.lang = (cfg.lang + 1) % LANG_COUNT; break;
+      case 4: cfg.theme = (cfg.theme + 1) % THEME_COUNT; break;
     }
     return false;
   });

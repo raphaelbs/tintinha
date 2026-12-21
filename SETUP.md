@@ -115,6 +115,7 @@ Every screen has a **status bar** at the top, like a phone:
 | Settings → Screen & sound → Chime | Play a short two-note chime when a meeting you chose starts (once per meeting) |
 | Settings → Screen & sound → Test chime | Play it now |
 | Settings → Screen & sound → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
+| Settings → Screen & sound → Theme | **Classic** (text), **Tintinha** (an ink-drop pet whose mood follows your day) or **Door sign** (huge "COME IN" / "BUSY", readable across the room) |
 | Settings → Updates → Automatic | Once a day, after a sync, install a newer firmware from GitHub Releases (only with 30%+ battery or on the cable, and never during a meeting) |
 | Settings → Updates → Check now | Look for a newer firmware right away and offer to install it |
 | Settings → Updates → Version | The firmware running now |
@@ -155,3 +156,24 @@ Changes to only `.md` files or the relay don't make a release.
 On the badge, the new firmware goes into the spare half of the flash. It only becomes permanent once it has started, drawn the screen and gone to sleep. If it crashes before that, the badge goes back to the previous version by itself and won't try that release again. Settings, networks, meeting choices, the battery scale and the battery chart all survive an update.
 
 Builds you flash over USB are versioned `<last release>+dev` and won't be replaced by that same release.
+
+## Tintinha
+
+Tintinha is a little ink drop. Her mood follows your calendar, battery and Wi-Fi:
+
+| Mood | When |
+| --- | --- |
+| Focused, with headphones | In a meeting |
+| Tired, with headphones | Third meeting in a row (gaps of 10 minutes or less) |
+| Sick, with a bandage | Can't sync for a while |
+| Hungry, thinking of a battery | Below 20% and not on the cable |
+| Eating | On the cable and below 90% |
+| On holiday | A national holiday (with a costume) |
+| Asleep | Outside work hours and on weekends |
+| Celebrating | Friday from 16:00 |
+| Happy | 2 hours or more free ahead |
+| Normal | Anything else |
+
+She only changes when the badge wakes up anyway, plus a few extra wakes a day (start and end of work hours, 16:00, midnight and 2 hours before a meeting).
+
+The holidays are those of the country that goes with the language: Português = Brazil, English = USA (federal), Español = Spain (national), Français = France, Deutsch = Germany (national), 中文 = China. Chinese lunar holidays come from a table that covers 2025 to 2035. Costumes: party hat (New Year), Santa hat (Christmas), carnival mask, bunny ears (Easter), a flag (civic holidays), hard hat (Labor Day), balloon, flower, crown (Reyes), red lantern (Spring Festival, Mid-Autumn) and sunglasses (other days off).

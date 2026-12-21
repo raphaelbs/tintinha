@@ -447,6 +447,37 @@ bool syncCalendar(uint32_t &now) {
   esp_deep_sleep_start();
 }
 
+// ---------------------------------------------------------------- Tintinha
+// Meetings in a row (gaps of 10 min or less) up to and including `e`.
+static int meetingsInARow(const Event &e) {
+  int n = 1;
+  const Event *c = &e;
+  for (bool found = true; found && n < 10;) {
+    found = false;
+    for (int i = 0; i < st.n; i++) {
+      const Event &p = st.ev[i];
+      if (&p != c && eventAlerts(p) && p.s < c->s && p.e <= c->s && p.e + 600 >= c->s) {
+        c = &p, n++, found = true;
+        break;
+      }
+    }
+  }
+  return n;
+}
+
+static Mood petMood(const View &v) {
+  const uint32_t local = toLocal(v.now);
+  if (v.cur) return meetingsInARow(*v.cur) >= 3 ? Mood::Tired : Mood::Focus;
+  if (v.stale) return Mood::Sick;
+  if (v.battPct >= 0 && v.battPct < 20 && !uiCharging) return Mood::Hungry;
+  if (v.battPct >= 0 && v.battPct < 90 && uiCharging) return Mood::Eating;
+  if (v.holiday.name) return Mood::Holiday;
+  if (!inWorkHours(v.now)) return Mood::Sleep;
+  if ((local / 86400 + 4) % 7 == 5 && local % 86400 >= 16 * 3600) return Mood::Party;  // Friday afternoon
+  if (!v.next || v.next->s >= v.now + 2 * 3600) return Mood::Happy;                    // 2 h+ free ahead
+  return Mood::Normal;
+}
+
 // ---------------------------------------------------------------- main
 // What to show: only meetings you chose to be alerted about count.
 static View buildView(uint32_t now, int battPct, float vbat) {
@@ -466,6 +497,10 @@ static View buildView(uint32_t now, int battPct, float vbat) {
   }
   if (!rtcOk || st.lastSyncOk == 0) v.screen = Screen::NoData;
   else v.screen = v.cur ? Screen::Busy : Screen::Free;
+  if (cfg.theme == THEME_PET) {
+    holidayOn(toLocal(now) / 86400, v.holiday);
+    v.mood = petMood(v);
+  }
   return v;
 }
 
@@ -627,6 +662,17 @@ void setup() {
   // Redraw at local midnight so "Tomorrow" labels stay right.
   const uint32_t midnight = (toLocal(now) / 86400 + 1) * 86400 - st.tz * 60;
   if (v.next && dayLabel(v.next->s, now)[0]) wakeAt = min(wakeAt, midnight);
+  // Tintinha changes mood at the start and end of the workday, Friday 16:00,
+  // midnight (holidays) and 2 h before a meeting.
+  if (cfg.theme == THEME_PET) {
+    const uint32_t today = toLocal(now) / 86400 * 86400 - st.tz * 60;
+    for (uint32_t d = 0; d < 2; d++)
+      for (uint32_t h : std::initializer_list<uint32_t>{cfg.workStart, cfg.workEnd, 16u, 24u}) {
+        const uint32_t t = today + d * 86400 + h * 3600;
+        if (t > now) wakeAt = min(wakeAt, t);
+      }
+    if (v.next && v.next->s > now + 7200) wakeAt = min(wakeAt, v.next->s - 7200);
+  }
   wakeAt = min(wakeAt, now + 86400);  // at least daily (manual sync has no timed wake)
   wakeAt = max(wakeAt, now + 15);
   sleepUntil(now, wakeAt, false);

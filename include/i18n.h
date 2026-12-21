@@ -63,6 +63,24 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(INSTALL,       "Install", "Instalar", "Instalar", "Installer", "Installieren", "安装") \
   X(CHECK_FAILED,  "Couldn't check", "Não deu para verificar", "No se pudo buscar", "Échec de vérification", "Prüfung fehlgeschlagen", "检查失败") \
   X(UPDATE_FAILED, "Update failed", "Falha na atualização", "Falló la actualización", "Échec de mise à jour", "Update fehlgeschlagen", "更新失败") \
+  X(THEME,         "Theme", "Tema", "Tema", "Thème", "Design", "主题") \
+  X(THEME_CLASSIC, "Classic", "Clássico", "Clásico", "Classique", "Klassisch", "经典") \
+  X(THEME_PET,     "Tintinha", "Tintinha", "Tintinha", "Tintinha", "Tintinha", "Tintinha") \
+  X(THEME_DOOR,    "Door sign", "Placa", "Letrero", "Panneau", "Türschild", "门牌") \
+  X(DOOR_IN_1,     "COME", "PODE", "PASE", "ENTREZ", "HEREIN", "请进") \
+  X(DOOR_IN_2,     "IN", "ENTRAR", "", "", "", "") \
+  X(DOOR_BUSY,     "BUSY", "OCUPADO", "OCUPADO", "OCCUPÉ", "BESETZT", "忙碌中") \
+  X(DOOR_DND,      "Do not disturb", "Não perturbe", "No molestar", "Ne pas déranger", "Bitte nicht stören", "请勿打扰") \
+  X(MOOD_NORMAL,   "Hi!", "Oi!", "¡Hola!", "Salut !", "Hallo!", "你好！") \
+  X(MOOD_HAPPY,    "Free time!", "Tempo livre!", "¡Tiempo libre!", "Temps libre !", "Freie Zeit!", "有空啦！") \
+  X(MOOD_PARTY,    "Friday!", "Sextou!", "¡Viernes!", "Vendredi !", "Freitag!", "周五啦！") \
+  X(MOOD_SLEEP,    "Zzz...", "Zzz...", "Zzz...", "Zzz...", "Zzz...", "Zzz...") \
+  X(MOOD_FOCUS,    "Focus!", "Foco!", "¡Foco!", "Concentrée", "Fokus!", "专注！") \
+  X(MOOD_TIRED,    "So tired...", "Cansei...", "Agotada...", "Épuisée...", "So müde...", "好累…") \
+  X(MOOD_SICK,     "No signal...", "Sem sinal...", "Sin señal...", "Pas de réseau", "Kein Netz...", "没信号…") \
+  X(MOOD_HUNGRY,   "Charge me!", "Me carrega!", "¡Cárgame!", "Recharge-moi", "Lade mich!", "给我充电！") \
+  X(MOOD_EATING,   "Yum!", "Nham!", "¡Ñam!", "Miam !", "Lecker!", "好吃！") \
+  X(MOOD_HOLIDAY,  "Day off!", "Feriado!", "¡Festivo!", "Jour férié !", "Feiertag!", "放假啦！") \
   X(SYNC_EVERY,    "Sync every", "Sincronizar", "Sincronizar", "Synchro", "Sync alle", "同步间隔") \
   X(WORK_STARTS,   "Work starts", "Início do dia", "Inicio jornada", "Début journée", "Arbeitsbeginn", "上班时间") \
   X(WORK_ENDS,     "Work ends", "Fim do dia", "Fin jornada", "Fin journée", "Arbeitsende", "下班时间") \

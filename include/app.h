@@ -94,6 +94,7 @@ struct Settings {
   bool chime = true;        // sound when a meeting starts
   uint8_t lang = LANG_EN;   // screen language (i18n.h)
   bool autoUpdate = true;   // check GitHub for new firmware once a day
+  uint8_t theme = 0;        // Theme
   // New fields go at the end: older saved settings load into the fields they had.
 };
 extern Settings cfg;
@@ -133,12 +134,27 @@ const char *weekday(uint32_t utc);
 // ---------------------------------------------------------------- screens (ui.cpp)
 enum class Screen : uint8_t { Free, Busy, NoData, Critical, Maintenance };
 
+enum Theme : uint8_t { THEME_CLASSIC, THEME_PET, THEME_DOOR, THEME_COUNT };
+
+// Tintinha, the ink-drop pet: her mood follows the calendar, battery and Wi-Fi.
+enum class Mood : uint8_t { Normal, Happy, Party, Sleep, Focus, Tired, Sick, Hungry, Eating, Holiday };
+enum Costume : uint8_t {
+  C_NONE, C_PARTY, C_XMAS, C_MASK, C_BUNNY, C_FLAG, C_HARDHAT, C_BALLOON, C_FLOWER, C_SUNGLASSES, C_CROWN, C_LANTERN
+};
+struct Holiday {
+  const char *name = nullptr;  // in the country's language
+  Costume costume = C_NONE;
+};
+bool holidayOn(int32_t localDay, Holiday &out);  // holidays.cpp: country = cfg.lang
+
 struct View {
   Screen screen;
   const Event *cur = nullptr, *next = nullptr;
   bool stale = false, lowBatt = false;
   int battPct = -1;
   uint32_t now = 0;
+  Mood mood = Mood::Normal;
+  Holiday holiday;
 };
 
 uint32_t viewHash(const View &v);

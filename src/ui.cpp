@@ -418,6 +418,9 @@ uint32_t viewHash(const View &v) {
   h = fnv(h, &v.lowBatt, 1);
   h = fnv(h, &cfg.showTitles, 1);
   h = fnv(h, &cfg.lang, 1);
+  h = fnv(h, &cfg.theme, 1);
+  h = fnv(h, &v.mood, 1);
+  if (v.holiday.name) h = fnv(h, v.holiday.name, strlen(v.holiday.name));
   h = fnv(h, &uiCharging, 1);
   const int bucket = v.battPct < 0 ? -1 : (v.battPct + 2) / 5;
   h = fnv(h, &bucket, sizeof bucket);
@@ -530,11 +533,367 @@ static void drawMessage(const char *title, const char *l1, const char *l2) {
   if (l2) printWrapped(l2, 8, 160, 186, 20, 2);
 }
 
+// ---------------------------------------------------------------- Tintinha
+// An ink drop with white eyes. Everything is drawn from shapes, so moods and
+// costumes combine freely. (cx, cy) = center of the round part of the body.
+constexpr uint16_t BLK = GxEPD_BLACK, WHT = GxEPD_WHITE;
+
+static void thick(int x0, int y0, int x1, int y1, uint16_t c) {
+  for (int d = -1; d <= 1; d++) {
+    display.drawLine(x0 + d, y0, x1 + d, y1, c);
+    display.drawLine(x0, y0 + d, x1, y1 + d, c);
+  }
+}
+
+static void halfDisc(int cx, int cy, int r, uint16_t c) {  // top half
+  for (int dy = 0; dy <= r; dy++) {
+    const int dx = (int)sqrtf((float)(r * r - dy * dy));
+    display.drawFastHLine(cx - dx, cy - dy, 2 * dx + 1, c);
+  }
+}
+
+static void dither(int x, int y, int w, int h) {  // "colored" area: 50% gray
+  for (int j = 0; j < h; j++)
+    for (int i = (j & 1); i < w; i += 2) display.drawPixel(x + i, y + j, BLK);
+}
+
+static void sparkle(int x, int y) {
+  display.drawFastHLine(x - 4, y, 9, BLK);
+  display.drawFastVLine(x, y - 4, 9, BLK);
+  display.drawPixel(x - 2, y - 2, BLK), display.drawPixel(x + 2, y + 2, BLK);
+  display.drawPixel(x - 2, y + 2, BLK), display.drawPixel(x + 2, y - 2, BLK);
+}
+
+static void confetti(int cx, int cy) {
+  static const int8_t P[][2] = {{-58, -50}, {-46, -66}, {50, -58}, {60, -36}, {-62, -20}, {56, -10}, {-36, -78}, {38, -76}};
+  for (unsigned i = 0; i < sizeof P / sizeof P[0]; i++) {
+    const int x = cx + P[i][0], y = cy + P[i][1];
+    if (i & 1) display.fillRect(x, y, 4, 4, BLK);
+    else display.drawLine(x, y, x + 4, y + 3, BLK), display.drawLine(x + 1, y, x + 5, y + 3, BLK);
+  }
+}
+
+static void drawFlag(int x, int y) {  // 30 x 20, of the holiday's country
+  display.fillRect(x, y, 30, 20, WHT);
+  switch (cfg.lang) {
+    case LANG_EN:  // stripes and a canton
+      for (int i = 0; i < 20; i += 4) display.fillRect(x, y + i, 30, 2, BLK);
+      display.fillRect(x, y, 13, 10, BLK);
+      for (int i = 0; i < 3; i++) display.drawPixel(x + 3 + 4 * i, y + 3, WHT), display.drawPixel(x + 3 + 4 * i, y + 7, WHT);
+      break;
+    case LANG_FR: display.fillRect(x, y, 10, 20, BLK), dither(x + 20, y, 10, 20); break;
+    case LANG_DE: display.fillRect(x, y, 30, 7, BLK), dither(x, y + 7, 30, 6); break;
+    case LANG_ES: dither(x, y, 30, 5), dither(x, y + 15, 30, 5); break;
+    case LANG_ZH:
+      dither(x, y, 30, 20);
+      display.fillCircle(x + 7, y + 6, 4, WHT);
+      break;
+    default:  // Brazil: diamond and globe
+      display.drawLine(x + 2, y + 10, x + 15, y + 2, BLK), display.drawLine(x + 15, y + 2, x + 28, y + 10, BLK);
+      display.drawLine(x + 28, y + 10, x + 15, y + 18, BLK), display.drawLine(x + 15, y + 18, x + 2, y + 10, BLK);
+      display.fillCircle(x + 15, y + 10, 5, BLK);
+      display.drawLine(x + 10, y + 9, x + 20, y + 11, WHT);
+  }
+  display.drawRect(x, y, 30, 20, BLK);
+}
+
+static void drawCostume(Costume c, int cx, int cy) {
+  const int ey = cy - 2;
+  switch (c) {
+    case C_NONE: break;
+    case C_PARTY:
+      display.fillTriangle(cx, cy - 82, cx - 13, cy - 50, cx + 13, cy - 50, WHT);
+      display.drawTriangle(cx, cy - 82, cx - 13, cy - 50, cx + 13, cy - 50, BLK);
+      display.drawLine(cx - 7, cy - 60, cx + 5, cy - 66, BLK), display.drawLine(cx - 10, cy - 52, cx + 10, cy - 58, BLK);
+      display.fillCircle(cx, cy - 83, 3, BLK);
+      confetti(cx, cy);
+      break;
+    case C_XMAS:
+      display.fillTriangle(cx - 15, cy - 50, cx + 15, cy - 50, cx + 26, cy - 78, BLK);
+      display.fillRoundRect(cx - 18, cy - 55, 36, 9, 4, WHT), display.drawRoundRect(cx - 18, cy - 55, 36, 9, 4, BLK);
+      display.fillCircle(cx + 26, cy - 79, 4, WHT), display.drawCircle(cx + 26, cy - 79, 4, BLK);
+      break;
+    case C_MASK:
+      display.fillRoundRect(cx - 24, ey - 8, 48, 16, 7, WHT);
+      for (int ex : {cx - 12, cx + 12}) display.fillCircle(ex, ey, 4, BLK), display.drawPixel(ex + 1, ey - 1, WHT);
+      thick(cx + 22, ey - 6, cx + 32, ey - 30, BLK);
+      display.fillCircle(cx + 33, ey - 34, 5, BLK);
+      confetti(cx, cy);
+      break;
+    case C_BUNNY:
+      for (int dx : {-13, 13}) {
+        display.fillRoundRect(cx + dx - 6, cy - 82, 12, 36, 6, WHT);
+        display.drawRoundRect(cx + dx - 6, cy - 82, 12, 36, 6, BLK);
+        display.fillRoundRect(cx + dx - 2, cy - 76, 4, 24, 2, BLK);
+      }
+      break;
+    case C_FLAG:
+      thick(cx + 44, cy + 20, cx + 44, cy - 52, BLK);
+      drawFlag(cx + 46, cy - 52);
+      break;
+    case C_HARDHAT:
+      halfDisc(cx, cy - 48, 17, WHT);
+      display.drawCircleHelper(cx, cy - 48, 17, 1 | 2, BLK);
+      display.fillRect(cx - 23, cy - 49, 46, 5, WHT), display.drawRect(cx - 23, cy - 49, 46, 5, BLK);
+      display.drawFastVLine(cx, cy - 64, 15, BLK);
+      break;
+    case C_BALLOON:
+    case C_LANTERN:
+      display.drawLine(cx + 40, cy + 18, cx + 52, cy - 30, BLK);
+      if (c == C_BALLOON) {
+        display.fillCircle(cx + 54, cy - 44, 13, WHT);
+        display.drawCircle(cx + 54, cy - 44, 13, BLK), display.drawCircle(cx + 54, cy - 44, 12, BLK);
+        display.drawCircleHelper(cx + 54, cy - 44, 8, 1, BLK);
+        display.fillTriangle(cx + 52, cy - 30, cx + 56, cy - 30, cx + 54, cy - 32, BLK);
+      } else {  // red paper lantern
+        display.fillRoundRect(cx + 40, cy - 54, 28, 22, 9, BLK);
+        for (int x = cx + 46; x <= cx + 62; x += 5) display.drawFastVLine(x, cy - 52, 18, WHT);
+        display.fillRect(cx + 47, cy - 58, 14, 4, BLK), display.fillRect(cx + 47, cy - 32, 14, 3, BLK);
+        display.drawFastVLine(cx + 54, cy - 29, 6, BLK);
+      }
+      break;
+    case C_FLOWER: {
+      const int fx = cx + 16, fy = cy - 40;
+      static const int8_t PET[][2] = {{0, -6}, {6, -2}, {4, 5}, {-4, 5}, {-6, -2}};
+      for (auto &q : PET) display.fillCircle(fx + q[0], fy + q[1], 4, WHT), display.drawCircle(fx + q[0], fy + q[1], 4, BLK);
+      display.fillCircle(fx, fy, 3, BLK);
+      break;
+    }
+    case C_SUNGLASSES:
+      for (int ex : {cx - 12, cx + 12}) {
+        display.fillRoundRect(ex - 9, ey - 6, 18, 12, 4, WHT);
+        display.fillRoundRect(ex - 7, ey - 4, 14, 8, 3, BLK);
+        display.drawPixel(ex - 4, ey - 2, WHT);
+      }
+      display.drawFastHLine(cx - 3, ey - 3, 7, WHT);
+      break;
+    case C_CROWN:
+      display.fillRect(cx - 16, cy - 58, 32, 10, WHT);
+      display.fillTriangle(cx - 16, cy - 58, cx - 16, cy - 72, cx - 6, cy - 58, WHT);
+      display.fillTriangle(cx - 8, cy - 58, cx, cy - 76, cx + 8, cy - 58, WHT);
+      display.fillTriangle(cx + 6, cy - 58, cx + 16, cy - 72, cx + 16, cy - 58, WHT);
+      display.drawLine(cx - 16, cy - 48, cx - 16, cy - 72, BLK), display.drawLine(cx - 16, cy - 72, cx - 7, cy - 60, BLK);
+      display.drawLine(cx - 7, cy - 60, cx, cy - 76, BLK), display.drawLine(cx, cy - 76, cx + 7, cy - 60, BLK);
+      display.drawLine(cx + 7, cy - 60, cx + 16, cy - 72, BLK), display.drawLine(cx + 16, cy - 72, cx + 16, cy - 48, BLK);
+      display.drawFastHLine(cx - 16, cy - 48, 33, BLK);
+      for (int dx : {-9, 0, 9}) display.fillCircle(cx + dx, cy - 53, 2, BLK);
+      break;
+  }
+}
+
+static void drawPet(Mood m, Costume costume, int cx, int cy) {
+  // ground shadow
+  display.drawFastHLine(cx - 24, cy + 37, 49, BLK);
+  for (int x = cx - 32; x <= cx + 32; x += 3) display.drawPixel(x, cy + 39, BLK);
+  // arms
+  if (m == Mood::Party) {
+    thick(cx - 26, cy + 2, cx - 44, cy - 26, BLK), thick(cx + 26, cy + 2, cx + 44, cy - 26, BLK);
+    display.fillCircle(cx - 45, cy - 28, 4, BLK), display.fillCircle(cx + 45, cy - 28, 4, BLK);
+  } else if (m == Mood::Tired || m == Mood::Sick) {
+    thick(cx - 28, cy + 12, cx - 38, cy + 30, BLK), thick(cx + 28, cy + 12, cx + 38, cy + 30, BLK);
+  } else {
+    thick(cx - 28, cy + 10, cx - 42, cy + 20, BLK), thick(cx + 28, cy + 10, cx + 42, cy + 20, BLK);
+  }
+  // body: an ink drop
+  display.fillCircle(cx, cy, 32, BLK);
+  display.fillTriangle(cx, cy - 58, cx - 27, cy - 18, cx + 27, cy - 18, BLK);
+  display.fillCircle(cx - 21, cy - 12, 3, WHT);
+  display.fillCircle(cx - 15, cy - 22, 1, WHT);
+
+  // eyes
+  const int ey = cy - 2;
+  for (int ex : {cx - 12, cx + 12}) {
+    switch (m) {
+      case Mood::Sleep:  // closed, curving down
+        display.fillCircle(ex, ey, 5, WHT), display.fillCircle(ex, ey - 2, 5, BLK);
+        break;
+      case Mood::Happy: case Mood::Party: case Mood::Eating: case Mood::Holiday:  // ^ ^
+        display.fillCircle(ex, ey + 1, 5, WHT), display.fillCircle(ex, ey + 4, 5, BLK);
+        break;
+      case Mood::Focus:
+        display.fillRect(ex - 5, ey - 2, 11, 5, WHT);
+        display.fillRect(ex - 1, ey - 1, 3, 3, BLK);
+        break;
+      case Mood::Tired:  // half closed
+        display.fillCircle(ex, ey, 5, WHT), display.fillRect(ex - 6, ey - 6, 13, 6, BLK);
+        display.fillRect(ex - 1, ey + 1, 3, 2, BLK);
+        break;
+      case Mood::Sick:  // dizzy
+        display.drawCircle(ex, ey, 5, WHT), display.drawCircle(ex, ey, 2, WHT);
+        break;
+      case Mood::Hungry:  // big pleading eyes
+        display.fillCircle(ex, ey, 7, WHT), display.fillCircle(ex + 1, ey + 1, 4, BLK);
+        display.fillCircle(ex - 2, ey - 2, 1, WHT);
+        break;
+      default:
+        display.fillCircle(ex, ey, 5, WHT), display.fillCircle(ex + 1, ey + 1, 2, BLK);
+    }
+  }
+  // mouth
+  const int my = cy + 12;
+  switch (m) {
+    case Mood::Happy: case Mood::Party: case Mood::Eating: case Mood::Holiday:
+      display.fillCircle(cx, my - 2, 8, WHT), display.fillRect(cx - 9, my - 11, 19, 9, BLK);
+      break;
+    case Mood::Sleep: display.drawCircle(cx, my + 2, 2, WHT); break;
+    case Mood::Focus: display.fillRect(cx - 6, my + 1, 13, 2, WHT); break;
+    case Mood::Tired: case Mood::Sick:
+      for (int i = 0; i < 4; i++) display.drawLine(cx - 8 + 4 * i, my + 2 + (i & 1) * 3, cx - 4 + 4 * i, my + 2 + !(i & 1) * 3, WHT);
+      break;
+    case Mood::Hungry: display.fillCircle(cx, my + 2, 6, WHT), display.fillCircle(cx, my + 5, 3, BLK); break;
+    default: display.fillCircle(cx, my - 1, 5, WHT), display.fillRect(cx - 6, my - 7, 13, 6, BLK);
+  }
+  // extras around her
+  switch (m) {
+    case Mood::Sleep:
+      useFont(Font::Bold), textColor(BLK);
+      at(cx + 34, cy - 30), put("z");
+      useFont(Font::Large), at(cx + 46, cy - 46), put("Z");
+      break;
+    case Mood::Focus:
+    case Mood::Tired:  // headphones
+      for (int r = 39; r <= 41; r++) display.drawCircleHelper(cx, cy - 2, r, 1 | 2, BLK);
+      display.fillRoundRect(cx - 46, cy - 12, 10, 22, 4, BLK), display.fillRoundRect(cx + 36, cy - 12, 10, 22, 4, BLK);
+      if (m == Mood::Tired) {  // sweat drop
+        display.drawCircle(cx + 50, cy - 30, 4, BLK);
+        display.drawLine(cx + 46, cy - 31, cx + 50, cy - 40, BLK), display.drawLine(cx + 54, cy - 31, cx + 50, cy - 40, BLK);
+      }
+      break;
+    case Mood::Sick:  // bandage on the head
+      display.fillRoundRect(cx - 16, cy - 40, 32, 9, 4, WHT);
+      for (int x = cx - 8; x <= cx + 8; x += 4) display.drawPixel(x, cy - 36, BLK);
+      break;
+    case Mood::Hungry: {  // thinking of a battery
+      display.fillCircle(cx + 40, cy - 30, 2, BLK), display.fillCircle(cx + 46, cy - 38, 3, BLK);
+      display.fillRoundRect(cx + 44, cy - 66, 36, 22, 9, WHT), display.drawRoundRect(cx + 44, cy - 66, 36, 22, 9, BLK);
+      display.drawRect(cx + 52, cy - 60, 18, 10, BLK), display.fillRect(cx + 70, cy - 57, 2, 4, BLK);
+      display.fillRect(cx + 54, cy - 58, 3, 6, BLK);
+      break;
+    }
+    case Mood::Eating:  // lightning bolt
+      display.fillTriangle(cx + 48, cy - 50, cx + 38, cy - 30, cx + 48, cy - 32, BLK);
+      display.fillTriangle(cx + 46, cy - 34, cx + 56, cy - 34, cx + 44, cy - 12, BLK);
+      break;
+    case Mood::Party: confetti(cx, cy); break;
+    case Mood::Happy: sparkle(cx + 46, cy - 40), sparkle(cx - 50, cy - 30); break;
+    default: break;
+  }
+  drawCostume(costume, cx, cy);
+}
+
+static void speechBubble(const char *text, int tipX, int tipY) {
+  useFont(Font::Small);
+  const int w = min<int>(textWidth(text) + 12, 96), h = 20, x = 4, y = BAR_H + 6;
+  display.fillRoundRect(x, y, w, h, 7, WHT);
+  display.drawRoundRect(x, y, w, h, 7, BLK);
+  display.fillTriangle(x + w - 22, y + h - 1, x + w - 12, y + h - 1, tipX, tipY, WHT);
+  display.drawLine(x + w - 22, y + h - 1, tipX, tipY, BLK);
+  display.drawLine(x + w - 12, y + h - 1, tipX, tipY, BLK);
+  textColor(BLK);
+  at(x + 6, y + 14);
+  put(fit(text, w - 10));
+}
+
+static void drawPetView(const View &v) {
+  display.fillScreen(WHT);
+  drawStatusBar(nullptr, !v.stale);
+  const int cx = 112, cy = 102;
+  drawPet(v.mood, v.holiday.costume, cx, cy);
+  speechBubble(tr((Str)(S_MOOD_NORMAL + (int)v.mood)), cx - 38, cy - 36);
+
+  // status below her
+  textColor(BLK);
+  char l1[48], l2[96] = "";
+  const char *l3 = "";
+  if (v.cur) {
+    snprintf(l1, sizeof l1, langIsCjk() ? "%s%s" : "%s %s", tr(S_BUSY_1), tr(S_BUSY_2));
+    char until[8];
+    fmtTime(v.cur->e, until, sizeof until);
+    snprintf(l2, sizeof l2, tr(S_UNTIL), until);
+    if (cfg.showTitles) l3 = eventTitle(*v.cur);
+  } else {
+    snprintf(l1, sizeof l1, "%s", tr(S_FREE));
+    if (v.holiday.name) {
+      snprintf(l2, sizeof l2, "%s", v.holiday.name);
+    } else if (v.next) {
+      char t[8];
+      fmtTime(v.next->s, t, sizeof t);
+      const char *day = dayLabel(v.next->s, v.now);
+      snprintf(l2, sizeof l2, "%s: %s%s%s", tr(S_NEXT_SHORT), day, day[0] ? " " : "", t);
+      if (cfg.showTitles) l3 = eventTitle(*v.next);
+    } else {
+      snprintf(l2, sizeof l2, "%s", tr(S_NO_MEETINGS_1));
+    }
+  }
+  // l1 big on the left, l2 next to it or below
+  fitFont(l1, Font::Large, Font::Bold, 188);
+  at(6, 166);
+  put(fit(l1, 188));
+  useFont(Font::Regular);
+  at(6, 184);
+  put(fit(l2, 188));
+  if (v.stale || v.lowBatt) {
+    drawFooter(v, BLK);
+  } else if (l3[0]) {
+    useFont(Font::Small);
+    at(6, 198);
+    put(fit(l3, 188));
+  }
+}
+
+// ---------------------------------------------------------------- door sign
+static void printBigCentered(const char *s, int y, int maxW) {
+  fitFont(s, Font::Huge, Font::Bold, maxW);
+  printCentered(fit(s, maxW).c_str(), y);
+}
+
+static void drawDoorView(const View &v) {
+  const bool busy = v.cur != nullptr;
+  const uint16_t bg = busy ? BLK : WHT, fg = busy ? WHT : BLK;
+  display.fillScreen(bg);
+  drawStatusBar(nullptr, !v.stale);
+  display.drawRect(4, BAR_H + 4, 192, 200 - BAR_H - 8, fg);
+  display.drawRect(7, BAR_H + 7, 186, 200 - BAR_H - 14, fg);
+  textColor(fg);
+  if (busy) {
+    printBigCentered(tr(S_DOOR_BUSY), 90, 176);
+    char until[8], line[32];
+    fmtTime(v.cur->e, until, sizeof until);
+    snprintf(line, sizeof line, tr(S_UNTIL), until);
+    useFont(Font::Large);
+    printCentered(line, 128);
+    useFont(Font::Regular);
+    printCentered(tr(S_DOOR_DND), 164);
+  } else {
+    const char *a = tr(S_DOOR_IN_1), *b = tr(S_DOOR_IN_2);
+    if (b[0]) {
+      printBigCentered(a, 84, 176);
+      printBigCentered(b, 126, 176);
+    } else {
+      printBigCentered(a, 108, 176);
+    }
+    if (v.next) {
+      char t[8], line[48];
+      fmtTime(v.next->s, t, sizeof t);
+      const char *day = dayLabel(v.next->s, v.now);
+      snprintf(line, sizeof line, "%s: %s%s%s", tr(S_NEXT_SHORT), day, day[0] ? " " : "", t);
+      useFont(Font::Regular);
+      printCentered(line, 166);
+    }
+  }
+  if (v.stale || v.lowBatt) drawFooter(v, fg);
+}
+
 static void drawView(const View &v) {
   uiBattPct = v.battPct;
   switch (v.screen) {
-    case Screen::Free: drawFree(v); break;
-    case Screen::Busy: drawBusy(v); break;
+    case Screen::Free:
+    case Screen::Busy:
+      if (cfg.theme == THEME_PET) drawPetView(v);
+      else if (cfg.theme == THEME_DOOR) drawDoorView(v);
+      else if (v.screen == Screen::Free) drawFree(v);
+      else drawBusy(v);
+      break;
     case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(S_PRESS_BOOT)); break;
     case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;
     case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;
