@@ -1,0 +1,144 @@
+// Translations. Pick the language in Menu > Settings > Language.
+//
+// Columns: English, Português (Brasil), Español, Français, Deutsch, 中文 (简体).
+// Strings are UTF-8. printf-style placeholders must stay in the same order in every
+// language. To add a language: append a column to every row, a name to LANG_NAMES
+// and a day-name row in i18n.cpp, and bump LANG_COUNT.
+#pragma once
+#include <stdint.h>
+
+enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG_COUNT };
+
+// clang-format off
+#define I18N_STRINGS(X) \
+  /* status screens */ \
+  X(FREE,          "Free", "Livre", "Libre", "Libre", "Frei", "空闲") \
+  X(NEXT,          "NEXT", "PRÓXIMA", "SIGUIENTE", "ENSUITE", "NÄCHSTER", "下一个") \
+  X(NEXT_SHORT,    "Next", "Depois", "Luego", "Ensuite", "Danach", "之后") \
+  X(NO_MEETINGS_1, "No meetings", "Nenhuma reunião", "Sin reuniones", "Aucune réunion", "Keine Termine", "暂无") \
+  X(NO_MEETINGS_2, "coming up", "por vir", "próximas", "à venir", "in Sicht", "会议安排") \
+  X(BUSY_1,        "IN A", "EM", "EN", "EN", "IM", "") \
+  X(BUSY_2,        "MEETING", "REUNIÃO", "REUNIÓN", "RÉUNION", "MEETING", "会议中") \
+  X(UNTIL,         "until %s", "até %s", "hasta %s", "jusqu'à %s", "bis %s", "至 %s") \
+  X(NO_TITLE,      "(no title)", "(sem título)", "(sin título)", "(sans titre)", "(ohne Titel)", "（无标题）") \
+  X(OFFLINE_SINCE, "! offline since %s", "! sem conexão desde %s", "! sin conexión desde %s", "! hors ligne depuis %s", "! offline seit %s", "! 自 %s 起离线") \
+  X(LOW_BATT,      "! low battery", "! bateria fraca", "! batería baja", "! batterie faible", "! Akku schwach", "! 电量低") \
+  X(SYNCING,       "Syncing...", "Sincronizando", "Sincronizando", "Synchro...", "Sync läuft", "同步中...") \
+  X(TOMORROW,      "Tomorrow", "Amanhã", "Mañana", "Demain", "Morgen", "明天") \
+  X(CANT_SYNC,     "Can't sync", "Sem sincronia", "Sin sincronizar", "Synchro échouée", "Sync fehlgeschlagen", "无法同步") \
+  X(PRESS_BOOT,    "Press BOOT to retry.", "Aperte BOOT para tentar de novo.", "Pulsa BOOT para reintentar.", "Appuie sur BOOT pour réessayer.", "BOOT drücken: neuer Versuch.", "按 BOOT 重试。") \
+  X(CHARGE_ME,     "Charge me", "Me carregue", "Cárgame", "Recharge-moi", "Lade mich", "请充电") \
+  X(BATT_EMPTY,    "Battery is almost empty.", "A bateria está quase vazia.", "La batería está casi vacía.", "La batterie est presque vide.", "Der Akku ist fast leer.", "电池电量即将耗尽。") \
+  X(PRESS_AFTER,   "Press a button after charging.", "Aperte um botão depois de carregar.", "Pulsa un botón tras cargar.", "Appuie sur un bouton après la charge.", "Nach dem Laden Taste drücken.", "充电后按任意键。") \
+  X(USB_MODE,      "USB mode", "Modo USB", "Modo USB", "Mode USB", "USB-Modus", "USB 模式") \
+  X(AWAKE_FLASH,   "Awake for flashing.", "Acordado para gravação.", "Despierto para grabar.", "Éveillé pour le flash.", "Wach zum Flashen.", "保持唤醒以便烧录。") \
+  X(SLEEPS_60,     "Sleeps again in 60 s.", "Dorme de novo em 60 s.", "Vuelve a dormir en 60 s.", "Se rendort dans 60 s.", "Schläft in 60 s wieder.", "60 秒后再次休眠。") \
+  /* menus */ \
+  X(MENU,          "Menu", "Menu", "Menú", "Menu", "Menü", "菜单") \
+  X(BACK,          "< Back", "< Voltar", "< Volver", "< Retour", "< Zurück", "< 返回") \
+  X(NOTHING_HERE,  "Nothing here", "Nada aqui", "Nada aquí", "Rien ici", "Nichts hier", "无内容") \
+  X(MEETINGS,      "Meetings", "Reuniões", "Reuniones", "Réunions", "Termine", "会议") \
+  X(SYNC_NOW,      "Sync now", "Sincronizar agora", "Sincronizar ahora", "Synchroniser", "Jetzt syncen", "立即同步") \
+  X(WIFI,          "Wi-Fi", "Wi-Fi", "Wi-Fi", "Wi-Fi", "WLAN", "Wi-Fi") \
+  X(SETTINGS,      "Settings", "Ajustes", "Ajustes", "Réglages", "Einstellungen", "设置") \
+  X(INFO,          "Info", "Info", "Info", "Infos", "Info", "信息") \
+  X(EXIT,          "Exit", "Sair", "Salir", "Quitter", "Beenden", "退出") \
+  X(SYNC_EVERY,    "Sync every", "Sincronizar", "Sincronizar", "Synchro", "Sync alle", "同步间隔") \
+  X(WORK_STARTS,   "Work starts", "Início do dia", "Inicio jornada", "Début journée", "Arbeitsbeginn", "上班时间") \
+  X(WORK_ENDS,     "Work ends", "Fim do dia", "Fin jornada", "Fin journée", "Arbeitsende", "下班时间") \
+  X(WEEKENDS,      "Weekends", "Fins de semana", "Fines de semana", "Week-ends", "Wochenende", "周末") \
+  X(SYNC,          "Sync", "Sincroniza", "Sincroniza", "Synchro", "Sync", "同步") \
+  X(ON,            "On", "Ligado", "Sí", "Oui", "An", "开") \
+  X(OFF,           "Off", "Desligado", "No", "Non", "Aus", "关") \
+  X(SHOW_TITLES,   "Show titles", "Mostrar títulos", "Mostrar títulos", "Afficher titres", "Titel zeigen", "显示标题") \
+  X(NEW_MEETINGS,  "New meetings", "Novas reuniões", "Reuniones nuevas", "Nouvelles réunions", "Neue Termine", "新会议") \
+  X(ONLY_ME,       "Only me", "Só eu", "Solo yo", "Moi seul", "Nur ich", "仅我自己") \
+  X(SHOWN_FREE,    "Shown as free", "Marcadas livre", "Marcadas libre", "Affichées libre", "Als frei", "显示为空闲") \
+  X(ALERT,         "Alert", "Avisar", "Avisar", "Alerter", "Melden", "提醒") \
+  X(IGNORE,        "Ignore", "Ignorar", "Ignorar", "Ignorer", "Ignorieren", "忽略") \
+  X(CHIME,         "Chime", "Som", "Sonido", "Carillon", "Gong", "提示音") \
+  X(TEST_CHIME,    "Test chime", "Testar som", "Probar sonido", "Tester le carillon", "Gong testen", "试听提示音") \
+  X(LANGUAGE,      "Language", "Idioma", "Idioma", "Langue", "Sprache", "语言") \
+  X(RESET_CHOICES, "Reset choices", "Limpar escolhas", "Borrar elecciones", "Effacer les choix", "Auswahl löschen", "重置选择") \
+  X(CLEARED_1,     "Per-meeting choices", "Escolhas por reunião", "Elecciones por reunión", "Choix par réunion", "Auswahl pro Termin", "已清除每个会议的") \
+  X(CLEARED_2,     "cleared. Defaults apply", "apagadas. O padrão vale", "borradas. Se aplican los", "effacés. Les réglages par", "gelöscht. Es gelten", "单独选择，所有会议") \
+  X(CLEARED_3,     "to every meeting again.", "de novo para todas.", "valores por defecto.", "défaut s'appliquent.", "wieder die Standards.", "恢复默认设置。") \
+  X(FORGET,        "Forget %s", "Esquecer %s", "Olvidar %s", "Oublier %s", "%s vergessen", "忘记 %s") \
+  X(IN_USE,        "in use", "em uso", "en uso", "utilisé", "aktiv", "使用中") \
+  X(ADD_NET,       "+ Add network", "+ Adicionar rede", "+ Añadir red", "+ Ajouter un réseau", "+ Netz hinzufügen", "+ 添加网络") \
+  X(ADD_NET_FULL,  "+ Add (replaces last)", "+ Adicionar (troca a última)", "+ Añadir (reemplaza la última)", "+ Ajouter (remplace le dernier)", "+ Hinzufügen (ersetzt letztes)", "+ 添加（替换最后一个）") \
+  /* info */ \
+  X(BATT_NONE,     "Battery: none (USB)", "Bateria: nenhuma (USB)", "Batería: ninguna (USB)", "Batterie : aucune (USB)", "Akku: keiner (USB)", "电池：无（USB）") \
+  X(BATT_FMT,      "Battery: %.2f V, %d%%", "Bateria: %.2f V, %d%%", "Batería: %.2f V, %d%%", "Batterie : %.2f V, %d%%", "Akku: %.2f V, %d%%", "电池：%.2f V，%d%%") \
+  X(LASTS_NOBATT,  "Lasts: no battery", "Dura: sem bateria", "Dura: sin batería", "Autonomie : sans batterie", "Laufzeit: kein Akku", "续航：无电池") \
+  X(LASTS_CABLE,   "Lasts: on the cable", "Dura: no cabo", "Dura: en el cable", "Autonomie : sur câble", "Laufzeit: am Kabel", "续航：充电中") \
+  X(LASTS_MEAS,    "Lasts: measuring...", "Dura: medindo...", "Dura: midiendo...", "Autonomie : mesure...", "Laufzeit: misst...", "续航：测量中...") \
+  X(LASTS_MEAS_H,  "Lasts: measuring (%.0fh)", "Dura: medindo (%.0fh)", "Dura: midiendo (%.0fh)", "Autonomie : mesure (%.0fh)", "Laufzeit: misst (%.0fh)", "续航：测量中（%.0f 小时）") \
+  X(LASTS_DAYS,    "Lasts: ~%.0f more days", "Dura: mais ~%.0f dias", "Dura: ~%.0f días más", "Autonomie : ~%.0f jours", "Laufzeit: ~%.0f Tage", "续航：约 %.0f 天") \
+  X(LASTS_HOURS,   "Lasts: ~%.0f more hours", "Dura: mais ~%.0f horas", "Dura: ~%.0f horas más", "Autonomie : ~%.0f heures", "Laufzeit: ~%.0f Stunden", "续航：约 %.0f 小时") \
+  X(LAST_SYNC,     "Last sync: %s %s", "Última sinc.: %s %s", "Última sinc.: %s %s", "Dernière synchro : %s %s", "Letzter Sync: %s %s", "上次同步：%s %s") \
+  X(LAST_SYNC_NO,  "Last sync: never", "Última sinc.: nunca", "Última sinc.: nunca", "Dernière synchro : jamais", "Letzter Sync: nie", "上次同步：从未") \
+  X(NEXT_SYNC,     "Next sync: %s %s", "Próxima sinc.: %s %s", "Próxima sinc.: %s %s", "Prochaine synchro : %s %s", "Nächster Sync: %s %s", "下次同步：%s %s") \
+  X(MEETINGS_FMT,  "Meetings: %d, %d alert", "Reuniões: %d, %d avisam", "Reuniones: %d, %d avisan", "Réunions : %d, %d alertent", "Termine: %d, %d melden", "会议：%d 个，提醒 %d 个") \
+  X(NO_ERRORS,     "No errors", "Sem erros", "Sin errores", "Aucune erreur", "Keine Fehler", "无错误") \
+  X(SCALE_FMT,     "Scale %.2f-%.2f V, %lu wakes", "Escala %.2f-%.2f V, %lu ciclos", "Escala %.2f-%.2f V, %lu ciclos", "Échelle %.2f-%.2f V, %lu réveils", "Skala %.2f-%.2f V, %lu Starts", "量程 %.2f-%.2f V，唤醒 %lu 次") \
+  X(WIFI_FMT,      "Wi-Fi: %d saved, %s", "Wi-Fi: %d salvas, %s", "Wi-Fi: %d guardadas, %s", "Wi-Fi : %d enregistrés, %s", "WLAN: %d gespeichert, %s", "Wi-Fi：已存 %d 个，%s") \
+  X(NONE_IN_USE,   "none in use", "nenhuma em uso", "ninguna en uso", "aucun utilisé", "keins aktiv", "未使用") \
+  X(CONNECTING_1,  "Connecting to Wi-Fi", "Conectando ao Wi-Fi", "Conectando al Wi-Fi", "Connexion au Wi-Fi", "Verbinde mit WLAN", "正在连接 Wi-Fi") \
+  X(CONNECTING_2,  "and reading calendar...", "e lendo a agenda...", "y leyendo el calendario...", "et lecture de l'agenda...", "und lese Kalender...", "并读取日历...") \
+  X(DONE_FMT,      "Done: %d meetings", "Pronto: %d reuniões", "Listo: %d reuniones", "Terminé : %d réunions", "Fertig: %d Termine", "完成：%d 个会议") \
+  X(FAILED,        "Failed:", "Falhou:", "Falló:", "Échec :", "Fehler:", "失败：") \
+  X(PRESS_ANY,     "Press any button", "Aperte qualquer botão", "Pulsa cualquier botón", "Appuie sur un bouton", "Beliebige Taste drücken", "按任意键") \
+  /* errors shown on screen */ \
+  X(E_BAD_LINK,    "Bad calendar link", "Link da agenda inválido", "Enlace de calendario inválido", "Lien d'agenda invalide", "Kalenderlink ungültig", "日历链接无效") \
+  X(E_NO_NET_WIFI, "No internet on this Wi-Fi", "Sem internet neste Wi-Fi", "Sin internet en este Wi-Fi", "Pas d'internet sur ce Wi-Fi", "Kein Internet in diesem WLAN", "此 Wi-Fi 无法上网") \
+  X(E_DNS,         "No internet (DNS)", "Sem internet (DNS)", "Sin internet (DNS)", "Pas d'internet (DNS)", "Kein Internet (DNS)", "无法上网（DNS）") \
+  X(E_HTML,        "Got HTML: check access", "Veio HTML: confira o acesso", "Llegó HTML: revisa el acceso", "HTML reçu : vérifie l'accès", "HTML erhalten: Zugriff prüfen", "收到 HTML：请检查权限") \
+  X(E_NO_LINK,     "No calendar link: Menu > Wi-Fi", "Sem link da agenda: Menu > Wi-Fi", "Sin enlace: Menú > Wi-Fi", "Pas de lien : Menu > Wi-Fi", "Kein Kalenderlink: Menü > WLAN", "无日历链接：菜单 > Wi-Fi") \
+  X(E_NO_WIFI,     "No Wi-Fi saved: Menu > Wi-Fi", "Nenhum Wi-Fi salvo: Menu > Wi-Fi", "Ningún Wi-Fi guardado: Menú > Wi-Fi", "Aucun Wi-Fi : Menu > Wi-Fi", "Kein WLAN gespeichert: Menü > WLAN", "未保存 Wi-Fi：菜单 > Wi-Fi") \
+  X(E_WRONG_PASS,  "Wi-Fi: wrong password?", "Wi-Fi: senha errada?", "Wi-Fi: ¿contraseña incorrecta?", "Wi-Fi : mauvais mot de passe ?", "WLAN: falsches Passwort?", "Wi-Fi：密码错误？") \
+  X(E_NONE_NEAR,   "No saved Wi-Fi nearby", "Nenhum Wi-Fi salvo por perto", "Ningún Wi-Fi guardado cerca", "Aucun Wi-Fi connu à portée", "Kein bekanntes WLAN in der Nähe", "附近没有已保存的 Wi-Fi") \
+  X(E_NOT_FOUND,   "Network not found", "Rede não encontrada", "Red no encontrada", "Réseau introuvable", "Netz nicht gefunden", "未找到网络") \
+  X(E_PASS,        "Wrong password?", "Senha errada?", "¿Contraseña incorrecta?", "Mauvais mot de passe ?", "Falsches Passwort?", "密码错误？") \
+  /* Wi-Fi setup: badge screen */ \
+  X(ADD_WIFI,      "Add Wi-Fi", "Novo Wi-Fi", "Añadir Wi-Fi", "Ajouter Wi-Fi", "WLAN hinzu", "添加 Wi-Fi") \
+  X(LOOKING_1,     "Looking for nearby", "Procurando redes", "Buscando redes", "Recherche des réseaux", "Suche WLANs", "正在搜索") \
+  X(LOOKING_2,     "networks...", "por perto...", "cercanas...", "à proximité...", "in der Nähe...", "附近的网络...") \
+  X(SCAN_PHONE,    "Scan with your phone", "Escaneie com o celular", "Escanea con tu móvil", "Scanne avec ton téléphone", "Mit dem Handy scannen", "用手机扫描") \
+  X(OR_OPEN,       "or open %s", "ou abra %s", "o abre %s", "ou ouvre %s", "oder %s öffnen", "或打开 %s") \
+  X(TESTING,       "Testing %s...", "Testando %s...", "Probando %s...", "Test de %s...", "Teste %s...", "正在测试 %s...") \
+  X(CONNECTED_TO,  "Connected to %s", "Conectado a %s", "Conectado a %s", "Connecté à %s", "Verbunden mit %s", "已连接到 %s") \
+  X(SAVED_NO_JOIN, "Saved, but could not join %s", "Salva, mas não conectou em %s", "Guardada, pero no se unió a %s", "Enregistré, mais échec sur %s", "Gespeichert, aber %s geht nicht", "已保存，但无法连接 %s") \
+  X(IT_IS_SAVED,   "It is saved.", "Está salva.", "Está guardada.", "Il est enregistré.", "Es ist gespeichert.", "已保存。") \
+  /* Wi-Fi setup: page on the phone */ \
+  X(W_TITLE,       "Add a Wi-Fi network", "Adicionar uma rede Wi-Fi", "Añadir una red Wi-Fi", "Ajouter un réseau Wi-Fi", "WLAN hinzufügen", "添加 Wi-Fi 网络") \
+  X(W_NETWORK,     "Network", "Rede", "Red", "Réseau", "Netzwerk", "网络") \
+  X(W_PICK,        "Pick or type a name", "Escolha ou digite o nome", "Elige o escribe un nombre", "Choisis ou tape un nom", "Auswählen oder Namen eingeben", "选择或输入名称") \
+  X(W_PASSWORD,    "Password", "Senha", "Contraseña", "Mot de passe", "Passwort", "密码") \
+  X(W_OPEN_NET,    "Empty for open networks", "Vazio para redes abertas", "Vacío para redes abiertas", "Vide pour les réseaux ouverts", "Leer bei offenen Netzen", "开放网络请留空") \
+  X(W_CAL_LINK,    "Calendar link", "Link da agenda", "Enlace del calendario", "Lien de l'agenda", "Kalenderlink", "日历链接") \
+  X(W_OPTIONAL,    "(optional)", "(opcional)", "(opcional)", "(facultatif)", "(optional)", "（可选）") \
+  X(W_KEEP_LINK,   "Leave empty to keep the current one", "Vazio mantém o atual", "Vacío para mantener el actual", "Vide pour garder l'actuel", "Leer lassen, um den aktuellen zu behalten", "留空则保留当前链接") \
+  X(W_LINK_HINT,   "Apps Script web app URL ending in ?t=TOKEN", "URL do app da web do Apps Script terminando em ?t=TOKEN", "URL de la app web de Apps Script que termina en ?t=TOKEN", "URL de l'appli web Apps Script finissant par ?t=TOKEN", "URL der Apps-Script-Web-App, endet auf ?t=TOKEN", "以 ?t=TOKEN 结尾的 Apps Script 网页应用网址") \
+  X(W_SAVE,        "Save", "Salvar", "Guardar", "Enregistrer", "Speichern", "保存") \
+  X(W_FOOTER,      "2.4 GHz networks only. Wi-Fi with a login page (hotels) or a username (corporate) won't work: use your phone's hotspot instead.", "Só redes de 2,4 GHz. Wi-Fi com página de login (hotéis) ou usuário (empresas) não funciona: use o roteador do celular.", "Solo redes de 2,4 GHz. Las Wi-Fi con página de acceso (hoteles) o usuario (empresas) no funcionan: usa el punto de acceso del móvil.", "Réseaux 2,4 GHz uniquement. Les Wi-Fi avec page de connexion (hôtels) ou identifiant (entreprises) ne marchent pas : utilise le partage de connexion du téléphone.", "Nur 2,4-GHz-Netze. WLANs mit Anmeldeseite (Hotels) oder Benutzername (Firmen) gehen nicht: nimm den Hotspot deines Handys.", "仅支持 2.4 GHz 网络。需要登录页面（酒店）或用户名（公司）的 Wi-Fi 无法使用，请改用手机热点。") \
+  X(W_CHECK,       "Check the fields", "Confira os campos", "Revisa los campos", "Vérifie les champs", "Eingaben prüfen", "请检查输入") \
+  X(W_CHECK_TEXT,  "The name must be 1-32 characters and the password 8-63 (or empty for an open network).", "O nome precisa ter de 1 a 32 caracteres e a senha de 8 a 63 (ou vazia para rede aberta).", "El nombre debe tener de 1 a 32 caracteres y la contraseña de 8 a 63 (o vacía si la red es abierta).", "Le nom doit faire 1 à 32 caractères et le mot de passe 8 à 63 (ou vide pour un réseau ouvert).", "Der Name braucht 1-32 Zeichen und das Passwort 8-63 (oder leer bei offenem Netz).", "名称须为 1-32 个字符，密码须为 8-63 个字符（开放网络可留空）。") \
+  X(W_CHECK_LINK,  "Check the calendar link", "Confira o link da agenda", "Revisa el enlace del calendario", "Vérifie le lien de l'agenda", "Kalenderlink prüfen", "请检查日历链接") \
+  X(W_LINK_START,  "It should start with https://script.google.com.", "Ele deve começar com https://script.google.com.", "Debe empezar por https://script.google.com.", "Il doit commencer par https://script.google.com.", "Er muss mit https://script.google.com beginnen.", "链接应以 https://script.google.com 开头。") \
+  X(W_BACK,        "Back", "Voltar", "Volver", "Retour", "Zurück", "返回") \
+  X(W_SAVED,       "Saved", "Salvo", "Guardado", "Enregistré", "Gespeichert", "已保存") \
+  X(W_TESTING,     "The badge is now testing <b>%s</b>. Look at its screen. You can reconnect your phone to your usual Wi-Fi.", "O crachá está testando <b>%s</b>. Olhe a tela dele. Você já pode voltar o celular para o seu Wi-Fi de sempre.", "El distintivo está probando <b>%s</b>. Mira su pantalla. Ya puedes volver a conectar el móvil a tu Wi-Fi habitual.", "Le badge teste maintenant <b>%s</b>. Regarde son écran. Tu peux reconnecter ton téléphone à ton Wi-Fi habituel.", "Das Badge testet jetzt <b>%s</b>. Schau auf sein Display. Du kannst dein Handy wieder mit deinem WLAN verbinden.", "徽章正在测试 <b>%s</b>，请查看它的屏幕。手机可以重新连接平常的 Wi-Fi 了。")
+// clang-format on
+
+enum Str : uint16_t {
+#define I18N_ENUM(id, ...) S_##id,
+  I18N_STRINGS(I18N_ENUM)
+#undef I18N_ENUM
+  S_COUNT
+};
+
+const char *tr(Str s);                 // in the current language (cfg.lang)
+const char *langName(uint8_t lang);    // each language in its own words
+const char *dayName(int weekday);      // 0 = Sunday, short form
+bool langIsCjk();                      // needs the Chinese fonts

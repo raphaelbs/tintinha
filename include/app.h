@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <functional>
 #include "config.h"
+#include "i18n.h"
 
 #define LOG(...) Serial.printf(__VA_ARGS__)
 
@@ -27,7 +28,7 @@ struct State {
   uint32_t lastSyncOk;  // 0 = never
   uint32_t nextSyncAt;
   uint8_t fails;
-  char lastErr[40];
+  char lastErr[64];
   uint32_t shownHash;
   bool wifiCached;
   uint8_t bssid[6];
@@ -72,6 +73,7 @@ struct Settings {
   bool alertSolo = true;    // events with no other guests
   bool alertFree = false;   // events marked "Show as: Free"
   bool chime = true;        // sound when a meeting starts
+  uint8_t lang = LANG_EN;   // screen language (i18n.h)
   // New fields go at the end: older saved settings load into the fields they had.
 };
 extern Settings cfg;
@@ -85,6 +87,8 @@ void setChoice(uint32_t key, bool on);
 void clearChoices();
 void saveSettings();
 bool syncCalendar(uint32_t &now);
+void utf8Trim(char *s);
+const char *eventTitle(const Event &e);  // "(no title)" in the current language when empty
 void setErr(const char *fmt, ...);
 uint32_t rtcNow();  // current UTC, 0 if unknown
 float batteryVolts();
@@ -112,8 +116,8 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
 
 // Menu drawing (panel stays powered between frames, partial refresh).
 struct Row {
-  char text[48];
-  char value[12];
+  char text[96];   // UTF-8
+  char value[24];
   int8_t check = -1;  // -1 none, 0 unchecked, 1 checked
 };
 void epdOn();

@@ -8,10 +8,7 @@
 #include <GxEPD2_BW.h>
 #undef private
 #undef protected
-#include <Fonts/FreeSans9pt7b.h>
-#include <Fonts/FreeSansBold9pt7b.h>
-#include <Fonts/FreeSansBold12pt7b.h>
-#include <Fonts/FreeSansBold18pt7b.h>
+#include <U8g2_for_Adafruit_GFX.h>
 #include "app.h"
 #include "qrcodegen.h"
 
@@ -180,27 +177,133 @@ static void present(bool full, const std::function<void()> &draw) {
   else fullRefresh();
 }
 
-// ---------------------------------------------------------------- text helpers
+// ---------------------------------------------------------------- text
+// All text goes through U8g2_for_Adafruit_GFX, which draws UTF-8: Latin-1 fonts for
+// English, Portuguese, Spanish, French and German, and WenQuanYi (GB2312) for Chinese.
+// A string with characters beyond Latin-1 (say, a Chinese meeting title while the
+// badge is in Portuguese) switches to the Chinese font by itself.
+enum class Font { Small, Regular, Bold, Large, Huge };
+
+// Draws every pixel as a 2x2 block: the big Chinese headline is the 16 px font doubled.
+class Scale2 : public Adafruit_GFX {
+ public:
+  Scale2() : Adafruit_GFX(100, 100) {}
+  int ox = 0, oy = 0;
+  void drawPixel(int16_t x, int16_t y, uint16_t c) override { ::display.fillRect(ox + 2 * x, oy + 2 * y, 2, 2, c); }
+};
+
+static U8G2_FOR_ADAFRUIT_GFX u8g, u8gBig;
+static Scale2 scale2;
+static Font curFont = Font::Regular;
+static int curX = 0, curY = 0;
+
+static bool beyondLatin1(const char *s) {
+  for (; *s; s++)
+    if ((uint8_t)*s >= 0xC4) return true;  // lead byte of a code point above U+00FF
+  return false;
+}
+
+static const uint8_t *fontData(Font f, bool cjk) {
+  if (cjk) {
+    switch (f) {
+      case Font::Small: return u8g2_font_wqy12_t_gb2312;
+      case Font::Regular:
+      case Font::Bold: return u8g2_font_wqy14_t_gb2312;
+      default: return u8g2_font_wqy16_t_gb2312;  // Large; Huge is this, doubled
+    }
+  }
+  switch (f) {
+    case Font::Small: return u8g2_font_helvR10_tf;
+    case Font::Regular: return u8g2_font_helvR12_tf;
+    case Font::Bold: return u8g2_font_helvB12_tf;
+    case Font::Large: return u8g2_font_helvB18_tf;
+    default: return u8g2_font_helvB24_tf;
+  }
+}
+
+static void textInit() {
+  static bool done = false;
+  if (done) return;
+  u8g.begin(display);
+  u8gBig.begin(scale2);
+  for (auto *g : {&u8g, &u8gBig}) {
+    g->setFontMode(1);  // transparent background
+    g->setFontDirection(0);
+  }
+  done = true;
+}
+
+static void useFont(Font f) {
+  textInit();
+  curFont = f;
+}
+
+static void textColor(uint16_t c) {
+  textInit();
+  u8g.setForegroundColor(c);
+  u8gBig.setForegroundColor(c);
+}
+
+static void at(int x, int y) { curX = x, curY = y; }
+
+// Picks the font for this string; true when it must be drawn doubled.
+static bool pick(const char *s) {
+  const bool cjk = langIsCjk() || beyondLatin1(s);
+  const bool doubled = cjk && curFont == Font::Huge;
+  (doubled ? u8gBig : u8g).setFont(fontData(curFont, cjk));
+  return doubled;
+}
+
 static uint16_t textWidth(const char *s) {
-  int16_t x1, y1;
-  uint16_t w, h;
-  display.getTextBounds(s, 0, 0, &x1, &y1, &w, &h);
-  return w;
+  textInit();
+  return pick(s) ? 2 * u8gBig.getUTF8Width(s) : u8g.getUTF8Width(s);
+}
+
+static void put(const char *s) {
+  textInit();
+  if (pick(s)) {
+    const int a = u8gBig.getFontAscent();
+    scale2.ox = curX;
+    scale2.oy = curY - 2 * a;
+    u8gBig.drawUTF8(0, a, s);
+    curX += 2 * u8gBig.getUTF8Width(s);
+  } else {
+    u8g.drawUTF8(curX, curY, s);
+    curX += u8g.getUTF8Width(s);
+  }
+}
+static void put(const String &s) { put(s.c_str()); }
+
+// Steps over one UTF-8 character.
+static int nextChar(const String &s, int i) {
+  const int len = s.length();
+  if (i < len) i++;
+  while (i < len && ((uint8_t)s[i] & 0xC0) == 0x80) i++;
+  return i;
+}
+
+static void popChar(String &s) {
+  int i = s.length();
+  while (i > 0 && ((uint8_t)s[i - 1] & 0xC0) == 0x80) i--;
+  s.remove(i > 0 ? i - 1 : 0);
 }
 
 static void printCentered(const char *s, int y) {
-  int16_t x1, y1;
-  uint16_t w, h;
-  display.getTextBounds(s, 0, y, &x1, &y1, &w, &h);
-  display.setCursor((200 - (int)w) / 2 - x1, y);
-  display.print(s);
+  at((200 - (int)textWidth(s)) / 2, y);
+  put(s);
+}
+
+// Uses `big` if the text fits in maxW, else `small`.
+static void fitFont(const char *s, Font big, Font small, int maxW) {
+  useFont(big);
+  if (textWidth(s) > maxW) useFont(small);
 }
 
 // Cut to fit maxW, adding ".." when shortened.
 static String fit(const char *text, int maxW) {
   String s(text);
   if (textWidth(s.c_str()) <= maxW) return s;
-  while (s.length() && textWidth((s + "..").c_str()) > maxW) s.remove(s.length() - 1);
+  while (s.length() && textWidth((s + "..").c_str()) > maxW) popChar(s);
   return s + "..";
 }
 
@@ -221,17 +324,17 @@ static int printWrapped(const char *text, int x, int y, int maxW, int lineH, int
       end = sp;
       if (sp >= len) break;
     }
-    if (line.isEmpty()) {  // one word wider than the line: hard cut
-      end = pos + 1;
-      while (end < len && textWidth(s.substring(pos, end + 1).c_str()) <= maxW) end++;
+    if (line.isEmpty()) {  // one word wider than the line (or no spaces, as in Chinese): hard cut
+      end = nextChar(s, pos);
+      while (end < len && textWidth(s.substring(pos, nextChar(s, end)).c_str()) <= maxW) end = nextChar(s, end);
       line = s.substring(pos, end);
     }
     if (lines == maxLines - 1 && end < len) {
-      while (line.length() && textWidth((line + "...").c_str()) > maxW) line.remove(line.length() - 1);
+      while (line.length() && textWidth((line + "...").c_str()) > maxW) popChar(line);
       line += "...";
     }
-    display.setCursor(x, y + lines * lineH);
-    display.print(line);
+    at(x, y + lines * lineH);
+    put(line);
     lines++;
     pos = end;
     while (pos < len && s[pos] == ' ') pos++;
@@ -247,11 +350,11 @@ static int shownPct() { return uiBattPct < 0 ? -1 : (uiBattPct + 2) / 5 * 5; }
 // battery percentage + icon on the right.
 static void drawStatusBar(const char *title, bool online) {
   display.fillRect(0, 0, 200, BAR_H, GxEPD_BLACK);
-  display.setTextColor(GxEPD_WHITE);
+  textColor(GxEPD_WHITE);
   if (title) {
-    display.setFont(&FreeSansBold9pt7b);
-    display.setCursor(6, 15);
-    display.print(title);
+    useFont(Font::Bold);
+    at(6, 15);
+    put(fit(title, 120));
   } else {  // 4 signal bars: filled = calendar in sync, outlined = offline
     for (int i = 0; i < 4; i++) {
       const int h = 4 + i * 3, x = 6 + i * 5, y = 16 - h;
@@ -260,15 +363,16 @@ static void drawStatusBar(const char *title, bool online) {
     }
     // Status screens are the last thing drawn before deep sleep, so they carry
     // the sleep mark. (While awake, the green LED is on.)
-    display.setFont(&FreeSansBold9pt7b);
-    display.setCursor(32, 15);
-    display.print(uiSyncing ? "Syncing..." : "zZ");
+    const char *mark = uiSyncing ? tr(S_SYNCING) : "zZ";
+    fitFont(mark, Font::Bold, Font::Small, 80);
+    at(32, 15);
+    put(fit(mark, 80));
   }
-  display.setFont(&FreeSans9pt7b);
+  useFont(Font::Regular);
   const int pct = shownPct();
   if (pct < 0) {
-    display.setCursor(194 - textWidth("USB"), 15);
-    display.print("USB");
+    at(194 - textWidth("USB"), 15);
+    put("USB");
     return;
   }
   display.drawRect(168, 5, 22, 11, GxEPD_WHITE);
@@ -277,8 +381,8 @@ static void drawStatusBar(const char *title, bool online) {
   char t[6];
   snprintf(t, sizeof t, "%d%%", pct);
   const int tx = 164 - textWidth(t);
-  display.setCursor(tx, 15);
-  display.print(t);
+  at(tx, 15);
+  put(t);
   if (uiCharging) {  // lightning bolt
     const int bx = tx - 11;
     display.fillTriangle(bx + 5, 3, bx, 11, bx + 5, 11, GxEPD_WHITE);
@@ -299,6 +403,7 @@ uint32_t viewHash(const View &v) {
   h = fnv(h, &v.stale, 1);
   h = fnv(h, &v.lowBatt, 1);
   h = fnv(h, &cfg.showTitles, 1);
+  h = fnv(h, &cfg.lang, 1);
   h = fnv(h, &uiCharging, 1);
   const int bucket = v.battPct < 0 ? -1 : (v.battPct + 2) / 5;
   h = fnv(h, &bucket, sizeof bucket);
@@ -314,26 +419,26 @@ uint32_t viewHash(const View &v) {
 }
 
 static void drawFooter(const View &v, uint16_t fg) {
-  display.setFont(nullptr);
-  display.setTextColor(fg);
+  useFont(Font::Small);
+  textColor(fg);
   char t[8] = "--:--";
   if (st.lastSyncOk) fmtTime(st.lastSyncOk, t, sizeof t);
-  char msg[48] = "";
-  if (v.stale) snprintf(msg, sizeof msg, "! offline since %s", t);
-  else if (v.lowBatt) snprintf(msg, sizeof msg, "! low battery");
+  char msg[64] = "";
+  if (v.stale) snprintf(msg, sizeof msg, tr(S_OFFLINE_SINCE), t);
+  else if (v.lowBatt) snprintf(msg, sizeof msg, "%s", tr(S_LOW_BATT));
   if (msg[0]) {
-    display.setCursor(6, 190);
-    display.print(msg);
+    at(6, 196);
+    put(msg);
   }
 }
 
 static void drawFree(const View &v) {
   display.fillScreen(GxEPD_WHITE);
   drawStatusBar(nullptr, !v.stale);
-  display.setTextColor(GxEPD_BLACK);
-  display.setFont(&FreeSansBold18pt7b);
-  display.setCursor(8, 54);
-  display.print("Free");
+  textColor(GxEPD_BLACK);
+  fitFont(tr(S_FREE), Font::Huge, Font::Large, 186);
+  at(8, 54);
+  put(tr(S_FREE));
   display.fillRect(0, 64, 200, 3, GxEPD_BLACK);
 
   if (v.next) {
@@ -342,21 +447,24 @@ static void drawFree(const View &v) {
     fmtTime(v.next->e, b, sizeof b);
     snprintf(times, sizeof times, "%s - %s", a, b);
     const char *day = dayLabel(v.next->s, v.now);
-    display.setFont(&FreeSansBold9pt7b);
-    display.setCursor(8, 88);
-    display.print(day[0] ? "NEXT, " : "NEXT");
-    if (day[0]) display.print(day);
-    display.setFont(&FreeSansBold12pt7b);
-    display.setCursor(8, 114);
-    display.print(times);
+    useFont(Font::Bold);
+    at(8, 88);
+    put(tr(S_NEXT));
+    if (day[0]) {
+      put(", ");
+      put(day);
+    }
+    useFont(Font::Large);
+    at(8, 114);
+    put(times);
     if (cfg.showTitles) {
-      display.setFont(&FreeSans9pt7b);
-      printWrapped(v.next->t, 8, 138, 186, 20, (v.stale || v.lowBatt) ? 2 : 3);
+      useFont(Font::Regular);
+      printWrapped(eventTitle(*v.next), 8, 138, 186, 20, (v.stale || v.lowBatt) ? 2 : 3);
     }
   } else {
-    display.setFont(&FreeSans9pt7b);
-    printCentered("No meetings", 118);
-    printCentered("coming up", 140);
+    useFont(Font::Regular);
+    printCentered(tr(S_NO_MEETINGS_1), 118);
+    printCentered(tr(S_NO_MEETINGS_2), 140);
   }
   drawFooter(v, GxEPD_BLACK);
 }
@@ -365,34 +473,34 @@ static void drawBusy(const View &v) {
   display.fillScreen(GxEPD_BLACK);
   drawStatusBar(nullptr, !v.stale);
   display.drawFastHLine(0, BAR_H, 200, GxEPD_WHITE);
-  display.setTextColor(GxEPD_WHITE);
-  display.setFont(&FreeSansBold12pt7b);
-  display.setCursor(8, 46);
-  display.print("IN A");
-  display.setFont(&FreeSansBold18pt7b);
-  display.setCursor(6, 80);
-  display.print("MEETING");
+  textColor(GxEPD_WHITE);
+  useFont(Font::Large);
+  at(8, 46);
+  put(tr(S_BUSY_1));
+  fitFont(tr(S_BUSY_2), Font::Huge, Font::Large, 188);
+  at(6, 80);
+  put(tr(S_BUSY_2));
 
-  char until[8], line[32];
+  char until[8], line[48];
   fmtTime(v.cur->e, until, sizeof until);
-  snprintf(line, sizeof line, "until %s", until);
-  display.setFont(&FreeSansBold12pt7b);
-  display.setCursor(8, 106);
-  display.print(line);
+  snprintf(line, sizeof line, tr(S_UNTIL), until);
+  useFont(Font::Large);
+  at(8, 106);
+  put(line);
   display.fillRect(8, 114, 184, 2, GxEPD_WHITE);
 
-  display.setFont(&FreeSans9pt7b);
-  if (cfg.showTitles) printWrapped(v.cur->t, 8, 136, 186, 20, 2);
+  useFont(Font::Regular);
+  if (cfg.showTitles) printWrapped(eventTitle(*v.cur), 8, 136, 186, 20, 2);
 
   if (v.stale || v.lowBatt) {
     drawFooter(v, GxEPD_WHITE);
   } else if (v.next) {
-    char t[8], nextLine[64];
+    char t[8], nextLine[128];
     fmtTime(v.next->s, t, sizeof t);
     const char *day = dayLabel(v.next->s, v.now);
-    snprintf(nextLine, sizeof nextLine, "Next %s%s%s %s", day, day[0] ? " " : "", t,
-             cfg.showTitles ? v.next->t : "");
-    display.setFont(&FreeSans9pt7b);
+    snprintf(nextLine, sizeof nextLine, "%s %s%s%s %s", tr(S_NEXT_SHORT), day, day[0] ? " " : "", t,
+             cfg.showTitles ? eventTitle(*v.next) : "");
+    useFont(Font::Regular);
     printWrapped(nextLine, 8, 190, 186, 20, 1);
   }
 }
@@ -400,10 +508,10 @@ static void drawBusy(const View &v) {
 static void drawMessage(const char *title, const char *l1, const char *l2) {
   display.fillScreen(GxEPD_WHITE);
   drawStatusBar(nullptr, false);
-  display.setTextColor(GxEPD_BLACK);
-  display.setFont(&FreeSansBold12pt7b);
-  printCentered(title, 74);
-  display.setFont(&FreeSans9pt7b);
+  textColor(GxEPD_BLACK);
+  fitFont(title, Font::Large, Font::Bold, 188);
+  printCentered(fit(title, 188).c_str(), 74);
+  useFont(Font::Regular);
   if (l1) printWrapped(l1, 8, 110, 186, 20, 2);
   if (l2) printWrapped(l2, 8, 160, 186, 20, 2);
 }
@@ -413,9 +521,9 @@ static void drawView(const View &v) {
   switch (v.screen) {
     case Screen::Free: drawFree(v); break;
     case Screen::Busy: drawBusy(v); break;
-    case Screen::NoData: drawMessage("Can't sync", st.lastErr, "Press BOOT to retry."); break;
-    case Screen::Critical: drawMessage("Charge me", "Battery is almost empty.", "Press a button after charging."); break;
-    case Screen::Maintenance: drawMessage("USB mode", "Awake for flashing.", "Sleeps again in 60 s."); break;
+    case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(S_PRESS_BOOT)); break;
+    case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;
+    case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;
   }
 }
 
@@ -456,14 +564,14 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
     drawStatusBar(title, true);
 
     const int first = constrain(cursor - VISIBLE_ROWS / 2 + 1, 0, max(0, n - VISIBLE_ROWS));
-    display.setFont(&FreeSans9pt7b);
+    useFont(Font::Regular);
     for (int i = first; i < min(n, first + VISIBLE_ROWS); i++) {
       const Row &r = rows[i];
       const int y = BAR_H + 2 + (i - first) * ROW_H;
       const bool sel = i == cursor;
       const uint16_t fg = sel ? GxEPD_WHITE : GxEPD_BLACK;
       if (sel) display.fillRect(0, y, 200, ROW_H, GxEPD_BLACK);
-      display.setTextColor(fg);
+      textColor(fg);
 
       int x = 6;
       if (r.check >= 0) {
@@ -475,19 +583,19 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
       if (r.value[0]) {
         const String v = fit(r.value, 80);
         valueW = textWidth(v.c_str());
-        display.setCursor(194 - valueW, y + 16);
-        display.print(v);
+        at(194 - valueW, y + 16);
+        put(v);
         valueW += 6;
       }
-      display.setCursor(x, y + 16);
-      display.print(fit(r.text, 194 - x - valueW));
+      at(x, y + 16);
+      put(fit(r.text, 194 - x - valueW));
     }
     // Scroll hints when the list is longer than the screen.
     if (first > 0) display.fillTriangle(194, BAR_H + 3, 190, BAR_H + 7, 198, BAR_H + 7, GxEPD_BLACK);
     if (first + VISIBLE_ROWS < n) display.fillTriangle(194, 198, 190, 194, 198, 194, GxEPD_BLACK);
     if (n == 0) {
-      display.setTextColor(GxEPD_BLACK);
-      printCentered("Nothing here", 110);
+      textColor(GxEPD_BLACK);
+      printCentered(tr(S_NOTHING_HERE), 110);
     }
   });
 }
@@ -496,11 +604,11 @@ void drawLines(const char *title, const char *const *lines, int n, bool full) {
   present(full, [&] {
     display.fillScreen(GxEPD_WHITE);
     drawStatusBar(title, true);
-    display.setTextColor(GxEPD_BLACK);
-    display.setFont(&FreeSans9pt7b);
+    textColor(GxEPD_BLACK);
+    useFont(Font::Regular);
     for (int i = 0; i < n && i < VISIBLE_ROWS; i++) {
-      display.setCursor(6, BAR_H + 18 + i * ROW_H);
-      display.print(fit(lines[i], 188));
+      at(6, BAR_H + 18 + i * ROW_H);
+      put(fit(lines[i], 188));
     }
   });
 }
@@ -521,8 +629,8 @@ void drawQrScreen(const char *title, const char *qrText, const char *const *line
           if (qrcodegen_getModule(qr, x, y)) display.fillRect(x0 + x * scale, y0 + y * scale, scale, scale, GxEPD_BLACK);
       bottom = y0 + px;
     }
-    display.setTextColor(GxEPD_BLACK);
-    display.setFont(&FreeSans9pt7b);
+    textColor(GxEPD_BLACK);
+    useFont(Font::Regular);
     for (int i = 0; i < n; i++) printCentered(lines[i], bottom + 20 + i * 20);
   });
 }

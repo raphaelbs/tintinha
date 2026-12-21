@@ -109,7 +109,7 @@ static bool tryNet(int i, int32_t channel, const uint8_t *bssid, uint32_t timeou
 
 bool connectWifi() {
   if (nNets == 0) {
-    setErr("No Wi-Fi saved: Menu > Wi-Fi");
+    setErr("%s", tr(S_E_NO_WIFI));
     return false;
   }
   WiFi.persistent(false);
@@ -150,7 +150,7 @@ bool connectWifi() {
       if (tryNet((first + k) % nNets, 0, nullptr, 8000)) return true;
   }
 
-  setErr(nc ? "Wi-Fi: wrong password?" : "No saved Wi-Fi nearby");
+  setErr("%s", tr(nc ? S_E_WRONG_PASS : S_E_NONE_NEAR));
   return false;
 }
 

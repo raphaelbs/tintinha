@@ -9,7 +9,7 @@
  *               "g": 4, "f": 0, "t": "Standup" }, ... ] }
  *
  *   now  server time (unix seconds, UTC)     tz  UTC offset in minutes (DST-aware)
- *   s/e  start/end (unix seconds)            t   title, ASCII only (e-paper fonts)
+ *   s/e  start/end (unix seconds)            t   title, UTF-8, at most 40 bytes ("" = no title)
  *   k    stable key: the same for every occurrence of a recurring meeting,
  *        so choosing "don't alert" on the badge applies to the whole series
  *   g    number of other guests (0 = just you)
@@ -23,7 +23,7 @@
  */
 
 const MAX_EVENTS = 48;
-const MAX_TITLE = 40;
+const MAX_TITLE_BYTES = 40;  // the badge stores 40 bytes + terminator
 const DEFAULT_HOURS = 168;  // one week
 
 function doGet(e) {
@@ -80,7 +80,7 @@ function summary_(hours) {
         k: hash_(ev.iCalUID || ev.id),
         g: Math.min(attendees.filter(a => !isMe(a)).length, 255),
         f: ev.transparency === 'transparent' ? 1 : 0,
-        t: asciiTitle_(ev.summary),
+        t: title_(ev.summary),
       });
     }
   }
@@ -120,12 +120,21 @@ function hash_(s) {
   return h >>> 0;
 }
 
-// The e-paper fonts are 7-bit ASCII: strip accents so "Reunião" shows as "Reuniao".
-function asciiTitle_(s) {
-  const plain = (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
-  if (!plain) return '(no title)';
-  return plain.length > MAX_TITLE ? plain.slice(0, MAX_TITLE - 1) + '~' : plain;
+// The badge keeps 40 bytes of UTF-8 per title: cut on a character boundary (accents
+// take 2 bytes, Chinese 3). Emoji and other symbols the badge's fonts lack are dropped.
+// An empty title shows as "(no title)" in the badge's language.
+function title_(s) {
+  const clean = (s || '').normalize('NFC')
+    .replace(/[^\u0020-\u024f\u2e80-\u9fff\uff00-\uffef]/g, '')
+    .replace(/\s+/g, ' ').trim();
+  let out = '', bytes = 0;
+  for (const ch of clean) {
+    const n = Utilities.newBlob(ch).getBytes().length;
+    if (bytes + n > MAX_TITLE_BYTES) break;
+    out += ch;
+    bytes += n;
+  }
+  return out;
 }
 
 function json_(obj) {

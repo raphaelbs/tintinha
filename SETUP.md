@@ -113,6 +113,7 @@ Every screen has a **status bar** at the top, like a phone:
 | Settings → Shown as free | Default for events marked "Show as: Free" |
 | Settings → Chime | Play a short two-note chime when a meeting you chose starts (once per meeting) |
 | Settings → Test chime | Play it now |
+| Settings → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
 | Settings → Reset choices | Forget your per-meeting choices |
 | Info | Battery, last and next sync, meeting counts, last error |
 
@@ -130,4 +131,5 @@ Settings, per-meeting choices, saved networks and the calendar link are saved in
 - Fast, flash-free screen updates (`src/ui.cpp`) and the codec's low-power playback setup (`src/audio.cpp`) are adapted from [InkBoy](https://github.com/kuslota/InkBoy) and its board drivers ([esp32-ws154](https://github.com/kuslota/esp32-ws154)), MIT License, Copyright (c) 2026 kuslota.
 - The e-paper partial waveform table is Waveshare's 1.54" V2 table, from their [e-Paper](https://github.com/waveshareteam/e-Paper) repository.
 - The ES8311 register sequence follows Espressif's `esp_codec_dev` driver, Apache License 2.0, Copyright 2023 Espressif Systems (Shanghai) CO LTD.
+- Text: [U8g2_for_Adafruit_GFX](https://github.com/olikraus/U8g2_for_Adafruit_GFX) (BSD 2-Clause) with its Helvetica (Latin-1) and WenQuanYi (GB2312, Chinese) fonts.
 - QR codes: [Nayuki's QR Code generator](https://github.com/nayuki/QR-Code-generator), MIT License.

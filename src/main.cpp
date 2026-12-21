@@ -20,7 +20,7 @@
 #include "app.h"
 #include "google_roots.h"
 #include "pcf85063.h"
-constexpr uint32_t MAGIC = 0xBAD6E008;  // bump when State changes layout
+constexpr uint32_t MAGIC = 0xBAD6E009;  // bump when State changes layout
 
 RTC_DATA_ATTR State st;
 Settings cfg;
@@ -82,6 +82,19 @@ bool eventAlerts(const Event &e) {
   return cfg.alertNew && (cfg.alertSolo || e.g > 0) && (cfg.alertFree || !e.f);
 }
 
+// ---------------------------------------------------------------- text
+// Drops a UTF-8 sequence cut short at the end of the string.
+void utf8Trim(char *s) {
+  size_t n = strlen(s), i = n;
+  while (i > 0 && ((uint8_t)s[i - 1] & 0xC0) == 0x80) i--;  // continuation bytes
+  if (i == 0) return;
+  const uint8_t lead = s[i - 1];
+  const size_t need = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1;
+  if (n - (i - 1) < need) s[i - 1] = 0;
+}
+
+const char *eventTitle(const Event &e) { return e.t[0] ? e.t : tr(S_NO_TITLE); }
+
 // ---------------------------------------------------------------- time
 static uint32_t toLocal(uint32_t utc) { return utc + st.tz * 60; }
 
@@ -90,14 +103,12 @@ void fmtTime(uint32_t utc, char *out, size_t n) {
   snprintf(out, n, "%02lu:%02lu", sod / 3600, sod / 60 % 60);
 }
 
-static const char *const DAY_NAMES[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-
-const char *weekday(uint32_t utc) { return DAY_NAMES[(toLocal(utc) / 86400 + 4) % 7]; }
+const char *weekday(uint32_t utc) { return dayName((toLocal(utc) / 86400 + 4) % 7); }
 
 const char *dayLabel(uint32_t utc, uint32_t now) {
   const int32_t d = toLocal(utc) / 86400, today = toLocal(now) / 86400;
   if (d == today) return "";
-  if (d == today + 1) return "Tomorrow";
+  if (d == today + 1) return tr(S_TOMORROW);
   return weekday(utc);
 }
 
@@ -250,6 +261,7 @@ void setErr(const char *fmt, ...) {
   va_start(ap, fmt);
   vsnprintf(st.lastErr, sizeof st.lastErr, fmt, ap);
   va_end(ap);
+  utf8Trim(st.lastErr);
   LOG("error: %s\n", st.lastErr);
 }
 
@@ -261,7 +273,7 @@ static bool fetchCalendar(uint32_t &serverNow) {
   http.setTimeout(30000);  // Apps Script cold starts can take 10-20 s
   const String url = String(calendarUrl()) + "&h=" + FETCH_HOURS;
   if (!http.begin(client, url)) {
-    setErr("Bad calendar link");
+    setErr("%s", tr(S_E_BAD_LINK));
     return false;
   }
   // Some hotspots hand out a DNS server that doesn't answer: fall back to public DNS.
@@ -270,7 +282,7 @@ static bool fetchCalendar(uint32_t &serverNow) {
     LOG("DNS from %s failed, switching to 1.1.1.1 / 8.8.8.8\n", WiFi.dnsIP().toString().c_str());
     WiFi.setDNS(IPAddress(1, 1, 1, 1), IPAddress(8, 8, 8, 8));
     if (!WiFi.hostByName("script.google.com", relayIp) || relayIp == IPAddress(0, 0, 0, 0)) {
-      setErr("No internet on this Wi-Fi");
+      setErr("%s", tr(S_E_NO_NET_WIFI));
       http.end();
       return false;
     }
@@ -294,7 +306,7 @@ static bool fetchCalendar(uint32_t &serverNow) {
     client.lastError(tls, sizeof tls);
     IPAddress ip;
     if (code < 0 && (!WiFi.hostByName("script.google.com", ip) || ip == IPAddress(0, 0, 0, 0)))
-      setErr("No internet (DNS)");
+      setErr("%s", tr(S_E_DNS));
     else if (code < 0 && tls[0]) setErr("TLS: %s", tls);
     else setErr(code < 0 ? "HTTPS failed (%d)" : "HTTP %d", code);
     http.end();
@@ -306,7 +318,7 @@ static bool fetchCalendar(uint32_t &serverNow) {
 
   JsonDocument doc;
   if (deserializeJson(doc, body)) {
-    setErr(body.startsWith("<") ? "Got HTML: check access" : "Bad JSON");
+    setErr("%s", body.startsWith("<") ? tr(S_E_HTML) : "Bad JSON");
     return false;
   }
   if (doc["error"].is<const char *>()) {
@@ -329,6 +341,7 @@ static bool fetchCalendar(uint32_t &serverNow) {
     ev.g = o["g"] | 0;
     ev.f = o["f"] | 0;
     strlcpy(ev.t, o["t"] | "", sizeof ev.t);
+    utf8Trim(ev.t);  // never end in half a character
   }
   LOG("%d events, tz %d\n", st.n, st.tz);
   return true;
@@ -347,7 +360,7 @@ bool syncCalendar(uint32_t &now) {
   bool ok = false;
   uint32_t serverNow = 0;
   if (!calendarUrl()) {
-    setErr("No calendar link: Menu > Wi-Fi");
+    setErr("%s", tr(S_E_NO_LINK));
   } else if (connectWifi() && fetchCalendar(serverNow)) {
     ok = true;
     now = serverNow + 1;

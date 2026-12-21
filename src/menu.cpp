@@ -64,6 +64,8 @@ static void move(int &cursor, Key k, int n) {
 static void setRow(Row &r, const char *text, const char *value = "", int8_t check = -1) {
   strlcpy(r.text, text, sizeof r.text);
   strlcpy(r.value, value, sizeof r.value);
+  utf8Trim(r.text);
+  utf8Trim(r.value);
   r.check = check;
 }
 
@@ -81,13 +83,13 @@ static bool meetingsMenu() {
   for (;;) {
     for (int j = 0; j < n; j++) {
       const Event &e = st.ev[idx[j]];
-      char t[8], text[64];
+      char t[8], text[96];
       fmtTime(e.s, t, sizeof t);
-      snprintf(text, sizeof text, "%s %s %s", weekday(e.s), t, e.t);
+      snprintf(text, sizeof text, "%s %s %s", weekday(e.s), t, eventTitle(e));
       setRow(rows[j], text, "", eventAlerts(e) ? 1 : 0);
     }
-    setRow(rows[n], "< Back");
-    drawList("Meetings", rows, n + 1, cursor, false);
+    setRow(rows[n], tr(S_BACK));
+    drawList(tr(S_MEETINGS), rows, n + 1, cursor, false);
 
     const Key k = waitKey();
     if (k == Key::None) return true;
@@ -103,27 +105,28 @@ static bool meetingsMenu() {
 
 // ---------------------------------------------------------------- settings
 static bool settingsMenu() {
-  constexpr int N = 12;
+  constexpr int N = 13;
   static Row rows[N];
   int cursor = 0;
   for (;;) {
     char b[12];
     snprintf(b, sizeof b, "%d min", cfg.syncMin);
-    setRow(rows[0], "Sync every", b);
+    setRow(rows[0], tr(S_SYNC_EVERY), b);
     snprintf(b, sizeof b, "%d:00", cfg.workStart);
-    setRow(rows[1], "Work starts", b);
+    setRow(rows[1], tr(S_WORK_STARTS), b);
     snprintf(b, sizeof b, "%d:00", cfg.workEnd);
-    setRow(rows[2], "Work ends", b);
-    setRow(rows[3], "Weekends", cfg.weekends ? "Sync" : "Off");
-    setRow(rows[4], "Show titles", cfg.showTitles ? "On" : "Off");
-    setRow(rows[5], "New meetings", cfg.alertNew ? "Alert" : "Ignore");
-    setRow(rows[6], "Only me", cfg.alertSolo ? "Alert" : "Ignore");
-    setRow(rows[7], "Shown as free", cfg.alertFree ? "Alert" : "Ignore");
-    setRow(rows[8], "Chime", cfg.chime ? "On" : "Off");
-    setRow(rows[9], "Test chime");
-    setRow(rows[10], "Reset choices");
-    setRow(rows[11], "< Back");
-    drawList("Settings", rows, N, cursor, false);
+    setRow(rows[2], tr(S_WORK_ENDS), b);
+    setRow(rows[3], tr(S_WEEKENDS), tr(cfg.weekends ? S_SYNC : S_OFF));
+    setRow(rows[4], tr(S_SHOW_TITLES), tr(cfg.showTitles ? S_ON : S_OFF));
+    setRow(rows[5], tr(S_NEW_MEETINGS), tr(cfg.alertNew ? S_ALERT : S_IGNORE));
+    setRow(rows[6], tr(S_ONLY_ME), tr(cfg.alertSolo ? S_ALERT : S_IGNORE));
+    setRow(rows[7], tr(S_SHOWN_FREE), tr(cfg.alertFree ? S_ALERT : S_IGNORE));
+    setRow(rows[8], tr(S_CHIME), tr(cfg.chime ? S_ON : S_OFF));
+    setRow(rows[9], tr(S_TEST_CHIME));
+    setRow(rows[10], tr(S_LANGUAGE), langName(cfg.lang));
+    setRow(rows[11], tr(S_RESET_CHOICES));
+    setRow(rows[12], tr(S_BACK));
+    drawList(tr(S_SETTINGS), rows, N, cursor, false);
 
     const Key k = waitKey();
     if (k == Key::None) return true;
@@ -141,10 +144,11 @@ static bool settingsMenu() {
         case 7: cfg.alertFree = !cfg.alertFree; break;
         case 8: cfg.chime = !cfg.chime; break;
         case 9: playChime(); break;
-        case 10: {
+        case 10: cfg.lang = (cfg.lang + 1) % LANG_COUNT; break;
+        case 11: {
           clearChoices();
-          const char *l[] = {"Per-meeting choices", "cleared. Defaults apply", "to every meeting again."};
-          drawLines("Settings", l, 3, false);
+          const char *l[] = {tr(S_CLEARED_1), tr(S_CLEARED_2), tr(S_CLEARED_3)};
+          drawLines(tr(S_SETTINGS), l, 3, false);
           if (waitKey() == Key::None) return true;
           break;
         }
@@ -158,13 +162,13 @@ static bool settingsMenu() {
 // Returns true if the menu timed out.
 static bool forgetMenu(int net) {
   static Row rows[2];
-  char text[48];
-  snprintf(text, sizeof text, "Forget %s", netAt(net).ssid);
+  char text[64];
+  snprintf(text, sizeof text, tr(S_FORGET), netAt(net).ssid);
   setRow(rows[0], text);
-  setRow(rows[1], "< Back");
+  setRow(rows[1], tr(S_BACK));
   int cursor = 1;  // start on Back so a double press can't delete
   for (;;) {
-    drawList("Wi-Fi", rows, 2, cursor, false);
+    drawList(tr(S_WIFI), rows, 2, cursor, false);
     const Key k = waitKey();
     if (k == Key::None) return true;
     if (k == Key::Back || (k == Key::Select && cursor == 1)) return false;
@@ -182,11 +186,11 @@ static bool wifiMenu() {
   for (;;) {
     const int n = netCount();
     for (int i = 0; i < n; i++)
-      setRow(rows[i], netAt(i).ssid, st.wifiCached && st.netIdx == i ? "in use" : "");
-    setRow(rows[n], n < MAX_NETS ? "+ Add network" : "+ Add (replaces last)");
-    setRow(rows[n + 1], "< Back");
+      setRow(rows[i], netAt(i).ssid, st.wifiCached && st.netIdx == i ? tr(S_IN_USE) : "");
+    setRow(rows[n], tr(n < MAX_NETS ? S_ADD_NET : S_ADD_NET_FULL));
+    setRow(rows[n + 1], tr(S_BACK));
     cursor = min(cursor, n + 1);
-    drawList("Wi-Fi", rows, n + 2, cursor, false);
+    drawList(tr(S_WIFI), rows, n + 2, cursor, false);
 
     const Key k = waitKey();
     if (k == Key::None) return true;
@@ -209,59 +213,59 @@ static bool wifiMenu() {
 // Measured drain since the cable came off; needs a few % of drop to say anything.
 static void batteryLife(char *out, size_t n, int pct) {
   const uint32_t now = rtcNow();
-  if (pct < 0) { snprintf(out, n, "Lasts: no battery"); return; }
-  if (Serial.isPlugged()) { snprintf(out, n, "Lasts: on the cable"); return; }
-  if (!st.battRefT || !now || now <= st.battRefT) { snprintf(out, n, "Lasts: measuring..."); return; }
+  if (pct < 0) { snprintf(out, n, "%s", tr(S_LASTS_NOBATT)); return; }
+  if (Serial.isPlugged()) { snprintf(out, n, "%s", tr(S_LASTS_CABLE)); return; }
+  if (!st.battRefT || !now || now <= st.battRefT) { snprintf(out, n, "%s", tr(S_LASTS_MEAS)); return; }
   const float hours = (now - st.battRefT) / 3600.0f;
   const int drop = st.battRefPct - pct;
   if (drop < 3 || hours < 6) {
-    snprintf(out, n, "Lasts: measuring (%.0fh)", hours);
+    snprintf(out, n, tr(S_LASTS_MEAS_H), hours);
     return;
   }
   const float days = pct / (drop / hours) / 24.0f;
-  if (days >= 2) snprintf(out, n, "Lasts: ~%.0f more days", days);
-  else snprintf(out, n, "Lasts: ~%.0f more hours", days * 24);
+  if (days >= 2) snprintf(out, n, tr(S_LASTS_DAYS), days);
+  else snprintf(out, n, tr(S_LASTS_HOURS), days * 24);
 }
 
 static bool infoScreen() {
-  char l[8][48];
+  char l[8][64];
   const float v = batteryVolts();
   const int p = batteryPercent(v);
-  if (p < 0) snprintf(l[0], sizeof l[0], "Battery: none (USB)");
-  else snprintf(l[0], sizeof l[0], "Battery: %.2f V, %d%%", v, p);
+  if (p < 0) snprintf(l[0], sizeof l[0], "%s", tr(S_BATT_NONE));
+  else snprintf(l[0], sizeof l[0], tr(S_BATT_FMT), v, p);
   batteryLife(l[7], sizeof l[7], p);
   char t[8];
   if (st.lastSyncOk) {
     fmtTime(st.lastSyncOk, t, sizeof t);
-    snprintf(l[1], sizeof l[1], "Last sync: %s %s", weekday(st.lastSyncOk), t);
+    snprintf(l[1], sizeof l[1], tr(S_LAST_SYNC), weekday(st.lastSyncOk), t);
   } else {
-    snprintf(l[1], sizeof l[1], "Last sync: never");
+    snprintf(l[1], sizeof l[1], "%s", tr(S_LAST_SYNC_NO));
   }
   fmtTime(st.nextSyncAt, t, sizeof t);
-  snprintf(l[2], sizeof l[2], "Next sync: %s %s", weekday(st.nextSyncAt), t);
+  snprintf(l[2], sizeof l[2], tr(S_NEXT_SYNC), weekday(st.nextSyncAt), t);
   int alerting = 0;
   for (int i = 0; i < st.n; i++) alerting += eventAlerts(st.ev[i]);
-  snprintf(l[3], sizeof l[3], "Meetings: %d, %d alert", st.n, alerting);
-  snprintf(l[4], sizeof l[4], "%s", st.lastErr[0] ? st.lastErr : "No errors");
+  snprintf(l[3], sizeof l[3], tr(S_MEETINGS_FMT), st.n, alerting);
+  snprintf(l[4], sizeof l[4], "%s", st.lastErr[0] ? st.lastErr : tr(S_NO_ERRORS));
   float full, empty;
   batteryCalInfo(full, empty);
-  snprintf(l[5], sizeof l[5], "Scale %.2f-%.2f V, %lu wakes", empty, full, st.boots);
-  snprintf(l[6], sizeof l[6], "Wi-Fi: %d saved, %s", netCount(), st.wifiCached ? netAt(st.netIdx).ssid : "none in use");
+  snprintf(l[5], sizeof l[5], tr(S_SCALE_FMT), empty, full, st.boots);
+  snprintf(l[6], sizeof l[6], tr(S_WIFI_FMT), netCount(), st.wifiCached ? netAt(st.netIdx).ssid : tr(S_NONE_IN_USE));
   const char *lines[] = {l[0], l[7], l[1], l[2], l[3], l[4], l[5], l[6]};
-  drawLines("Info", lines, 8, false);
+  drawLines(tr(S_INFO), lines, 8, false);
   return waitKey() == Key::None;
 }
 
 static bool syncNow() {
-  const char *wait[] = {"Connecting to Wi-Fi", "and reading calendar..."};
-  drawLines("Sync", wait, 2, false);
+  const char *wait[] = {tr(S_CONNECTING_1), tr(S_CONNECTING_2)};
+  drawLines(tr(S_SYNC_NOW), wait, 2, false);
   uint32_t now = rtcNow();
   const bool ok = syncCalendar(now);
-  char r[48];
-  if (ok) snprintf(r, sizeof r, "Done: %d meetings", st.n);
-  else snprintf(r, sizeof r, "Failed:");
-  const char *res[] = {r, ok ? "" : st.lastErr, "", "Press any button"};
-  drawLines("Sync", res, 4, false);
+  char r[64];
+  if (ok) snprintf(r, sizeof r, tr(S_DONE_FMT), st.n);
+  else snprintf(r, sizeof r, "%s", tr(S_FAILED));
+  const char *res[] = {r, ok ? "" : st.lastErr, "", tr(S_PRESS_ANY)};
+  drawLines(tr(S_SYNC_NOW), res, 4, false);
   return waitKey() == Key::None;
 }
 
@@ -279,13 +283,13 @@ void runMenu() {
     for (int i = 0; i < st.n; i++) alerting += eventAlerts(st.ev[i]);
     char count[12];
     snprintf(count, sizeof count, "%d/%d", alerting, st.n);
-    setRow(rows[0], "Meetings", count);
-    setRow(rows[1], "Sync now");
-    setRow(rows[2], "Wi-Fi", st.wifiCached ? netAt(st.netIdx).ssid : "");
-    setRow(rows[3], "Settings");
-    setRow(rows[4], "Info");
-    setRow(rows[5], "Exit");
-    drawList("Menu", rows, 6, cursor, full);
+    setRow(rows[0], tr(S_MEETINGS), count);
+    setRow(rows[1], tr(S_SYNC_NOW));
+    setRow(rows[2], tr(S_WIFI), st.wifiCached ? netAt(st.netIdx).ssid : "");
+    setRow(rows[3], tr(S_SETTINGS));
+    setRow(rows[4], tr(S_INFO));
+    setRow(rows[5], tr(S_EXIT));
+    drawList(tr(S_MENU), rows, 6, cursor, full);
     full = false;
 
     const Key k = waitKey();
