@@ -19,6 +19,9 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(NO_MEETINGS_2, "coming up", "por vir", "próximas", "à venir", "in Sicht", "会议安排") \
   X(BUSY_1,        "IN A", "EM", "EN", "EN", "IM", "") \
   X(BUSY_2,        "MEETING", "REUNIÃO", "REUNIÓN", "RÉUNION", "MEETING", "会议中") \
+  X(MEETING_OVER,  "Meeting over?", "A reunião acabou?", "¿Terminó la reunión?", "Réunion terminée ?", "Termin beendet?", "会议结束了吗？") \
+  X(CONFIRM,       "Confirm", "Confirmar", "Confirmar", "Confirmer", "Bestätigen", "确认") \
+  X(CANCEL,        "Cancel", "Cancelar", "Cancelar", "Annuler", "Abbrechen", "取消") \
   X(UNTIL,         "until %s", "até %s", "hasta %s", "jusqu'à %s", "bis %s", "至 %s") \
   X(NO_TITLE,      "(no title)", "(sem título)", "(sin título)", "(sans titre)", "(ohne Titel)", "（无标题）") \
   X(OFFLINE_SINCE, "! offline since %s", "! sem conexão desde %s", "! sin conexión desde %s", "! hors ligne depuis %s", "! offline seit %s", "! 自 %s 起离线") \

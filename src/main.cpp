@@ -4,7 +4,8 @@
 // Wi-Fi only when due, redraw only if the screen content changed, then deep
 // sleep until the next reminder, meeting start/end (RTC alarm) or sync.
 //
-// Buttons while asleep:  BOOT = sync now (hold ~1 s: stay awake for flashing)
+// Buttons while asleep:  BOOT = end the current meeting or sync if free
+//                        Hold BOOT ~1 s to stay awake for flashing
 //                        PWR  = open the menu
 #include <Arduino.h>
 #include <Wire.h>
@@ -92,6 +93,38 @@ bool eventAlerts(const Event &e) {
   return cfg.alertNew && (cfg.alertSolo || e.g > 0) && (cfg.alertFree || !e.f);
 }
 
+// The relay identifies one occurrence by (series key, start). Keep the last
+// calendar's worth of confirmed IDs in NVS, separate from series preferences.
+// Removing matches from the cache also cancels their alarms and menu rows.
+static void filterEndedMeetings(const Event *justEnded = nullptr) {
+  struct Occurrence { uint32_t key, start; };
+  Occurrence ended[MAX_EVENTS];
+  int count = 0;
+  const bool opened = prefs.begin("badge", justEnded == nullptr);
+  if (opened && prefs.isKey("ended"))
+    count = prefs.getBytes("ended", ended, sizeof ended) / sizeof(Occurrence);
+  if (justEnded) {
+    if (count == MAX_EVENTS) {
+      memmove(ended, ended + 1, (MAX_EVENTS - 1) * sizeof(Occurrence));
+      count--;
+    }
+    ended[count++] = {justEnded->k, justEnded->s};
+    const size_t bytes = count * sizeof(Occurrence);
+    if (!opened || prefs.putBytes("ended", ended, bytes) != bytes)
+      LOG("could not persist ended meeting\n");
+  }
+  if (opened) prefs.end();
+  if (!count) return;
+  int kept = 0;
+  for (int i = 0; i < st.n; i++) {
+    const Event &event = st.ev[i];
+    int j = 0;
+    while (j < count && (ended[j].key != event.k || ended[j].start != event.s)) j++;
+    if (j == count) st.ev[kept++] = event;
+  }
+  st.n = kept;
+}
+
 // ---------------------------------------------------------------- text
 // Drops a UTF-8 sequence cut short at the end of the string.
 void utf8Trim(char *s) {
@@ -109,8 +142,8 @@ const char *eventTitle(const Event &e) { return e.t[0] ? e.t : tr(S_NO_TITLE); }
 static uint32_t toLocal(uint32_t utc) { return utc + st.tz * 60; }
 
 void fmtTime(uint32_t utc, char *out, size_t n) {
-  const uint32_t sod = toLocal(utc) % 86400;
-  snprintf(out, n, "%02lu:%02lu", sod / 3600, sod / 60 % 60);
+  const unsigned sod = toLocal(utc) % 86400;
+  snprintf(out, n, "%02u:%02u", sod / 3600, sod / 60 % 60);
 }
 
 const char *weekday(uint32_t utc) { return dayName((toLocal(utc) / 86400 + 4) % 7); }
@@ -353,6 +386,7 @@ static bool fetchCalendar(uint32_t &serverNow) {
     strlcpy(ev.t, o["t"] | "", sizeof ev.t);
     utf8Trim(ev.t);  // never end in half a character
   }
+  filterEndedMeetings();
   LOG("%d events, tz %d\n", st.n, st.tz);
   return true;
 }
@@ -534,6 +568,29 @@ static void showStatus(const View &v, float vbat, bool wasSyncing, bool syncing)
   st.shownHash = h;
 }
 
+// Called only after the wake press has been released. A timeout or cancel
+// restores the live schedule, even if meetings changed while we were asking.
+static bool askToEndMeeting(uint32_t &now, int battPct, float vbat) {
+  const View before = buildView(now, battPct, vbat);
+  if (before.screen != Screen::Busy) return false;
+  const Event target = *before.cur;  // filtering can move the cached events
+  View prompt{Screen::ConfirmEnd};
+  prompt.cur = &target;
+  prompt.battPct = battPct;
+  if (viewHash(before) == st.shownHash) renderSwap(before, false, prompt, false);
+  else render(prompt);
+
+  const bool confirmed = waitEndConfirmation(target.e);
+  const uint32_t after = rtcNow();
+  if (after) now = after;
+  if (confirmed && target.s <= after && after < target.e) filterEndedMeetings(&target);
+
+  const View result = buildView(now, battPct, vbat);
+  renderSwap(prompt, false, result, false);
+  st.shownHash = viewHash(result);
+  return true;
+}
+
 // Returns true for a new reminder, including one with sound disabled.
 static bool playAlerts(const View &v) {
   if (v.screen == Screen::NoData) return false;
@@ -569,7 +626,7 @@ void setup() {
   Serial.begin(115200);
   const Wake wake = wakeCause();
   const bool button = wake == Wake::BootButton || wake == Wake::PwrButton;
-  if (button || wake == Wake::PowerOn) {  // give the USB host a moment so logs show up
+  if (wake == Wake::PwrButton || wake == Wake::PowerOn) {  // don't delay a BOOT tap for USB logs
     const uint32_t t0 = millis();
     while (!Serial && millis() - t0 < 1500) delay(10);
   }
@@ -643,9 +700,11 @@ void setup() {
     if (rtcOk) now = rtcNow();
   }
 
-  // Hold BOOT for ~1 s after pressing it: stay awake so the board can be flashed.
-  if (wake == Wake::BootButton) {
-    delay(1000);
+  bool bootSync = wake == Wake::BootButton;
+  if (bootSync) {
+    // A short tap can respond immediately. Holding BOOT still enters USB mode.
+    const uint32_t pressed = millis();
+    while (digitalRead(PIN_BTN_BOOT) == LOW && millis() - pressed < 1000) delay(5);
     if (digitalRead(PIN_BTN_BOOT) == LOW) {
       View m{Screen::Maintenance};
       m.battPct = battPct;
@@ -653,10 +712,14 @@ void setup() {
       st.shownHash = 0;
       for (int i = MAINTENANCE_S; i > 0; i--) delay(1000);
       if (rtcOk) now = rtcNow();
+    } else {
+      delay(30);  // debounce the release before accepting a second press
+      if (rtcOk) now = rtcNow();
+      if (askToEndMeeting(now, battPct, vbat)) bootSync = false;
     }
   }
 
-  const bool syncDue = wake == Wake::BootButton || wake == Wake::PowerOn || !rtcOk ||
+  const bool syncDue = bootSync || wake == Wake::PowerOn || !rtcOk ||
                        st.lastSyncOk == 0 || now >= st.nextSyncAt;
   pwrPressed = false;
   attachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR), onPwr, FALLING);

@@ -917,6 +917,39 @@ static void drawReminder(const ReminderPlan &r) {
   }
 }
 
+static void drawEndPrompt(const Event &meeting) {
+  display.fillScreen(WHT);
+  drawStatusBar(tr(S_MEETINGS), true);
+  textColor(BLK);
+  const char *question = tr(S_MEETING_OVER);
+  fitFont(question, Font::Large, Font::Bold, 188);
+  printCentered(fit(question, 188).c_str(), 54);
+
+  char from[8], to[8], hours[20];
+  fmtTime(meeting.s, from, sizeof from);
+  fmtTime(meeting.e, to, sizeof to);
+  snprintf(hours, sizeof hours, "%s - %s", from, to);
+  const bool showTitle = cfg.showTitles && cfg.theme != THEME_DOOR;
+  useFont(Font::Regular);
+  printCentered(hours, showTitle ? 80 : 90);
+  if (showTitle) printCentered(fit(eventTitle(meeting), 188).c_str(), 102);
+  display.drawFastHLine(8, 115, 184, BLK);
+
+  for (int i = 0; i < 2; i++) {
+    const int y = 125 + 36 * i;
+    const char *key = i ? "PWR" : "BOOT";
+    if (i) display.drawRoundRect(8, y, 60, 28, 5, BLK);
+    else display.fillRoundRect(8, y, 60, 28, 5, BLK);
+    useFont(Font::Bold);
+    textColor(i ? BLK : WHT);
+    at(38 - textWidth(key) / 2, y + 20);
+    put(key);
+    textColor(BLK);
+    at(80, y + 20);
+    put(tr(i ? S_CANCEL : S_CONFIRM));
+  }
+}
+
 static void drawView(const View &v) {
   uiBattPct = v.battPct;
   switch (v.screen) {
@@ -928,6 +961,7 @@ static void drawView(const View &v) {
       else drawBusy(v);
       if (v.reminders.start) drawReminder(v.reminders);
       break;
+    case Screen::ConfirmEnd: drawEndPrompt(*v.cur); break;
     case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(S_PRESS_BOOT)); break;
     case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;
     case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;

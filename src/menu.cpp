@@ -30,8 +30,8 @@ static void idleUntilKey(uint32_t ms) {
   for (int pin : {PIN_BTN_BOOT, PIN_BTN_PWR}) gpio_wakeup_disable((gpio_num_t)pin);
 }
 
-static Key waitKey() {
-  const uint32_t t0 = millis(), limit = MENU_TIMEOUT_S * 1000u;
+static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u) {
+  const uint32_t t0 = millis();
   uint32_t checkAt = min(limit, menuReminderDelayMs());
   while (millis() - t0 < limit) {
     for (int pin : {PIN_BTN_BOOT, PIN_BTN_PWR}) {
@@ -51,6 +51,13 @@ static Key waitKey() {
     else if (spent < limit) checkAt = spent + min(limit - spent, menuReminderDelayMs());
   }
   return Key::None;
+}
+
+bool waitEndConfirmation(uint32_t scheduledEnd) {
+  const uint32_t now = rtcNow();
+  if (!now || now >= scheduledEnd) return false;
+  const uint32_t seconds = min<uint32_t>(END_CONFIRM_S, scheduledEnd - now);
+  return waitKey(seconds * 1000u) == Key::Select;
 }
 
 static void waitRelease() {
@@ -462,7 +469,7 @@ void runMenu() {
     setRow(rows[2], tr(S_WIFI), st.wifiCached ? netAt(st.netIdx).ssid : "");
     setRow(rows[3], tr(S_SETTINGS));
     setRow(rows[4], tr(S_INFO));
-    char pct[8] = "";
+    char pct[12] = "";
     if (uiBattPct >= 0) snprintf(pct, sizeof pct, "%d%%", uiBattPct);
     setRow(rows[5], tr(S_BATTERY), pct);
     setRow(rows[6], tr(S_EXIT));

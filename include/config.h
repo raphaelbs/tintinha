@@ -9,6 +9,7 @@ constexpr float LOW_BATT_V = 3.45f;      // small warning on screen
 constexpr float CRITICAL_BATT_V = 3.30f; // "charge me" screen, stop syncing
 constexpr int MAINTENANCE_S = 60;        // hold BOOT on wake: stay awake for flashing
 constexpr int MENU_TIMEOUT_S = 45;       // menu closes after this long without a key
+constexpr int END_CONFIRM_S = 10;        // a second short BOOT press confirms
 constexpr int LONG_PRESS_MS = 600;
 
 // ---- Board pins: Waveshare ESP32-S3-ePaper-1.54 V2 ----

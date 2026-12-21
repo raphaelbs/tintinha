@@ -6,6 +6,7 @@ A low-power e-paper badge that shows your Google Calendar status: **Free**, or *
 - Up to 6 saved Wi-Fi networks, added from your phone by scanning a QR code
 - On-device menu: pick which meetings switch the badge, sync settings, Wi-Fi, info
 - Up to five reminders before each selected meeting, with a separate chime at the start
+- Finish a meeting early on the badge with two taps of BOOT, leaving Google Calendar untouched
 - Flash-free screen updates (only changed pixels are driven)
 - Battery icon, charge estimate and measured battery life
 

@@ -139,7 +139,7 @@ const char *dayLabel(uint32_t utc, uint32_t now);  // "", "Tomorrow" or weekday
 const char *weekday(uint32_t utc);
 
 // ---------------------------------------------------------------- screens (ui.cpp)
-enum class Screen : uint8_t { Free, Busy, NoData, Critical, Maintenance };
+enum class Screen : uint8_t { Free, Busy, NoData, Critical, Maintenance, ConfirmEnd };
 
 enum Theme : uint8_t { THEME_CLASSIC, THEME_PET, THEME_DOOR, THEME_COUNT };
 
@@ -161,8 +161,8 @@ struct View {
   int battPct = -1;
   uint32_t now = 0;
   Mood mood = Mood::Normal;
-  Holiday holiday;
-  ReminderPlan reminders;
+  Holiday holiday{};
+  ReminderPlan reminders{};
 };
 
 uint32_t viewHash(const View &v);
@@ -189,3 +189,4 @@ extern bool uiSyncing;   // show "Syncing..." instead of the sleep mark
 
 // ---------------------------------------------------------------- menu (menu.cpp)
 void runMenu();
+bool waitEndConfirmation(uint32_t scheduledEnd);

@@ -38,6 +38,8 @@ After you edit `Code.gs`, use **Deploy → Manage deployments → Edit → Versi
 
 ## 2. Firmware
 
+If your badge already supports updates, use **Menu → Settings → Updates → Check now** to install the latest [release](https://github.com/raphaelbs/meeting-badge/releases/latest) over Wi-Fi. Your settings stay on the badge. The USB steps below are for initial setup or recovery.
+
 1. Edit `include/secrets.h`. It's already there with placeholder values; if it's missing, copy `include/secrets.example.h`. Fill in:
    ```c
    #define WIFI_SSID "your-wifi"
@@ -91,7 +93,7 @@ Every screen has a **status bar** at the top, like a phone:
 | `! offline since 13:32` | Showing cached meetings; sync has failed for more than 2 h |
 
 **Buttons while it sleeps**
-- **BOOT**: sync now. Hold it for about 1 s to stay awake for flashing.
+- Tap **BOOT** during a meeting to finish it early. At other times a tap syncs the calendar. Hold **BOOT** for about 1 s to stay awake for flashing.
 - **PWR**: open the menu.
 
 **In the menu**
@@ -104,7 +106,7 @@ Every screen has a **status bar** at the top, like a phone:
 | Meetings | Next 7 days. A checked meeting switches the badge to "In a meeting". A recurring meeting shares one choice for the whole series. |
 | Sync now | Fetch the calendar right away |
 | Wi-Fi | Saved networks, with the one in use marked. **+ Add network** opens the phone setup; select a network to forget it. |
-| Settings → Sync → Sync every | 15, 30 or 60 minutes during work hours, or **Manual**: only when you press BOOT or use **Sync now** |
+| Settings → Sync → Sync every | 15, 30 or 60 minutes during work hours, or **Manual** to sync with **Sync now** or a tap of BOOT while free |
 | Settings → Sync → Work starts / ends | Outside these hours it doesn't sync, but it still wakes for meetings it already knows about |
 | Settings → Sync → Weekends | Keep syncing on Saturdays and Sundays |
 | Settings → Which meetings → New meetings | Default for meetings you haven't chosen in **Meetings**: alert or ignore |
@@ -137,6 +139,12 @@ In all three themes, a bell in the top bar shows the meeting's start time. A seg
 
 Reminders use the meetings already on the badge, even with manual sync or no Wi-Fi. Only meetings checked under **Meetings** get reminders. Changes or cancellations take effect on the next successful sync. A reminder delayed by a sync can still sound for up to a minute, provided the meeting hasn't started.
 
+### Finishing a meeting early
+
+While the badge shows **In a meeting**, tap **BOOT** and release it. When **Meeting over?** appears, tap **BOOT** again to confirm. Press **PWR** or wait 10 seconds to cancel. The prompt expires when the meeting ends, even if another starts immediately. To sync during a meeting, use **PWR → Sync now**.
+
+Confirmation removes that occurrence from the badge, even offline. The badge shows **Free** or the next meeting already in progress. Google Calendar, guests and your choices for the rest of a recurring series are unchanged. The badge remembers the last 48 confirmed occurrences by series key and start time so a sync or restart won't bring them back.
+
 ## How it saves battery
 
 - **Waking:** the board sleeps almost all the time. The PCF85063 RTC chip wakes it for reminders and at the start and end of each meeting that alerts. These wakes use Wi-Fi only if a sync is also due.
@@ -154,7 +162,7 @@ Reminders use the meetings already on the badge, even with manual sync or no Wi-
 
 ## Updates over Wi-Fi
 
-Every push to `main` that touches the firmware runs [the release workflow](.github/workflows/release.yml): GitHub builds `firmware.bin` and publishes it as a release. Your Wi-Fi networks and calendar link are not in that build (there is no `secrets.h` on GitHub); the badge keeps the ones it already has.
+Every push to `main` that touches the firmware runs [the release workflow](.github/workflows/release.yml). GitHub builds `firmware.bin`, runs the tests and publishes the release only if both steps pass. The badge keeps its saved Wi-Fi networks and calendar link. The release build has no `secrets.h`.
 
 The version number comes from the commit messages since the last release ([Conventional Commits](https://www.conventionalcommits.org)):
 
@@ -169,6 +177,19 @@ Changes to only `.md` files or the relay don't make a release.
 On the badge, the new firmware goes into the spare half of the flash. It only becomes permanent once it has started, drawn the screen and gone to sleep. If it crashes before that, the badge goes back to the previous version by itself and won't try that release again. Settings, networks, meeting choices, the battery scale and the battery chart all survive an update.
 
 Builds you flash over USB are versioned `<last release>+dev` and won't be replaced by that same release.
+
+### Testing before a push
+
+On Linux with PlatformIO, Bash, GCC and G++ installed, run these commands from the repository root. The simulation reuses the libraries downloaded by the build.
+
+```bash
+export PLATFORMIO_BUILD_DIR="$PWD/.pio/build"
+export PLATFORMIO_LIBDEPS_DIR="$PWD/.pio/libdeps"
+pio run
+bash test/simulate.sh .pio/screens
+```
+
+The tests run the reminder scheduler and the badge's wake, menu, drawing and audio code with a simulated clock, calendar and peripherals. The optional output directory receives 200 × 200 PBM images. No board, calendar credentials or USB upload are needed. The tests can't measure physical button timing, e-paper ghosting, speaker volume or radio performance.
 
 ## Tintinha
 
