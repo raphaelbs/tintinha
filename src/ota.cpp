@@ -15,7 +15,11 @@
 #include "app.h"
 #include "fw_version.h"
 
-static const char *REPO = "raphaelbs/meeting-badge";
+// During the rename, GitHub returns 404 for the new path. Once the move
+// lands, the first HEAD goes straight to the release tag in one request.
+static constexpr const char *REPO = "raphaelbs/tintinha";
+static constexpr const char *OLD_REPO = "raphaelbs/meeting-badge";
+static const char *releaseRepo = REPO;
 
 // Keep the new firmware on probation until otaMarkGood() (Arduino's hook).
 bool verifyRollbackLater() { return true; }
@@ -69,10 +73,9 @@ static esp_err_t onHeader(esp_http_client_event_t *e) {
   return ESP_OK;
 }
 
-// Needs Wi-Fi. Writes the newest released version ("1.4.2") into out.
-bool otaLatest(char *out, size_t n) {
+static int checkRelease(const char *repo) {
   char url[96];
-  snprintf(url, sizeof url, "https://github.com/%s/releases/latest", REPO);
+  snprintf(url, sizeof url, "https://github.com/%s/releases/latest", repo);
   esp_http_client_config_t c = {};
   c.url = url;
   c.method = HTTP_METHOD_HEAD;
@@ -83,11 +86,24 @@ bool otaLatest(char *out, size_t n) {
   c.buffer_size = 2048;
   locationTag[0] = 0;
   esp_http_client_handle_t h = esp_http_client_init(&c);
+  if (!h) return 0;
   const esp_err_t err = esp_http_client_perform(h);
   const int status = esp_http_client_get_status_code(h);
   esp_http_client_cleanup(h);
-  LOG("latest release: HTTP %d, %s\n", status, locationTag[0] ? locationTag : "none");
-  if (err != ESP_OK || !locationTag[0]) return false;
+  LOG("%s latest release: HTTP %d, %s\n", repo, status, locationTag[0] ? locationTag : "none");
+  return err == ESP_OK ? status : 0;
+}
+
+// Only try the old name while the new repository doesn't exist. Use the
+// same repository for the version check and its matching firmware download.
+bool otaLatest(char *out, size_t n) {
+  releaseRepo = REPO;
+  int status = checkRelease(releaseRepo);
+  if (status == 404) {
+    releaseRepo = OLD_REPO;
+    status = checkRelease(releaseRepo);
+  }
+  if (status < 300 || status >= 400 || !locationTag[0]) return false;
   strlcpy(out, locationTag, n);
   return true;
 }
@@ -103,7 +119,7 @@ bool otaIsBad(const char *version) {
 // Needs Wi-Fi. Returns only on failure; on success the badge restarts into the new version.
 bool otaInstall(const char *version, void (*progress)(int pct)) {
   char url[128];
-  snprintf(url, sizeof url, "https://github.com/%s/releases/download/v%s/firmware.bin", REPO, version);
+  snprintf(url, sizeof url, "https://github.com/%s/releases/download/v%s/firmware.bin", releaseRepo, version);
   esp_http_client_config_t c = {};
   c.url = url;
   c.crt_bundle_attach = esp_crt_bundle_attach;

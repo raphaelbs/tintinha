@@ -2,6 +2,7 @@
 // flash, buttons and peripherals are local stand-ins, never a live account.
 #include "app.h"
 #include "hardware.h"
+#include "ota.h"
 #include <cstddef>
 #include <fstream>
 
@@ -22,13 +23,6 @@ bool connectWifi() {
 }
 void wifiOff() {}
 SetupResult runWifiSetup() { return SetupResult::Cancelled; }
-const char *fwVersion() { return "sim"; }
-void otaBootCheck() {}
-void otaMarkGood() {}
-bool otaLatest(char *, size_t) { board.updates++; return false; }
-bool otaIsNewer(const char *) { return false; }
-bool otaIsBad(const char *) { return false; }
-bool otaInstall(const char *, void (*)(int)) { return false; }
 
 constexpr uint32_t start = 1797858000;  // Monday 10:00 in UTC-3
 constexpr int boot = PIN_BTN_BOOT, pwr = PIN_BTN_PWR, alarm = PIN_RTC_INT;
@@ -80,6 +74,7 @@ static void expectAlarm(uint32_t target) {
 
 static void init(const String &events, int count = 2, int theme = THEME_PET) {
   board = {};
+  sim::ota = {};
   board.events = events;
   cfg = Settings{};
   cfg.lang = LANG_PT;
@@ -300,6 +295,43 @@ static void privacyAndControls() {
   puts("PASS  all six languages, hidden titles, door sign, held BOOT and critical battery");
 }
 
+static void otaRename() {
+  using sim::ota;
+  const String old = "https://github.com/raphaelbs/meeting-badge/releases/";
+  const String current = "https://github.com/raphaelbs/tintinha/releases/";
+  char version[16] = "";
+  board = {};
+  ota = {};
+  ota.replies[current + "latest"] = {404, ""};
+  ota.replies[old + "latest"] = {302, old + "tag/v1.2.1"};
+  assert(otaLatest(version, sizeof version) && strcmp(version, "1.2.1") == 0);
+  assert((ota.requests == std::vector<String>{current + "latest", old + "latest"}));
+  ota.complete = false;
+  assert(!otaInstall(version, nullptr));
+  assert(ota.download == old + "download/v1.2.1/firmware.bin" && !board.flash.count("pending"));
+
+  ota = {};
+  ota.replies[current + "latest"] = {302, current + "tag/v9.8.7"};
+  assert(otaLatest(version, sizeof version) && strcmp(version, "9.8.7") == 0);
+  assert(ota.requests == std::vector<String>{current + "latest"});
+  assert(!otaIsNewer(fwVersion()));
+  try {
+    otaInstall(version, nullptr);
+    assert(false && "a successful OTA should restart");
+  } catch (const sim::Restart &) {}
+  assert(ota.download == current + "download/v9.8.7/firmware.bin" && board.flash.count("pending"));
+  otaBootCheck();  // still running the previous version after reboot
+  assert(!board.flash.count("pending") && otaIsBad(version));
+
+  // Do not use a stale tag or fall back to another source on transport errors.
+  for (int status : {0, 301, 503}) {
+    ota = {};
+    ota.replies[current + "latest"] = {status, current + "latest"};
+    assert(!otaLatest(version, sizeof version) && ota.requests.size() == 1);
+  }
+  puts("PASS  OTA before and after the rename, failed downloads and rollback detection");
+}
+
 int main(int argc, char **argv) {
   output = argc > 1 ? argv[1] : nullptr;
   menuAndUpgrade();
@@ -309,4 +341,5 @@ int main(int argc, char **argv) {
   fullHistory();
   syncAndSound();
   privacyAndControls();
+  otaRename();
 }

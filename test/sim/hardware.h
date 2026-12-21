@@ -77,6 +77,11 @@ struct Preferences {
     return getBytes(key, &f, sizeof f) == sizeof f ? f : fallback;
   }
   void putFloat(const char *key, float f) { putBytes(key, &f, sizeof f); }
+  void putString(const char *key, const String &s) { putBytes(key, s.c_str(), s.size() + 1); }
+  String getString(const char *key, const char *fallback) {
+    return isKey(key) ? (const char *)sim::board.flash.at(key).data() : fallback;
+  }
+  void remove(const char *key) { sim::board.flash.erase(key); }
 };
 
 // Count actual non-silent PCM output from audio.cpp, in frames per playback.

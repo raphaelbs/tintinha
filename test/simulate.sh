@@ -18,6 +18,9 @@ for header in Wire SPI Print Preferences ESP_I2S WiFi WiFiClientSecure HTTPClien
               Adafruit_I2CDevice Adafruit_SPIDevice driver/gpio driver/rtc_io esp_sleep; do
   echo '#include "hardware.h"' > "$tmp/$header.h"
 done
+for header in esp_https_ota esp_crt_bundle esp_ota_ops; do
+  echo '#include "ota.h"' > "$tmp/$header.h"
+done
 
 g++ -std=c++17 -Iinclude src/reminders.cpp test/reminders.cpp -o "$tmp/reminders"
 "$tmp/reminders"
@@ -26,6 +29,6 @@ gcc -c lib/qrcodegen/qrcodegen.c -o "$tmp/qr.o"
 g++ -std=gnu++17 -O1 -ffunction-sections -fdata-sections -Wl,--gc-sections -DARDUINO=108 \
   -Itest/sim -I"$tmp" -Iinclude -Ilib/qrcodegen -I"$gfx" -I"$fonts" -I"$deps/ArduinoJson/src" \
   "$gfx/Adafruit_GFX.cpp" "$fonts/U8g2_for_Adafruit_GFX.cpp" "$tmp/fonts.o" "$tmp/qr.o" \
-  src/{main,menu,ui,reminders,i18n,holidays,audio}.cpp test/sim/scenarios.cpp -o "$tmp/simulate"
+  src/{main,menu,ui,reminders,i18n,holidays,audio,ota}.cpp test/sim/scenarios.cpp -o "$tmp/simulate"
 if [[ $# -gt 0 ]]; then mkdir -p "$1"; fi
 timeout 30 "$tmp/simulate" "$@"
