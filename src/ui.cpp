@@ -250,7 +250,9 @@ static void at(int x, int y) { curX = x, curY = y; }
 static bool pick(const char *s) {
   const bool cjk = langIsCjk() || beyondLatin1(s);
   const bool doubled = cjk && curFont == Font::Huge;
-  (doubled ? u8gBig : u8g).setFont(fontData(curFont, cjk));
+  auto &g = doubled ? u8gBig : u8g;
+  g.setFont(fontData(curFont, cjk));
+  g.setFontMode(1);  // the library turns transparency off on every font change
   return doubled;
 }
 
