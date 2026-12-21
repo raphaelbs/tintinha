@@ -57,17 +57,46 @@ static void codecStop() {
   codecWrite(0x00, 0x00);
 }
 
-// One bell-like note: fundamental plus a soft octave, with a fast decay.
-static void playNote(I2SClass &i2s, float hz, int ms, float amp) {
+// Use distinct rhythms at the same codec gain. Zero Hz is a rest.
+struct Note { float hz; unsigned ms; };
+struct Phrase { const Note *notes; unsigned count, repeats, gap; };
+
+static Phrase phrase(Chime kind, Ringtone tone) {
+  static constexpr Note drops[] = {{1046.5f, 230}, {1318.5f, 190}, {1568, 590}};
+  static constexpr Note call[] = {{1318.5f, 380}, {1046.5f, 600}};
+  static constexpr Note pulse[] = {{1318.5f, 200}, {0, 65}, {1318.5f, 200}, {0, 65}, {1760, 520}};
+  static constexpr Note reminder[] = {{1568, 450}};
+  static constexpr Note meeting[] = {{1318.5f, 450}, {1046.5f, 700}};
+  switch (tone) {
+    case Ringtone::Drops: return {drops, 3, 2, 280};
+    case Ringtone::Call:  return {call, 2, 3, 260};
+    case Ringtone::Pulse: return {pulse, 5, 4, 400};
+    default: return kind == Chime::Reminder ? Phrase{reminder, 1, 1, 0} : Phrase{meeting, 2, 1, 0};
+  }
+}
+
+unsigned chimeDurationMs(Chime kind, Ringtone tone) {
+  const Phrase p = phrase(kind, tone);
+  unsigned ms = 0;
+  for (unsigned i = 0; i < p.count; i++) ms += p.notes[i].ms;
+  return ms * p.repeats + p.gap * (p.repeats - 1);
+}
+
+// One bell-like note. Check buttons between 8 ms audio blocks so a long
+// preview or alert can be silenced without waiting out all the repeats.
+static bool playNote(I2SClass &i2s, float hz, unsigned ms, float amp) {
   static int16_t buf[256 * 2];
   const int total = RATE * ms / 1000;
   const float tau = ms / 1000.0f / 4.0f;
   for (int done = 0; done < total;) {
+    if (digitalRead(PIN_BTN_BOOT) == LOW || digitalRead(PIN_BTN_PWR) == LOW) return false;
     const int n = min(256, total - done);
-    for (int i = 0; i < n; i++) {
+    if (!hz) memset(buf, 0, n * 4);
+    else for (int i = 0; i < n; i++) {
       const float t = (done + i) / (float)RATE;
       const float attack = min(1.0f, t / 0.004f);  // 4 ms fade-in: no click
-      const float env = attack * expf(-t / tau);
+      const float release = min(1.0f, (total - done - i - 1) / (0.004f * RATE));
+      const float env = attack * expf(-t / tau) * release;
       const float s = sinf(2 * PI * hz * t) + 0.3f * sinf(4 * PI * hz * t);
       const int16_t v = (int16_t)(amp * env * s / 1.3f * 32767);
       buf[2 * i] = buf[2 * i + 1] = v;
@@ -75,9 +104,22 @@ static void playNote(I2SClass &i2s, float hz, int ms, float amp) {
     i2s.write((uint8_t *)buf, n * 4);
     done += n;
   }
+  return true;
 }
 
-void playChime(Chime tone) {
+static void playPhrase(I2SClass &i2s, Chime kind) {
+  const Ringtone tone = kind == Chime::Reminder ? cfg.reminderTone : cfg.meetingTone;
+  const Phrase p = phrase(kind, tone);
+  const float amp = tone == Ringtone::Short && kind == Chime::Reminder ? 0.5f : 0.6f;
+  for (unsigned repeat = 0; repeat < p.repeats; repeat++) {
+    if (repeat && !playNote(i2s, 0, p.gap, 0)) return;
+    for (unsigned i = 0; i < p.count; i++)
+      if (!playNote(i2s, p.notes[i].hz, p.notes[i].ms, amp)) return;
+  }
+  playNote(i2s, 0, 60, 0);  // drain the DMA before muting
+}
+
+void playChime(Chime kind) {
   gpio_hold_dis((gpio_num_t)PIN_AUDIO_PWR);
   digitalWrite(PIN_AUDIO_PWR, LOW);  // rail on
   pinMode(PIN_PA_EN, OUTPUT);
@@ -94,13 +136,7 @@ void playChime(Chime tone) {
     delay(20);
     digitalWrite(PIN_PA_EN, HIGH);  // amplifier on only once the codec is unmuted
     delay(20);
-    if (tone == Chime::Reminder) {
-      playNote(i2s, 1568.0f, 450, 0.5f);  // one short G6 before a meeting
-    } else {
-      playNote(i2s, 1318.5f, 450, 0.6f);  // E6
-      playNote(i2s, 1046.5f, 700, 0.6f);  // C6
-    }
-    playNote(i2s, 0, 60, 0);            // let the DMA drain silence
+    playPhrase(i2s, kind);
     digitalWrite(PIN_PA_EN, LOW);
     codecStop();
     LOG("chime played\n");
@@ -108,4 +144,6 @@ void playChime(Chime tone) {
   i2s.end();
   digitalWrite(PIN_PA_EN, LOW);
   digitalWrite(PIN_AUDIO_PWR, HIGH);  // rail off
+  // A stop press must not also act on a menu or immediately wake the badge.
+  if (digitalRead(PIN_BTN_PWR) == LOW || digitalRead(PIN_BTN_BOOT) == LOW) waitRelease();
 }

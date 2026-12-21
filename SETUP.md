@@ -73,11 +73,11 @@ Saved passwords are stored unencrypted in the board's flash. Anyone holding the 
 
 ## 4. Using it
 
-Every screen has a **status bar** at the top, like a phone:
-- **Left:** four signal bars. Filled means the calendar is in sync; outlined means offline. **zZ** means the badge is in deep sleep. **Syncing...** replaces it as soon as a button wakes the badge, and only those pixels change: no full-screen flash. In menus, the menu's name appears here instead.
-- **Right:** battery percentage and icon. A **⚡** appears when the USB cable is connected to a computer. It shows **USB** when there's no battery.
+The **status bar** runs across the top of the screen.
+- On the left, filled signal bars indicate a fresh calendar and outlined bars indicate stale data. **zZ** is the sleep indicator. During a reminder, this space shows a bell, the minutes left and the start time. A sync in progress can replace **zZ** or the bell with two arrows.
+- On the right, the battery percentage and icon stay visible. A **⚡** appears when the USB cable is connected to a computer. The bar shows **USB** when there's no battery.
 
-**Awake or asleep?** The badge only draws the status screens (Free, In a meeting) right before deep sleep. So whenever you see one with **zZ**, it's asleep. The small **green LED** is on only while it's awake: syncing, redrawing, or in the menu.
+**Awake or asleep?** The small **green LED** lights up while the badge is awake, including during sync, drawing, playback and menu navigation. The screen holds the last image through deep sleep, even during a countdown.
 
 **About the battery %:** the board has no fuel gauge, and the charger chip's status pin isn't connected to the ESP32. The percentage is estimated from the battery voltage, so it's approximate, about ±5%.
 - **On battery:** the badge ignores small upward jumps, which are measurement noise, so the number only goes down.
@@ -97,9 +97,9 @@ Every screen has a **status bar** at the top, like a phone:
 - **PWR**: open the menu.
 
 **In the menu**
-- The top bar shows the installed firmware version beside the battery on both **Menu** and **Settings**. Viewing it works offline.
-- PWR (bottom) short = down, PWR long = up.
-- BOOT (top) short = select or toggle, BOOT long = back.
+- **Menu** and **Settings** show the current item as a large center icon with the previous and next items on either side. Dots show your position. Both screens show the installed firmware version beside the battery, even offline.
+- Tap **PWR** (bottom) to go forward or down. Hold it to go back one item or up. Navigation wraps at both ends.
+- Tap **BOOT** (top) to select or toggle. Hold it to go back one level.
 - The menu closes by itself after 45 s.
 
 | Menu item | What it does |
@@ -116,10 +116,13 @@ Every screen has a **status bar** at the top, like a phone:
 | Settings → Which meetings → Reset choices | Forget your per-meeting choices |
 | Settings → Reminders → Count | Choose 0 to 5 reminders per checked meeting. Starts at 0 (off). |
 | Settings → Reminders → Reminder 1, 2, … | Set each reminder to a different time, 1 to 60 minutes before the meeting |
-| Settings → Reminders → Chime | Play one short note with each reminder. Turn this off for a visual reminder only. |
+| Settings → Reminders → Chime | Enable or mute the chosen reminder sound. Visual reminders still work when muted. |
+| Settings → Reminders → Countdown | Show the minutes left. Switch off to show the reminder number and avoid extra minute wakes. |
+| Settings → Ringtones → Reminders / Start | Choose, hear or mute each sound independently. |
 | Settings → Screen & sound → Show titles | Show meeting titles on the badge |
-| Settings → Screen & sound → Start chime | Play a two-note chime when a meeting you chose starts, independently of the reminders |
+| Settings → Screen & sound → Start chime | Enable or mute the chosen meeting start sound independently of the reminders |
 | Settings → Screen & sound → Test chime | Play it now |
+| Settings → Screen & sound → Menu effect | Choose Ink drop, 3D spin or None. Tap BOOT to cycle through the choices. |
 | Settings → Screen & sound → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
 | Settings → Screen & sound → Theme | **Classic** (text), **Tintinha** (an ink-drop pet whose mood follows your day) or **Door sign** (huge "COME IN" / "BUSY", readable across the room) |
 | Settings → Updates → Automatic | Once a day, after a sync, install a newer firmware from GitHub Releases with 30%+ battery or on the cable. Updates wait while a reminder is imminent or visible and during meetings. |
@@ -130,15 +133,35 @@ Every screen has a **status bar** at the top, like a phone:
 
 Settings, per-meeting choices, saved networks and the calendar link are saved in flash, so they survive deep sleep, a dead battery and reflashing.
 
+### Menu effects
+
+**None** (the default) keeps the larger center icon and skips the animation. **Ink drop** drops the new icon into the center and splashes on landing. **3D spin** rotates the icons in perspective. Each animated step has up to six poses. A new press can skip to the last pose, and no animation runs while you read the screen.
+
+The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A changed pixel gets up to eight short drive pulses toward its latest color. Each step ends with an idle scan and the menu still does a full clean after 20 changes. Status screens and countdowns keep their separate refresh timing.
+
+Fast e-paper updates are experimental. [InkBoy warns about image retention and possible panel damage](https://github.com/kuslota/InkBoy#readme). The long-term effect on this badge is unknown. Choose **None** to disable the short animation pulses. The examples in the README illustrate the poses, and their timing can differ from a real panel.
+
 ### Reminders before a meeting
 
 For a meeting at **10:00**, open **Menu → Settings → Reminders** and press **BOOT** twice on **Count** to go from 0 to 2. The first two times are already set to **10 min** and **1 min**. The badge will remind you at **09:50** and **09:59**. At **10:00** it switches to the meeting screen as usual.
 
 To change a time, select a reminder, use **PWR** to pick **+1**, **−1**, **+5** or **−5** minutes, then press **BOOT** to apply that step. The time in the top bar changes with each press. Times wrap between 1 and 60 and skip values in use. Hold **BOOT** to go back. To turn reminders off, cycle **Count** back to 0.
 
-In all three themes, a bell in the top bar shows the meeting's start time. A segment below the time fills with each reminder, and the bell turns solid on the last one. The badge still shows your current availability. If reminders coincide, you hear one note and see the earlier start time. The start chime takes priority if another meeting starts at that instant.
+In all three themes, the first reminder puts a bell, the minutes left and the start time in the top bar. The bell turns solid on the last reminder. The rest of the screen still shows your current availability. If reminders coincide, you hear one alert and see the earlier start time. A simultaneous meeting start takes priority for sound.
+
+With **Countdown** on (the default), the badge wakes briefly each minute between the first reminder and the meeting. Only the changing pixels need a refresh. The countdown itself never requests a sync or plays an extra sound. To conserve battery, switch off **Countdown**. The bell and start time remain, with the reminder number (such as **1/2**) in place of the minutes.
 
 Reminders use the meetings already on the badge, even with manual sync or no Wi-Fi. Only meetings checked under **Meetings** get reminders. Changes or cancellations take effect on the next successful sync. A reminder delayed by a sync can still sound for up to a minute, provided the meeting hasn't started.
+
+### Choosing a sound
+
+Open **Settings → Ringtones**, then **Reminders** or **Start**. Browse silently with **PWR** and tap **BOOT** to check and hear a sound. Tap **BOOT** again to replay it. Either button stops playback early. The badge saves the checked choice when the menu closes.
+
+- **Drops** plays three rising notes twice (2.3 s). This is the default reminder.
+- **Call** plays two falling notes three times (about 3.5 s). This is the default at the start of a meeting.
+- **Pulse** plays four groups of two short notes and one long note (5.4 s).
+- **Short** restores the original single reminder note or two-note start sound.
+- **Silent** turns off sound for just that alert type. The original chime switches control the same mute settings, and an update keeps your existing mute choices.
 
 ### Finishing a meeting early
 
@@ -148,7 +171,7 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 
 ## How it saves battery
 
-- **Waking:** the board sleeps almost all the time. The PCF85063 RTC chip wakes it for reminders and at the start and end of each meeting that alerts. These wakes use Wi-Fi only if a sync is also due.
+- **Waking:** the board sleeps almost all the time. The PCF85063 RTC chip wakes it for reminders, optional countdown updates and the start and end of each meeting that alerts. These wakes use Wi-Fi only if a sync is also due.
 - **Syncing:** Wi-Fi turns on only for calendar syncs. That's every 30 minutes during work hours, then once at the start of the next workday.
 - **Fast reconnect:** it remembers the Wi-Fi access point and channel, so reconnecting skips the network scan.
 - **Screen:** it redraws only when what it shows actually changes. The panel and the audio chip have their power cut during sleep.
@@ -194,7 +217,7 @@ pio run
 bash test/simulate.sh .pio/screens
 ```
 
-The tests run the reminder scheduler and the badge's wake, menu, drawing and audio code with a simulated clock, calendar and peripherals. The optional output directory receives 200 × 200 PBM images. No board, calendar credentials or USB upload are needed. The tests can't measure physical button timing, e-paper ghosting, speaker volume or radio performance.
+The tests run the reminder scheduler and the badge's wake, menu, drawing and audio code with a simulated clock, calendar and peripherals. The optional output directory receives 200 × 200 PBM screens, intermediate poses and mono WAV recordings from the firmware's 32 kHz audio output. An independent per-pixel check validates the motion masks, pulse count and final hold. No board, calendar credentials or USB upload are needed. The tests can't measure physical button timing, e-paper ghosting, speaker volume or radio performance.
 
 ## Tintinha
 

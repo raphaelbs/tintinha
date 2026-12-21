@@ -8,19 +8,60 @@ struct GxEPD2_154_D67 {
   static constexpr int HEIGHT = 200;
   bool _init_display_done = false, _power_is_on = false;
   uint8_t command = 0;
+  bool motion = false, driving = false;
+  sim::Frame black{};
+  unsigned char remaining[40000]{};
+  void (*busy)(const void *) = nullptr;
   GxEPD2_154_D67(int, int, int, int) {}
-  void _waitWhileBusy(const char *, int) {}
-  void _writeCommand(uint8_t c) { command = c; }
+  void setBusyCallback(void (*f)(const void *)) { busy = f; }
+  void _waitWhileBusy(const char *, int) {
+    if (command != 0x20 || !busy) return;
+    for (uint32_t i = 0; i < sim::board.scanMs; i++) busy(nullptr);
+  }
+  void _writeCommand(uint8_t c) {
+    assert(c != 0x30);  // never program waveform memory
+    command = c;
+  }
   void _writeData(uint8_t) {}
   void _writeData(const uint8_t *data, uint16_t size) {
     auto &panel = sim::board.panel;
+    if (command == 0x32) {
+      assert(!driving && size == 153 && data[1] == 0 && data[37] == 0);
+      motion = data[60] == 0;
+      assert(data[67] == 1 && data[68] == (motion ? 0 : 1));
+      return;
+    }
     if (command != 0x24 && command != 0x26) return;
     assert(size == panel.size());
+    if (command == 0x26) { memcpy(black.data(), data, size); return; }
+    bool any = false;
     for (int i = 0; i < size; i++) {
-      if (command == 0x26) panel[i] &= ~data[i];
-      else panel[i] |= data[i];
+      assert(!(black[i] & data[i]));
+      const uint8_t target = (panel[i] & ~black[i]) | data[i];
+      if (motion) {
+        // Independent scalar oracle for the firmware's packed counters.
+        const uint8_t drive = black[i] | data[i];
+        any |= drive;
+        for (int b = 0; b < 8; b++) {
+          uint8_t &left = remaining[i * 8 + b];
+          if ((target ^ panel[i]) & (1 << b)) left = 8;
+          assert((left > 0) == ((drive & (1 << b)) != 0));
+          if (left) left--;
+        }
+      }
+      panel[i] = target;
     }
-    if (command == 0x24) sim::board.frames.push_back(panel);
+    if (motion && any) {
+      driving = true;
+      sim::board.scans.push_back(panel);
+      return;
+    }
+    if (motion) {
+      assert(driving);
+      driving = false;
+      sim::board.holds.push_back(sim::board.scans.size());
+    }
+    sim::board.frames.push_back(panel);
   }
 };
 
@@ -32,10 +73,13 @@ struct GxEPD2_BW : Adafruit_GFX {
   void setFullWindow() {}
   void init(int, bool, int, bool) {}
   void hibernate() {
+    assert(!epd2.driving && !epd2.busy);
     // A wrong previous-frame assumption in renderSwap would leave stale pixels.
     assert(memcmp(_buffer, sim::board.panel.data(), sizeof _buffer) == 0);
   }
   void display(bool) {
+    assert(!epd2.driving);
+    sim::board.fullRefreshes++;
     memcpy(sim::board.panel.data(), _buffer, sizeof _buffer);
     sim::board.frames.push_back(sim::board.panel);
   }

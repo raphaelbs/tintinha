@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-// Stored at the end of Settings. The first two slots are ready for 10 min and
+// Stored in Settings. The first two slots are ready for 10 min and
 // 1 min, but an existing badge won't start making extra sounds after an update.
 constexpr int MAX_REMINDERS = 5;
 constexpr int MAX_LEAD_MIN = 60;
@@ -23,4 +23,13 @@ struct ReminderPlan {
 
   void consider(const ReminderSettings &settings, uint32_t now, uint32_t meetingStart);
   bool takeDue(uint32_t now, uint32_t &lastDelivered) const;
+  // Round up until the meeting actually starts. Count relative to the event
+  // even when its starting second isn't :00.
+  uint32_t minutesLeft(uint32_t now) const {
+    return start > now ? 1 + (start - now - 1) / 60 : 0;
+  }
+  uint32_t nextMinuteAt(uint32_t now) const {
+    const uint32_t minutes = minutesLeft(now);
+    return minutes ? start - (minutes - 1) * 60 : UINT32_MAX;
+  }
 };

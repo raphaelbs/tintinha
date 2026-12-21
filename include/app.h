@@ -85,6 +85,10 @@ void wifiOff();
 enum class SetupResult { Saved, Cancelled, TimedOut };
 SetupResult runWifiSetup();
 
+enum class Chime { Meeting, Reminder };
+enum class Ringtone : uint8_t { Drops, Call, Pulse, Short, Count };
+enum class MenuEffect : uint8_t { Ink, Spin, None, Count };
+
 // Saved in flash (NVS): survives power loss and reflashing.
 struct Settings {
   uint8_t version = 1;
@@ -101,11 +105,15 @@ struct Settings {
   uint8_t theme = 0;        // Theme
   ReminderSettings reminders;
   // New fields go at the end: older saved settings load into the fields they had.
+  Ringtone reminderTone = Ringtone::Drops;
+  Ringtone meetingTone = Ringtone::Call;
+  bool countdown = true;
+  MenuEffect menuEffect = MenuEffect::None;  // opt in to rapid panel scans
 };
 extern Settings cfg;
 
-enum class Chime { Meeting, Reminder };
-void playChime(Chime tone = Chime::Meeting);
+void playChime(Chime kind = Chime::Meeting);
+unsigned chimeDurationMs(Chime kind, Ringtone tone);
 
 // ota.cpp: firmware updates from GitHub Releases
 const char *fwVersion();
@@ -117,7 +125,7 @@ bool otaIsBad(const char *version);    // installed before and rolled back
 bool otaInstall(const char *version, void (*progress)(int pct));  // restarts on success
 void drawUpdating(const char *version, int pct);  // ui.cpp
 void drawBatteryChart();
-void batteryLife(char *out, size_t n, int pct);  // menu.cpp: "Lasts: ..." line  // ui.cpp: Menu > Battery  // audio.cpp: two-note chime, ~1.2 s
+void batteryLife(char *out, size_t n, int pct);
 
 // ---------------------------------------------------------------- core (main.cpp)
 bool eventAlerts(const Event &e);
@@ -126,7 +134,7 @@ void setChoice(uint32_t key, bool on);
 void clearChoices();
 void saveSettings();
 bool syncCalendar(uint32_t &now);
-uint32_t menuReminderDelayMs();
+uint32_t menuAlertDelayMs();
 void utf8Trim(char *s);
 const char *eventTitle(const Event &e);  // "(no title)" in the current language when empty
 void setErr(const char *fmt, ...);
@@ -176,9 +184,14 @@ struct Row {
   char value[24];
   int8_t check = -1;  // -1 none, 0 unchecked, 1 checked
 };
+struct MenuItem {
+  Str label;
+  const char *value = nullptr;
+};
 void epdOn();
 void epdOff();
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full, const char *version = nullptr);
+void drawCarousel(Str title, const MenuItem *items, int n, int cursor, bool full, int step);
 void drawLines(const char *title, const char *const *lines, int n, bool full);
 void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full);
 
@@ -189,4 +202,6 @@ extern bool uiSyncing;   // show "Syncing..." instead of the sleep mark
 
 // ---------------------------------------------------------------- menu (menu.cpp)
 void runMenu();
+bool pollMenuPress();
+void waitRelease();
 bool waitEndConfirmation(uint32_t scheduledEnd);

@@ -23,6 +23,7 @@ static void twoReminders() {
   settings.count = 2;
   auto r = plan(settings, start - 601);
   assert(r.nextAt == start - 600 && !r.start);
+  assert(!r.minutesLeft(start - 601) && r.nextMinuteAt(start - 601) == UINT32_MAX);
   r = plan(settings, start - 599);  // RTC alarm + 1 s
   assert(r.takeDue(start - 599, last));
   assert(r.nextAt == start - 60 && r.start == start && r.step == 1);
@@ -34,6 +35,23 @@ static void twoReminders() {
   assert(!r.start && !r.takeDue(start, last));  // only the meeting-start chime
   assert(plan(settings, start + 1).nextAt == UINT32_MAX);
   assert(plan(settings, start + 86400 - 600, {start + 86400}).takeDue(start + 86400 - 600, last));
+}
+
+static void countdown() {
+  ReminderSettings settings;
+  settings.count = 1;
+  settings.minutes[0] = 60;
+  const uint32_t event = start + 37;
+  for (uint32_t seconds = 3600; seconds; seconds--) {
+    const uint32_t now = event - seconds;
+    const auto r = plan(settings, now, {event});
+    const uint32_t minutes = (seconds + 59) / 60;
+    assert(r.minutesLeft(now) == minutes);
+    assert(r.nextMinuteAt(now) == event - (minutes - 1) * 60);
+    assert(r.nextMinuteAt(now) > now && r.nextMinuteAt(now) <= now + 60);
+  }
+  const auto r = plan(settings, event, {event});
+  assert(!r.minutesLeft(event) && r.nextMinuteAt(event) == UINT32_MAX);
 }
 
 static void changesAndDelays() {
@@ -91,6 +109,7 @@ static void editing() {
 
 int main() {
   twoReminders();
+  countdown();
   changesAndDelays();
   overlappingMeetings();
   editing();

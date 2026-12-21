@@ -10,6 +10,7 @@
 #undef protected
 #include <U8g2_for_Adafruit_GFX.h>
 #include "app.h"
+#include "menu_icons.h"
 #include "qrcodegen.h"
 
 static GxEPD2_BW<GxEPD2_154_D67, GxEPD2_154_D67::HEIGHT> display(
@@ -52,8 +53,10 @@ static const uint8_t WS_PARTIAL[159] = {
     0xb0,0x32,0x28,
 };
 constexpr int FRAME_BYTES = 200 / 8 * 200;
+constexpr uint8_t FRAMES_MOTION = 0;   // skip G0 and drive once with G1 A
 constexpr uint8_t FRAMES_MENU = 10;    // main phase, ~20 ms per frame
 constexpr uint8_t FRAMES_STATIC = 15;  // full stock strength for images that stay up
+constexpr int CLEAN_AFTER = 20;
 static bool fastOn = false;
 static uint8_t fastFrames = 0;
 static uint8_t *prevFrame = nullptr, *maskB = nullptr, *maskW = nullptr;
@@ -90,6 +93,7 @@ static void fastBegin(uint8_t frames) {
   memcpy(lut, WS_PARTIAL, sizeof lut);
   lut[1] = lut[37] = 0;  // HOLD rows: unchanged pixels get no drive
   lut[60] = frames;
+  if (frames == FRAMES_MOTION) lut[68] = 0;  // InkBoy single scan: skip G1 B (idle)
   fcmd(0x32); fdata(lut, sizeof lut);
   fwait();
   fbyte(0x3F, WS_PARTIAL[153]);
@@ -113,6 +117,15 @@ static void fastEnd() {
   display.epd2._power_is_on = false;
 }
 
+static void sendMasks() {
+  const uint8_t zero[2] = {0, 0};
+  fbyte(0x4E, 0); fcmd(0x4F); fdata(zero, 2);
+  fcmd(0x26); fdata(maskB, FRAME_BYTES);  // R plane: drive black
+  fbyte(0x4E, 0); fcmd(0x4F); fdata(zero, 2);
+  fcmd(0x24); fdata(maskW, FRAME_BYTES);  // BW plane: drive white
+  factivate(0x0C);
+}
+
 // Drives only the pixels that differ between `from` and the display buffer.
 static void fastScan(const uint8_t *from, uint8_t frames) {
   const uint8_t *to = display._buffer;  // bit set = white
@@ -124,12 +137,7 @@ static void fastScan(const uint8_t *from, uint8_t frames) {
   }
   if (!any) return;
   fastBegin(frames);
-  const uint8_t zero[2] = {0, 0};
-  fbyte(0x4E, 0); fcmd(0x4F); fdata(zero, 2);
-  fcmd(0x26); fdata(maskB, FRAME_BYTES);  // R plane: drive black
-  fbyte(0x4E, 0); fcmd(0x4F); fdata(zero, 2);
-  fcmd(0x24); fdata(maskW, FRAME_BYTES);  // BW plane: drive white
-  factivate(0x0C);  // display with the loaded LUT; no power ramp, no LUT reload
+  sendMasks();
 }
 
 // ---------------------------------------------------------------- panel power
@@ -169,12 +177,62 @@ static void fullRefresh() {
 }
 
 static void present(bool full, const std::function<void()> &draw) {
-  // Every 20 fast updates, a full refresh clears the ghosting they leave behind.
-  const bool fast = !full && shownKnown && ++partialCount <= 20 && fastBuffers();
+  // After 20 menu changes, a full refresh clears accumulated ghosting.
+  const bool fast = !full && shownKnown && ++partialCount <= CLEAN_AFTER && fastBuffers();
   if (fast) memcpy(prevFrame, display._buffer, FRAME_BYTES);
   compose(draw);
   if (fast) fastScan(prevFrame, FRAMES_MENU);
   else fullRefresh();
+}
+
+// InkBoy's monochrome approach: a change earns eight short pulses toward
+// the new color. Reversing a pixel replaces its old target. Three bit planes
+// count down the seven remaining pulses for eight pixels at a time.
+static bool motionScan(uint8_t *counts) {
+  bool any = false;
+  for (int i = 0; i < FRAME_BYTES; i++) {
+    const uint8_t target = display._buffer[i];
+    const uint8_t changed = target ^ prevFrame[i];
+    uint8_t &lo = counts[i], &mid = counts[FRAME_BYTES + i], &hi = counts[2 * FRAME_BYTES + i];
+    const uint8_t pending = lo | mid | hi;
+    const uint8_t drive = pending | changed;
+    const uint8_t borrow = pending & ~lo;
+    hi = (hi ^ (borrow & ~mid)) | changed;
+    mid = (mid ^ borrow) | changed;
+    lo = (lo ^ pending) | changed;
+    maskB[i] = drive & ~target;
+    maskW[i] = drive & target;
+    prevFrame[i] = target;
+    any |= drive;
+  }
+  sendMasks();
+  return any;
+}
+
+constexpr int MOTION_STEPS = 6;
+
+// One bounded burst per click, only in a carousel. Start from the real
+// previous image. Skip intermediate poses if the next press is already here.
+static bool animateMenu(const std::function<void(int)> &draw) {
+  if (!shownKnown || partialCount >= CLEAN_AFTER || !fastBuffers()) return false;
+  auto *counts = (uint8_t *)calloc(3, FRAME_BYTES);
+  if (!counts) return false;
+  partialCount++;
+  memcpy(prevFrame, display._buffer, FRAME_BYTES);
+  display.epd2.setBusyCallback([](const void *) { pollMenuPress(); delay(1); });
+  fastBegin(FRAMES_MOTION);
+  for (int pose = 1; pose <= MOTION_STEPS; pose++) {
+    if (pollMenuPress()) pose = MOTION_STEPS;
+    draw(pose);
+    motionScan(counts);
+  }
+  // Finish any outstanding drive, then one all-HOLD scan. No idle redraws.
+  for (int i = 0; i < 8; i++) {
+    if (!motionScan(counts)) break;
+  }
+  display.epd2.setBusyCallback(nullptr);
+  free(counts);
+  return true;
 }
 
 // ---------------------------------------------------------------- text
@@ -349,6 +407,7 @@ static int printWrapped(const char *text, int x, int y, int maxW, int lineH, int
 constexpr int BAR_H = 20;
 
 static int shownPct() { return uiBattPct < 0 ? -1 : (uiBattPct + 2) / 5 * 5; }
+static void drawReminder(const View &v, int right);
 
 // Two arrows chasing each other around a circle, white on the black bar.
 static void drawSyncIcon(int cx, int cy) {
@@ -359,9 +418,9 @@ static void drawSyncIcon(int cx, int cy) {
   display.fillTriangle(cx + 3, cy + 2, cx + 10, cy + 2, cx + 6, cy - 2, GxEPD_WHITE);  // right: points up
 }
 
-// Phone-style bar on every screen: title (menus) or signal bars on the left,
-// battery percentage + icon on the right.
-static void drawStatusBar(const char *title, bool online, const char *version = nullptr) {
+// Leave the right side for power. The left holds a menu title, a live
+// reminder, or the usual sync and sleep indicators.
+static void drawStatusBar(const char *title = nullptr, const char *version = nullptr, const View *view = nullptr) {
   display.fillRect(0, 0, 200, BAR_H, GxEPD_BLACK);
   textColor(GxEPD_WHITE);
   useFont(Font::Regular);
@@ -369,10 +428,13 @@ static void drawStatusBar(const char *title, bool online, const char *version = 
   char t[12] = "USB";
   if (pct >= 0) snprintf(t, sizeof t, "%d%%", pct);
   const int tx = (pct < 0 ? 194 : 164) - textWidth(t);
-  if (title) {
+  const int right = tx - (uiCharging && pct >= 0 ? 11 : 0);
+  if (view && view->reminders.start) {
+    drawReminder(*view, right - 6);
+    textColor(GxEPD_WHITE);
+  } else if (title) {
     // Lay out from the right so neither the version nor the title can
     // overlap the charging bolt, the battery percentage or the USB label.
-    const int right = tx - (uiCharging && pct >= 0 ? 11 : 0);
     int room = right - 10;
     if (version) {
       // Reserve a 6 px left margin, 5 px after the title and 6 px before power.
@@ -393,7 +455,7 @@ static void drawStatusBar(const char *title, bool online, const char *version = 
   } else {  // 4 signal bars: filled = calendar in sync, outlined = offline
     for (int i = 0; i < 4; i++) {
       const int h = 4 + i * 3, x = 6 + i * 5, y = 16 - h;
-      if (online) display.fillRect(x, y, 3, h, GxEPD_WHITE);
+      if (view && !view->stale) display.fillRect(x, y, 3, h, GxEPD_WHITE);
       else display.drawRect(x, y, 3, h, GxEPD_WHITE);
     }
     // Status screens are the last thing drawn before deep sleep, so they carry
@@ -420,6 +482,8 @@ static void drawStatusBar(const char *title, bool online, const char *version = 
   }
 }
 
+static void drawStatusBar(const View &v) { drawStatusBar(nullptr, nullptr, &v); }
+
 // ---------------------------------------------------------------- status screens
 static uint32_t fnv(uint32_t h, const void *p, size_t n) {
   auto b = static_cast<const uint8_t *>(p);
@@ -438,6 +502,8 @@ uint32_t viewHash(const View &v) {
   h = fnv(h, &v.mood, 1);
   if (v.reminders.start) {
     h = fnv(h, &v.reminders.start, sizeof v.reminders.start);
+    const uint8_t minutes = cfg.countdown ? v.reminders.minutesLeft(v.now) : 0;
+    h = fnv(h, &minutes, 1);
     h = fnv(h, &v.reminders.step, 1);
     h = fnv(h, &cfg.reminders.count, 1);
     h = fnv(h, &st.tz, sizeof st.tz);
@@ -473,7 +539,7 @@ static void drawFooter(const View &v, uint16_t fg) {
 
 static void drawFree(const View &v) {
   display.fillScreen(GxEPD_WHITE);
-  drawStatusBar(nullptr, !v.stale);
+  drawStatusBar(v);
   textColor(GxEPD_BLACK);
   fitFont(tr(S_FREE), Font::Huge, Font::Large, 186);
   at(8, 54);
@@ -510,7 +576,7 @@ static void drawFree(const View &v) {
 
 static void drawBusy(const View &v) {
   display.fillScreen(GxEPD_BLACK);
-  drawStatusBar(nullptr, !v.stale);
+  drawStatusBar(v);
   display.drawFastHLine(0, BAR_H, 200, GxEPD_WHITE);
   textColor(GxEPD_WHITE);
   useFont(Font::Large);
@@ -546,7 +612,7 @@ static void drawBusy(const View &v) {
 
 static void drawMessage(const char *title, const char *l1, const char *l2) {
   display.fillScreen(GxEPD_WHITE);
-  drawStatusBar(nullptr, false);
+  drawStatusBar();
   textColor(GxEPD_BLACK);
   fitFont(title, Font::Large, Font::Bold, 188);
   printCentered(fit(title, 188).c_str(), 74);
@@ -818,7 +884,7 @@ static void speechBubble(const char *text, int tipX, int tipY) {
 
 static void drawPetView(const View &v) {
   display.fillScreen(WHT);
-  drawStatusBar(nullptr, !v.stale);
+  drawStatusBar(v);
   const int cx = 112, cy = 102;
   drawPet(v.mood, v.holiday.costume, cx, cy);
   speechBubble(tr((Str)(S_MOOD_NORMAL + (int)v.mood)), cx - 38, cy - 36);
@@ -873,7 +939,7 @@ static void drawDoorView(const View &v) {
   const bool busy = v.cur != nullptr;
   const uint16_t bg = busy ? BLK : WHT, fg = busy ? WHT : BLK;
   display.fillScreen(bg);
-  drawStatusBar(nullptr, !v.stale);
+  drawStatusBar(v);
   display.drawRect(4, BAR_H + 4, 192, 200 - BAR_H - 8, fg);
   display.drawRect(7, BAR_H + 7, 186, 200 - BAR_H - 14, fg);
   textColor(fg);
@@ -906,37 +972,50 @@ static void drawDoorView(const View &v) {
   if (v.stale || v.lowBatt) drawFooter(v, fg);
 }
 
-// Between the sync icon and the battery. The start time stays accurate while
-// asleep. Each reminder fills another segment, including when sound is off.
-static void drawReminder(const ReminderPlan &r) {
-  display.fillRoundRect(53, 1, 56, 18, 5, WHT);
-  display.fillCircle(61, 8, 4, BLK);
-  display.fillRect(57, 8, 9, 5, BLK);
-  if (r.step < cfg.reminders.count) {  // solid bell for the final reminder
-    display.fillCircle(61, 8, 2, WHT);
-    display.fillRect(59, 8, 5, 4, WHT);
+// Use the signal and sleep area while a reminder is active. Keep the
+// absolute start time visible, even during a sync or another meeting.
+static void drawReminder(const View &v, int right) {
+  const ReminderPlan &r = v.reminders;
+  if (uiSyncing) {
+    drawSyncIcon(12, 10);
+  } else {
+    display.fillCircle(11, 8, 6, WHT);
+    display.fillRect(5, 8, 13, 6, WHT);
+    if (r.step < cfg.reminders.count) {
+      display.fillCircle(11, 8, 4, BLK);
+      display.fillRect(7, 8, 9, 5, BLK);
+    }
+    display.fillRect(3, 13, 17, 2, WHT);
+    display.fillCircle(11, 16, 2, WHT);
+    display.fillRect(10, 1, 3, 2, WHT);
   }
-  display.drawFastHLine(55, 13, 13, BLK);
-  display.fillCircle(61, 15, 1, BLK);
-  display.drawPixel(61, 3, BLK);
 
-  char time[8];
+  char time[8], label[24];
   fmtTime(r.start, time, sizeof time);
-  useFont(Font::Small);
+  if (cfg.countdown) snprintf(label, sizeof label, tr(S_MINUTES), (int)r.minutesLeft(v.now));
+  else snprintf(label, sizeof label, "%d/%d", r.step, cfg.reminders.count);
+
+  const Font clock = right < 120 ? Font::Small : Font::Bold;
+  useFont(clock);
+  const int padding = clock == Font::Small ? 3 : 5;
+  const int width = textWidth(time) + 2 * padding;
+  const int x = right - width;
+  display.fillRoundRect(x, 1, width, BAR_H - 2, 4, WHT);
   textColor(BLK);
-  at(88 - textWidth(time) / 2, 13);
+  at(x + padding, clock == Font::Small ? 14 : 15);
   put(time);
-  for (int i = 0; i < cfg.reminders.count; i++) {
-    const int x = 71 + 35 * i / cfg.reminders.count;
-    const int end = 71 + 35 * (i + 1) / cfg.reminders.count;
-    if (i < r.step) display.fillRect(x, 15, end - x - 2, 2, BLK);
-    else display.drawPixel((x + end) / 2 - 1, 16, BLK);
-  }
+
+  const int room = x - 26;
+  fitFont(label, Font::Bold, Font::Small, room);
+  if (textWidth(label) > room) useFont(Font::Compact);
+  textColor(WHT);
+  at(23 + (room - (int)textWidth(label)) / 2, curFont == Font::Bold ? 15 : 14);
+  put(label);
 }
 
 static void drawEndPrompt(const Event &meeting) {
   display.fillScreen(WHT);
-  drawStatusBar(tr(S_MEETINGS), true);
+  drawStatusBar(tr(S_MEETINGS));
   textColor(BLK);
   const char *question = tr(S_MEETING_OVER);
   fitFont(question, Font::Large, Font::Bold, 188);
@@ -976,7 +1055,6 @@ static void drawView(const View &v) {
       else if (cfg.theme == THEME_DOOR) drawDoorView(v);
       else if (v.screen == Screen::Free) drawFree(v);
       else drawBusy(v);
-      if (v.reminders.start) drawReminder(v.reminders);
       break;
     case Screen::ConfirmEnd: drawEndPrompt(*v.cur); break;
     case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(S_PRESS_BOOT)); break;
@@ -1016,10 +1094,125 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
 // ---------------------------------------------------------------- menu screens
 constexpr int ROW_H = 22, VISIBLE_ROWS = 8;
 
+// A falling drop stretches, spreads on contact, then rounds out. The
+// intermediate silhouettes stay between the status bar and the label.
+static void inkDrop(Str label, int pose) {
+  struct Drop { int y, radius, tip; };
+  static constexpr Drop path[] = {
+    {38, 16, 21}, {44, 19, 21}, {55, 24, 22}, {71, 33, 24}, {87, 30, 44}, {80, 37, 24}
+  };
+  static_assert(sizeof path / sizeof path[0] == MOTION_STEPS);
+  const auto &d = path[pose - 1];
+  const int dy = d.radius * d.radius / (d.y - d.tip);
+  const int dx = (int)roundf(sqrtf(d.radius * d.radius - dy * dy));
+  display.fillTriangle(100, d.tip, 100 - dx, d.y - dy, 100 + dx, d.y - dy, BLK);
+  if (pose == 5) display.fillRoundRect(57, 57, 87, 61, 30, BLK);
+  else display.fillCircle(100, d.y, d.radius, BLK);
+  if (pose >= 5) {
+    for (int sign : {-1, 1}) {
+      const int x = 100 + sign * (pose == 5 ? 52 : 43);
+      display.fillCircle(x, pose == 5 ? 97 : 105, 3, BLK);
+      display.fillCircle(x + 6 * sign, pose == 5 ? 91 : 99, 1, BLK);
+    }
+    const int w = pose == 5 ? 38 : 24;
+    display.drawFastHLine(100 - w, 120, 2 * w + 1, BLK);
+  }
+  if (pose == MOTION_STEPS) {
+    display.fillCircle(94, 44, 3, WHT);
+    display.fillCircle(99, 37, 1, WHT);
+  }
+  MenuIcon(display, 100, d.y + (pose == MOTION_STEPS ? 3 : 0), pose <= 3 ? 1 : 2, WHT, BLK).draw(label);
+}
+
+// Project one rotating face onto the panel. The center moves along an
+// arc. Inverse-map columns so the narrow, receding edges have no holes.
+static void rotatingTile(Str label, float position) {
+  static GFXcanvas1 tile(80, 80);
+  const float angle = position * 0.78f, s = sinf(angle), c = cosf(angle);
+  const float zoom = 1.0f / (1.0f + 1.7f * (1.0f - c));
+  const float center = 100 + 107 * s;
+  const int cy = 73 - (int)roundf(16 * (1 - zoom));
+  const bool active = fabsf(position) < 0.5f;
+  if (!tile.getBuffer()) {
+    MenuIcon(display, (int)center, cy, active ? 2 : 1, BLK, WHT).draw(label);
+    return;
+  }
+  tile.fillScreen(0);
+  tile.fillRoundRect(0, 0, 80, 80, 20, 1);
+  if (!active) tile.fillRoundRect(4, 4, 72, 72, 16, 0);
+  MenuIcon(tile, 40, 40, 2, active ? 0 : 1, active ? 1 : 0).draw(label);
+  // Perspective division for a plane turned around the vertical axis.
+  const float slope = s / 150.0f;
+  for (int x = max(0, (int)center - 50); x < min(200, (int)center + 50); x++) {
+    const float screenX = x + 0.5f - center;
+    const float divisor = zoom * c - screenX * slope;
+    if (divisor <= 0) continue;
+    const float u = screenX / divisor;
+    if (u < -40 || u >= 40) continue;
+    const float scale = zoom / (1 + u * slope);
+    const int height = (int)ceilf(40 * scale);
+    const float inv = 1 / scale;
+    for (int y = -height; y < height; y++) {
+      const int v = (int)(40 + (y + 0.5f) * inv);
+      if (tile.getPixel((int)(40 + u), v)) display.drawPixel(x, cy + y, BLK);
+    }
+  }
+}
+
+static void carouselArt(const MenuItem *items, int n, int cursor, int step, int pose) {
+  if (cfg.menuEffect == MenuEffect::Spin) {
+    const float t = (float)pose / MOTION_STEPS;
+    const float shift = step * (1 - t * t * (3 - 2 * t));
+    for (int i = -2; i <= 2; i++) {
+      const float position = i + shift;
+      if (fabsf(position) < 1.9f) rotatingTile(items[(cursor + n + i) % n].label, position);
+    }
+    return;
+  }
+  for (int d : {-1, 1}) {
+    MenuIcon(display, 100 + d * 79, 73, 1, BLK, WHT).draw(items[(cursor + n + d) % n].label);
+    const int x = 100 + d * 54;
+    display.drawLine(x, 68, x + d * 5, 73, BLK);
+    display.drawLine(x, 78, x + d * 5, 73, BLK);
+  }
+  if (cfg.menuEffect == MenuEffect::Ink) inkDrop(items[cursor].label, pose);
+  else {
+    display.fillRoundRect(59, 32, 82, 82, 22, BLK);
+    MenuIcon(display, 100, 73, 2, WHT, BLK).draw(items[cursor].label);
+  }
+}
+
+void drawCarousel(Str title, const MenuItem *items, int n, int cursor, bool full, int step) {
+  auto draw = [&](int pose) {
+    display.fillScreen(WHT);
+    drawStatusBar(tr(title), fwVersion());
+    const MenuItem &item = items[cursor];
+    carouselArt(items, n, cursor, step, pose);
+
+    const char *name = tr(item.label);
+    const bool hasValue = item.value && item.value[0];
+    textColor(BLK);
+    fitFont(name, Font::Large, Font::Bold, 190);
+    if (textWidth(name) > 190) useFont(Font::Regular);
+    printCentered(fit(name, 190).c_str(), hasValue ? 146 : 152);
+    if (hasValue) {
+      useFont(Font::Regular);
+      printCentered(fit(item.value, 188).c_str(), 168);
+    }
+    for (int i = 0; i < n; i++) {
+      const int x = 100 + 15 * i - (n - 1) * 15 / 2;
+      if (i == cursor) display.fillRoundRect(x - 6, 182, 13, 7, 3, BLK);
+      else display.drawCircle(x, 185, 2, BLK);
+    }
+  };
+  if (step && !full && cfg.menuEffect != MenuEffect::None && animateMenu(draw)) return;
+  present(full, [&] { draw(MOTION_STEPS); });
+}
+
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full, const char *version) {
   present(full, [&] {
     display.fillScreen(GxEPD_WHITE);
-    drawStatusBar(title, true, version);
+    drawStatusBar(title, version);
 
     const int first = constrain(cursor - VISIBLE_ROWS / 2 + 1, 0, max(0, n - VISIBLE_ROWS));
     useFont(Font::Regular);
@@ -1061,7 +1254,7 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full, 
 void drawLines(const char *title, const char *const *lines, int n, bool full) {
   present(full, [&] {
     display.fillScreen(GxEPD_WHITE);
-    drawStatusBar(title, true);
+    drawStatusBar(title);
     textColor(GxEPD_BLACK);
     useFont(Font::Regular);
     for (int i = 0; i < n && i < VISIBLE_ROWS; i++) {
@@ -1076,7 +1269,7 @@ void drawQrScreen(const char *title, const char *qrText, const char *const *line
   const bool ok = qrcodegen_encodeText(qrText, tmp, qr, qrcodegen_Ecc_LOW, 1, 8, qrcodegen_Mask_AUTO, true);
   present(full, [&] {
     display.fillScreen(GxEPD_WHITE);
-    drawStatusBar(title, true);
+    drawStatusBar(title);
     int bottom = BAR_H + 4;
     if (ok) {
       const int size = qrcodegen_getSize(qr);
@@ -1099,7 +1292,7 @@ void drawQrScreen(const char *title, const char *qrText, const char *const *line
 void drawBatteryChart() {
   present(false, [&] {
     display.fillScreen(GxEPD_WHITE);
-    drawStatusBar(tr(S_BATTERY), true);
+    drawStatusBar(tr(S_BATTERY));
     textColor(GxEPD_BLACK);
     const int n = hist.n;
     const uint32_t now = max<uint32_t>(rtcNow(), n ? hist.p[n - 1].t : 0);
@@ -1161,7 +1354,7 @@ void drawUpdating(const char *version, int pct) {
   epdOn();
   present(pct == 0, [&] {
     display.fillScreen(GxEPD_WHITE);
-    drawStatusBar(tr(S_UPDATES), true);
+    drawStatusBar(tr(S_UPDATES));
     textColor(GxEPD_BLACK);
     useFont(Font::Bold);
     printCentered(tr(S_UPDATING), 80);

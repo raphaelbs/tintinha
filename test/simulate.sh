@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run after pio run, sharing its libraries. Optionally pass a directory for PBM screenshots.
+# Run after pio run, sharing its libraries. Pass a directory for PBM screens and WAV tones.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 deps="${PLATFORMIO_LIBDEPS_DIR:-.pio/libdeps}/epaper154"

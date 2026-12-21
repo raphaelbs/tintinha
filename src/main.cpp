@@ -55,6 +55,9 @@ static void loadSettings() {
   if (len >= 2 && len <= sizeof s && prefs.getBytes("cfg", &s, len) == len && s.version == Settings().version)
     cfg = s;
   if (cfg.reminders.count > MAX_REMINDERS) cfg.reminders = ReminderSettings{};
+  if (cfg.reminderTone >= Ringtone::Count) cfg.reminderTone = Ringtone::Drops;
+  if (cfg.meetingTone >= Ringtone::Count) cfg.meetingTone = Ringtone::Call;
+  if (cfg.menuEffect >= MenuEffect::Count) cfg.menuEffect = Settings{}.menuEffect;
   nChoices = prefs.getBytes("choices", choices, sizeof choices) / sizeof(Choice);
   prefs.end();
 }
@@ -552,10 +555,12 @@ static void showStatus(const View &v, float vbat, bool wasSyncing, bool syncing)
     if (wasSyncing != syncing) renderSwap(v, wasSyncing, v, syncing);
     return;
   }
-  // Reconstruct the screen just before a reminder. Only drive the changed
+  // Reconstruct the preceding minute or reminder. Only drive the changed
   // pixels if the old view still matches what the panel actually shows.
-  if (st.shownHash && v.reminders.latestAt > st.lastSyncOk) {
-    const View before = buildView(v.reminders.latestAt - 1, v.battPct, vbat);
+  uint32_t changedAt = v.reminders.latestAt;
+  if (cfg.countdown && v.reminders.start) changedAt = v.reminders.nextMinuteAt(v.now) - 60;
+  if (st.shownHash && changedAt > st.lastSyncOk) {
+    const View before = buildView(changedAt - 1, v.battPct, vbat);
     if (viewHash(before) == st.shownHash) {
       renderSwap(before, wasSyncing, v, syncing);
       st.shownHash = h;
@@ -591,10 +596,9 @@ static bool askToEndMeeting(uint32_t &now, int battPct, float vbat) {
   return true;
 }
 
-// Returns true for a new reminder, including one with sound disabled.
-static bool playAlerts(const View &v) {
-  if (v.screen == Screen::NoData) return false;
-  // Consume even a silent reminder. A simultaneous start gets the normal two notes.
+static void playAlerts(const View &v) {
+  if (v.screen == Screen::NoData) return;
+  // Consume even a silent reminder. A simultaneous start gets the meeting tone.
   const bool due = v.reminders.takeDue(v.now, st.lastReminderAt);
   if (cfg.chime && v.cur && v.now - v.cur->s < 180 && st.chimedFor != (v.cur->k ^ v.cur->s)) {
     st.chimedFor = v.cur->k ^ v.cur->s;
@@ -602,19 +606,20 @@ static bool playAlerts(const View &v) {
   } else if (due && cfg.reminders.sound) {
     playChime(Chime::Reminder);
   }
-  return due;
 }
 
 // The menu uses light sleep, so the normal deep-sleep alarm isn't armed.
-// Let a reminder wake the wait for a key without closing the user's menu.
-uint32_t menuReminderDelayMs() {
-  if (!cfg.reminders.count || !cfg.reminders.sound || !st.lastSyncOk) return UINT32_MAX;
+// Wake for either kind of alert without closing the user's menu.
+uint32_t menuAlertDelayMs() {
+  const bool reminders = cfg.reminders.count && cfg.reminders.sound;
+  if (!st.lastSyncOk || (!reminders && !cfg.chime)) return UINT32_MAX;
   const uint32_t now = rtcNow();
   if (!now) return UINT32_MAX;
   const View v = calendarView(now);
-  if (v.reminders.latestAt > st.lastReminderAt) playAlerts(v);
-  if (v.reminders.nextAt > now + MENU_TIMEOUT_S) return UINT32_MAX;
-  return (v.reminders.nextAt - now) * 1000u;
+  playAlerts(v);
+  uint32_t next = reminders ? v.reminders.nextAt : UINT32_MAX;
+  if (cfg.chime && v.next) next = min(next, v.next->s);
+  return next > now + MENU_TIMEOUT_S ? UINT32_MAX : (next - now) * 1000u;
 }
 
 // PWR pressed while we're busy (syncing): open the menu once the sync is done.
@@ -721,24 +726,26 @@ void setup() {
 
   const bool syncDue = bootSync || wake == Wake::PowerOn || !rtcOk ||
                        st.lastSyncOk == 0 || now >= st.nextSyncAt;
-  pwrPressed = false;
-  attachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR), onPwr, FALLING);
   bool markShown = false;  // the panel shows the current view with "Syncing..."
   if (syncDue) {
     const View before = buildView(now, battPct, vbat);
     // A cached reminder shouldn't have to wait for Wi-Fi or an Apps Script cold start.
-    const bool due = before.reminders.latestAt > st.lastReminderAt && playAlerts(before);
-    if (button || due) {
+    const bool newReminder = before.reminders.latestAt > st.lastReminderAt;
+    if (button || newReminder) {
       showStatus(before, vbat, false, true);
       markShown = true;
     }
+    if (newReminder) playAlerts(before);
+    // Only presses during the sync open the menu. PWR can also silence a tone.
+    pwrPressed = false;
+    attachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR), onPwr, FALLING);
     syncCalendar(now);
+    detachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR));
     // A slow or failed sync may have crossed another reminder or meeting boundary.
     const uint32_t afterSync = rtcNow();
     if (afterSync) now = afterSync;
   }
-  detachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR));
-  if (pwrPressed && wake != Wake::PwrButton) {
+  if (syncDue && pwrPressed && wake != Wake::PwrButton) {
     LOG("PWR pressed during sync: opening menu\n");
     runMenu();
     st.shownHash = 0;
@@ -747,8 +754,8 @@ void setup() {
   }
 
   const View v = buildView(now, battPct, vbat);
-  playAlerts(v);
   showStatus(v, vbat, markShown, false);
+  playAlerts(v);
 
   // Next wake: earliest boundary of an alerting meeting, reminder or sync.
   uint32_t wakeAt = st.nextSyncAt;
@@ -774,10 +781,12 @@ void setup() {
   }
   wakeAt = min(wakeAt, now + 86400);  // at least daily (manual sync has no timed wake)
   wakeAt = max(wakeAt, now + 15);
-  // A reminder can be just a few seconds away after a sync. Allow for time
-  // spent drawing so we never program the RTC alarm for a second already past.
-  if (v.reminders.nextAt < wakeAt) {
-    wakeAt = v.reminders.nextAt;
+  // A countdown tick only refreshes the display. Radio and audio remain
+  // scheduled independently. Allow for drawing or playing a longer tone.
+  uint32_t next = v.reminders.nextAt;
+  if (cfg.countdown) next = min(next, v.reminders.nextMinuteAt(now));
+  if (next < wakeAt) {
+    wakeAt = next;
     if (wakeAt < now + 15) wakeAt = max(wakeAt, rtcNow() + 1);
   }
   sleepUntil(now, wakeAt, false);

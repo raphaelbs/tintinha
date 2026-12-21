@@ -90,15 +90,22 @@ struct I2SClass {
   int frames = 0;
   bool audible = false;
   void setPins(int, int, int, int, int) {}
-  bool begin(int, int, int, int) { return true; }
+  bool begin(int, int, int, int) { sim::board.samples.clear(); return true; }
   void write(uint8_t *buf, size_t n) {
+    if (!frames) sim::board.toneTimes.push_back(sim::board.now());
+    const int elapsed = frames / 32;
+    for (size_t i = 0; i < n; i += 4) {
+      assert(buf[i] == buf[i + 2] && buf[i + 1] == buf[i + 3]);
+      sim::board.samples.push_back((int16_t)(buf[i] | (buf[i + 1] << 8)));
+    }
     frames += n / 4;
     audible |= std::any_of(buf, buf + n, [](uint8_t b) { return b != 0; });
+    delay(frames / 32 - elapsed);  // advance the clock during a button-interruptible preview
   }
   void end() {
+    if (!frames) return;
     assert(audible);
     sim::board.tones.push_back(frames);
-    delay(frames / 32);
   }
 };
 

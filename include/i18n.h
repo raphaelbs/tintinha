@@ -49,6 +49,18 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(GROUP_SYNC,    "Sync", "Sincronização", "Sincronización", "Synchronisation", "Synchronisierung", "同步") \
   X(GROUP_WHICH,   "Which meetings", "Quais reuniões", "Qué reuniones", "Quelles réunions", "Welche Termine", "哪些会议") \
   X(REMINDERS,     "Reminders", "Lembretes", "Recordatorios", "Rappels", "Erinnerungen", "提醒") \
+  X(COUNTDOWN,     "Countdown", "Contagem", "Cuenta atrás", "Décompte", "Countdown", "倒计时") \
+  X(TONES,         "Ringtones", "Toques", "Tonos", "Sonneries", "Klingeltöne", "铃声") \
+  X(MEETING_START, "Start", "Início", "Inicio", "Début", "Beginn", "开始") \
+  X(TONE_DROPS,    "Drops", "Gotas", "Gotas", "Gouttes", "Tropfen", "水滴") \
+  X(TONE_CALL,     "Call", "Chamada", "Llamada", "Appel", "Anruf", "呼叫") \
+  X(TONE_PULSE,    "Pulse", "Pulso", "Pulso", "Pulsation", "Puls", "脉冲") \
+  X(TONE_SHORT,    "Short", "Curto", "Corto", "Bref", "Kurz", "短音") \
+  X(SILENT,        "Silent", "Silencioso", "Silencio", "Silencieux", "Lautlos", "静音") \
+  X(MENU_EFFECT,   "Menu effect", "Efeito do menu", "Efecto de menú", "Effet du menu", "Menüeffekt", "菜单效果") \
+  X(MOTION_INK,    "Ink drop", "Gota", "Gota", "Goutte", "Tropfen", "墨滴") \
+  X(MOTION_SPIN,   "3D spin", "Giro 3D", "Giro 3D", "Tour 3D", "3D-Dreh", "3D 旋转") \
+  X(MOTION_NONE,   "None", "Nenhum", "Ninguno", "Aucun", "Keiner", "无") \
   X(REMINDER_COUNT,"Count", "Quantidade", "Cantidad", "Nombre", "Anzahl", "次数") \
   X(REMINDER_N,    "Reminder %d", "Lembrete %d", "Aviso %d", "Rappel %d", "Erinnerung %d", "提醒 %d") \
   X(MIN_BEFORE,    "%d min before", "%d min antes", "%d min antes", "%d min avant", "%d Min. vorher", "提前 %d 分钟") \

@@ -30,26 +30,59 @@ static void idleUntilKey(uint32_t ms) {
   for (int pin : {PIN_BTN_BOOT, PIN_BTN_PWR}) gpio_wakeup_disable((gpio_num_t)pin);
 }
 
-static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u) {
-  const uint32_t t0 = millis();
-  uint32_t checkAt = min(limit, menuReminderDelayMs());
-  while (millis() - t0 < limit) {
+// The e-paper driver polls this during a moving carousel. Keep a debounced
+// press even if the user releases the button before the last scan ends.
+static int pressedPin = -1;
+static uint32_t pressedAt = 0, releasedAt = 0;
+static bool latched = false, released = false;
+
+bool pollMenuPress() {
+  if (latched) {
+    if (!released && digitalRead(pressedPin) != LOW) {
+      released = true;
+      releasedAt = millis();
+    }
+    return true;
+  }
+  if (pressedPin < 0) {
     for (int pin : {PIN_BTN_BOOT, PIN_BTN_PWR}) {
       if (digitalRead(pin) != LOW) continue;
-      delay(20);  // debounce
-      if (digitalRead(pin) != LOW) continue;
-      const uint32_t p = millis();
-      while (digitalRead(pin) == LOW && millis() - p < LONG_PRESS_MS) delay(5);
-      const bool longPress = digitalRead(pin) == LOW;
-      while (digitalRead(pin) == LOW) delay(5);
-      delay(30);
-      if (pin == PIN_BTN_PWR) return longPress ? Key::Up : Key::Down;
-      return longPress ? Key::Back : Key::Select;
+      pressedPin = pin;
+      pressedAt = millis();
+      break;
     }
+  } else if (digitalRead(pressedPin) != LOW) {
+    pressedPin = -1;
+  } else if (millis() - pressedAt >= 20) {
+    latched = true;
+  }
+  return latched;
+}
+
+static Key takePress() {
+  const int pin = pressedPin;
+  while (!released && digitalRead(pin) == LOW) delay(5);
+  const uint32_t end = released ? releasedAt : millis();
+  const bool longPress = end - pressedAt >= LONG_PRESS_MS + 20;
+  pressedPin = -1;
+  latched = released = false;
+  while (millis() - end < 30) delay(5);
+  if (pin == PIN_BTN_PWR) return longPress ? Key::Up : Key::Down;
+  return longPress ? Key::Back : Key::Select;
+}
+
+static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u) {
+  if (pollMenuPress()) return takePress();
+  const uint32_t t0 = millis();
+  uint32_t checkAt = min(limit, menuAlertDelayMs());
+  while (millis() - t0 < limit) {
+    if (pollMenuPress()) return takePress();
+    if (pressedPin >= 0) { delay(5); continue; }
     const uint32_t spent = millis() - t0;
     if (spent < checkAt) idleUntilKey(checkAt - spent);
-    else if (spent < limit) checkAt = spent + min(limit - spent, menuReminderDelayMs());
+    else if (spent < limit) checkAt = spent + min(limit - spent, menuAlertDelayMs());
   }
+  pressedPin = -1;
   return Key::None;
 }
 
@@ -60,14 +93,15 @@ bool waitEndConfirmation(uint32_t scheduledEnd) {
   return waitKey(seconds * 1000u) == Key::Select;
 }
 
-static void waitRelease() {
+void waitRelease() {
   while (digitalRead(PIN_BTN_PWR) == LOW || digitalRead(PIN_BTN_BOOT) == LOW) delay(10);
   delay(30);
 }
 
-static void move(int &cursor, Key k, int n) {
-  if (k == Key::Down) cursor = (cursor + 1) % n;
-  if (k == Key::Up) cursor = (cursor + n - 1) % n;
+static int move(int &cursor, Key k, int n) {
+  const int step = k == Key::Down ? 1 : k == Key::Up ? -1 : 0;
+  cursor = (cursor + n + step) % n;
+  return step;
 }
 
 static void setRow(Row &r, const char *text, const char *value = "", int8_t check = -1) {
@@ -115,8 +149,7 @@ static bool meetingsMenu() {
 // ---------------------------------------------------------------- settings
 // One settings group: draws the rows, toggles on Select. Returns true on timeout.
 static bool settingsGroup(Str title, int (*fill)(Row *), bool (*act)(int)) {
-  static Row rows[8];
-  static_assert(MAX_REMINDERS + 3 <= 8, "Need room for count, reminders, chime and back");
+  static Row rows[MAX_REMINDERS + 4];  // count, reminder times, chime, countdown and back
   int cursor = 0;
   for (;;) {
     const int n = fill(rows);
@@ -221,23 +254,77 @@ static bool reminderSettings() {
       setRow(rows[i + 1], label, value);
     }
     setRow(rows[cfg.reminders.count + 1], tr(S_CHIME), tr(cfg.reminders.sound ? S_ON : S_OFF));
-    return cfg.reminders.count + 2;
+    setRow(rows[cfg.reminders.count + 2], tr(S_COUNTDOWN), tr(cfg.countdown ? S_ON : S_OFF));
+    return cfg.reminders.count + 3;
   }, [](int c) {
     if (c == 0) cfg.reminders.count = (cfg.reminders.count + 1) % (MAX_REMINDERS + 1);
     else if (c <= cfg.reminders.count) return editReminder(c - 1);
-    else cfg.reminders.sound = !cfg.reminders.sound;
+    else if (c == cfg.reminders.count + 1) cfg.reminders.sound = !cfg.reminders.sound;
+    else cfg.countdown = !cfg.countdown;
     return false;
   });
 }
 
+static const char *toneName(Ringtone tone, bool enabled) {
+  return tr(enabled ? (Str)(S_TONE_DROPS + (int)tone) : S_SILENT);
+}
+
+// Scrolling is silent. Select checks the new tone and plays it once, even
+// when it was already selected. Silent shares the existing on/off switches.
+static bool pickTone(Chime kind) {
+  constexpr int silent = (int)Ringtone::Count, back = silent + 1;
+  static Row rows[back + 1];
+  const bool reminder = kind == Chime::Reminder;
+  Ringtone &tone = reminder ? cfg.reminderTone : cfg.meetingTone;
+  bool &enabled = reminder ? cfg.reminders.sound : cfg.chime;
+  int cursor = enabled ? (int)tone : silent;
+  bool preview = false;
+  for (;;) {
+    for (int i = 0; i < silent; i++) {
+      const auto option = (Ringtone)i;
+      const unsigned tenths = (chimeDurationMs(kind, option) + 50) / 100;
+      char duration[16];
+      const char decimal = cfg.lang == LANG_EN || cfg.lang == LANG_ZH ? '.' : ',';
+      snprintf(duration, sizeof duration, "%u%c%u s", tenths / 10, decimal, tenths % 10);
+      setRow(rows[i], toneName(option, true), duration, enabled && tone == option);
+    }
+    setRow(rows[silent], tr(S_SILENT), "", !enabled);
+    setRow(rows[back], tr(S_BACK));
+    drawList(tr(reminder ? S_REMINDERS : S_MEETING_START), rows, back + 1, cursor, false);
+    if (preview) {
+      playChime(kind);
+      preview = false;
+    }
+    const Key k = waitKey();
+    if (k == Key::None) return true;
+    if (k == Key::Back || (k == Key::Select && cursor == back)) return false;
+    if (k == Key::Select) {
+      enabled = cursor != silent;
+      if (enabled) tone = (Ringtone)cursor;
+      preview = enabled;
+      dirty = true;
+    }
+    move(cursor, k, back + 1);
+  }
+}
+
+static bool toneSettings() {
+  return settingsGroup(S_TONES, [](Row *rows) {
+    setRow(rows[0], tr(S_REMINDERS), toneName(cfg.reminderTone, cfg.reminders.sound));
+    setRow(rows[1], tr(S_MEETING_START), toneName(cfg.meetingTone, cfg.chime));
+    return 2;
+  }, [](int c) { return pickTone(c == 0 ? Chime::Reminder : Chime::Meeting); });
+}
+
 static bool screenSettings() {
   return settingsGroup(S_GROUP_SCREEN, [](Row *rows) {
-    setRow(rows[4], tr(S_THEME), tr((Str)(S_THEME_CLASSIC + cfg.theme)));
     setRow(rows[0], tr(S_SHOW_TITLES), tr(cfg.showTitles ? S_ON : S_OFF));
     setRow(rows[1], tr(S_START_CHIME), tr(cfg.chime ? S_ON : S_OFF));
     setRow(rows[2], tr(S_TEST_CHIME));
     setRow(rows[3], tr(S_LANGUAGE), langName(cfg.lang));
-    return 5;
+    setRow(rows[4], tr(S_THEME), tr((Str)(S_THEME_CLASSIC + cfg.theme)));
+    setRow(rows[5], tr(S_MENU_EFFECT), tr((Str)(S_MOTION_INK + (int)cfg.menuEffect)));
+    return 6;
   }, [](int c) {
     switch (c) {
       case 0: cfg.showTitles = !cfg.showTitles; break;
@@ -245,6 +332,7 @@ static bool screenSettings() {
       case 2: playChime(); break;
       case 3: cfg.lang = (cfg.lang + 1) % LANG_COUNT; break;
       case 4: cfg.theme = (cfg.theme + 1) % THEME_COUNT; break;
+      case 5: cfg.menuEffect = (MenuEffect)(((int)cfg.menuEffect + 1) % (int)MenuEffect::Count); break;
     }
     return false;
   });
@@ -305,31 +393,35 @@ static bool updateSettings() {
 }
 
 static bool settingsMenu() {
-  static Row rows[6];
-  int cursor = 0;
+  int cursor = 0, step = 0;
   for (;;) {
-    char b[24];
-    syncValue(b, sizeof b);
-    setRow(rows[0], tr(S_GROUP_SYNC), b);
-    setRow(rows[1], tr(S_GROUP_WHICH), ">");
-    snprintf(b, sizeof b, "%d", cfg.reminders.count);
-    setRow(rows[2], tr(S_REMINDERS), cfg.reminders.count ? b : tr(S_OFF));
-    setRow(rows[3], tr(S_GROUP_SCREEN), ">");
-    setRow(rows[4], tr(S_UPDATES), tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF));
-    setRow(rows[5], tr(S_BACK));
-    drawList(tr(S_SETTINGS), rows, 6, cursor, false, fwVersion());
+    char sync[24], count[8];
+    syncValue(sync, sizeof sync);
+    snprintf(count, sizeof count, "%d", cfg.reminders.count);
+    const MenuItem items[] = {
+      {S_GROUP_SYNC, sync}, {S_GROUP_WHICH}, {S_REMINDERS, cfg.reminders.count ? count : tr(S_OFF)},
+      {S_TONES}, {S_GROUP_SCREEN, tr((Str)(S_THEME_CLASSIC + cfg.theme))},
+      {S_UPDATES, tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF)}, {S_W_BACK}
+    };
+    constexpr int n = sizeof items / sizeof items[0];
+    drawCarousel(S_SETTINGS, items, n, cursor, false, step);
     const Key k = waitKey();
     if (k == Key::None) return true;
-    if (k == Key::Back || (k == Key::Select && cursor == 5)) return false;
+    if (k == Key::Back) return false;
     if (k == Key::Select) {
-      const bool timedOut = cursor == 0   ? syncSettings()
-                            : cursor == 1 ? meetingSettings()
-                            : cursor == 2 ? reminderSettings()
-                            : cursor == 3 ? screenSettings()
-                                          : updateSettings();
+      bool timedOut = false;
+      switch (items[cursor].label) {
+        case S_GROUP_SYNC: timedOut = syncSettings(); break;
+        case S_GROUP_WHICH: timedOut = meetingSettings(); break;
+        case S_REMINDERS: timedOut = reminderSettings(); break;
+        case S_TONES: timedOut = toneSettings(); break;
+        case S_GROUP_SCREEN: timedOut = screenSettings(); break;
+        case S_UPDATES: timedOut = updateSettings(); break;
+        default: return false;
+      }
       if (timedOut) return true;
     }
-    move(cursor, k, 6);
+    step = move(cursor, k, n);
   }
 }
 
@@ -456,42 +548,39 @@ void runMenu() {
   epdOn();
   const Settings before = cfg;
   dirty = false;
-  static Row rows[7];
-  int cursor = 0;
+  int cursor = 0, step = 0;
   bool full = true;
   for (;;) {
     int alerting = 0;
     for (int i = 0; i < st.n; i++) alerting += eventAlerts(st.ev[i]);
     char count[12];
     snprintf(count, sizeof count, "%d/%d", alerting, st.n);
-    setRow(rows[0], tr(S_MEETINGS), count);
-    setRow(rows[1], tr(S_SYNC_NOW));
-    setRow(rows[2], tr(S_WIFI), st.wifiCached ? netAt(st.netIdx).ssid : "");
-    setRow(rows[3], tr(S_SETTINGS));
-    setRow(rows[4], tr(S_INFO));
     char pct[12] = "";
     if (uiBattPct >= 0) snprintf(pct, sizeof pct, "%d%%", uiBattPct);
-    setRow(rows[5], tr(S_BATTERY), pct);
-    setRow(rows[6], tr(S_EXIT));
-    drawList(tr(S_MENU), rows, 7, cursor, full, fwVersion());
+    const MenuItem items[] = {
+      {S_MEETINGS, count}, {S_SYNC_NOW}, {S_WIFI, st.wifiCached ? netAt(st.netIdx).ssid : nullptr},
+      {S_SETTINGS}, {S_INFO}, {S_BATTERY, pct}, {S_EXIT}
+    };
+    constexpr int n = sizeof items / sizeof items[0];
+    drawCarousel(S_MENU, items, n, cursor, full, step);
     full = false;
 
     const Key k = waitKey();
     if (k == Key::None || k == Key::Back) break;
     if (k == Key::Select) {
       bool timedOut = false;
-      switch (cursor) {
-        case 0: timedOut = meetingsMenu(); break;
-        case 1: timedOut = syncNow(); break;
-        case 2: timedOut = wifiMenu(); break;
-        case 3: timedOut = settingsMenu(); break;
-        case 4: timedOut = infoScreen(); break;
-        case 5: timedOut = batteryScreen(); break;
-        case 6: timedOut = true; break;
+      switch (items[cursor].label) {
+        case S_MEETINGS: timedOut = meetingsMenu(); break;
+        case S_SYNC_NOW: timedOut = syncNow(); break;
+        case S_WIFI: timedOut = wifiMenu(); break;
+        case S_SETTINGS: timedOut = settingsMenu(); break;
+        case S_INFO: timedOut = infoScreen(); break;
+        case S_BATTERY: timedOut = batteryScreen(); break;
+        default: timedOut = true; break;
       }
       if (timedOut) break;
     }
-    move(cursor, k, 7);
+    step = move(cursor, k, n);
   }
   if (dirty) {
     saveSettings();

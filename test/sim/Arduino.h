@@ -55,8 +55,14 @@ struct Device {
   std::map<std::string, std::vector<uint8_t>> flash;
   std::vector<Press> presses;
   std::vector<int> tones;
+  std::vector<int16_t> samples;  // one channel from the latest playback
+  int fullRefreshes = 0;
   Frame panel{};
   std::vector<Frame> frames;
+  std::vector<Frame> scans;  // individual drives, before the final HOLD
+  std::vector<size_t> holds;
+  uint32_t scanMs = 0;
+  std::vector<uint32_t> toneTimes;
   uint32_t now() const { return epoch + ms / 1000; }
 };
 inline Device board;
