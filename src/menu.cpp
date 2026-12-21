@@ -32,6 +32,7 @@ static void idleUntilKey(uint32_t ms) {
 
 static Key waitKey() {
   const uint32_t t0 = millis(), limit = MENU_TIMEOUT_S * 1000u;
+  uint32_t checkAt = min(limit, menuReminderDelayMs());
   while (millis() - t0 < limit) {
     for (int pin : {PIN_BTN_BOOT, PIN_BTN_PWR}) {
       if (digitalRead(pin) != LOW) continue;
@@ -46,7 +47,8 @@ static Key waitKey() {
       return longPress ? Key::Back : Key::Select;
     }
     const uint32_t spent = millis() - t0;
-    idleUntilKey(spent < limit ? limit - spent : 0);
+    if (spent < checkAt) idleUntilKey(checkAt - spent);
+    else if (spent < limit) checkAt = spent + min(limit - spent, menuReminderDelayMs());
   }
   return Key::None;
 }
@@ -105,12 +107,12 @@ static bool meetingsMenu() {
 
 // ---------------------------------------------------------------- settings
 // One settings group: draws the rows, toggles on Select. Returns true on timeout.
-template <typename Fill, typename Act>
-static bool settingsGroup(Str title, int n, Fill fill, Act act) {
+static bool settingsGroup(Str title, int (*fill)(Row *), bool (*act)(int)) {
   static Row rows[8];
+  static_assert(MAX_REMINDERS + 3 <= 8, "Need room for count, reminders, chime and back");
   int cursor = 0;
   for (;;) {
-    fill(rows);
+    const int n = fill(rows);
     setRow(rows[n], tr(S_BACK));
     drawList(tr(title), rows, n + 1, cursor, false);
     const Key k = waitKey();
@@ -126,12 +128,12 @@ static bool settingsGroup(Str title, int n, Fill fill, Act act) {
 
 static void syncValue(char *b, size_t n) {
   if (cfg.syncMin == 0) snprintf(b, n, "%s", tr(S_MANUAL));
-  else snprintf(b, n, "%d min", cfg.syncMin);
+  else snprintf(b, n, tr(S_MINUTES), cfg.syncMin);
 }
 
 // When the calendar syncs by itself. Manual = only with BOOT or Menu > Sync now.
 static bool syncSettings() {
-  return settingsGroup(S_GROUP_SYNC, 4, [](Row *rows) {
+  return settingsGroup(S_GROUP_SYNC, [](Row *rows) {
     char b[24];
     syncValue(b, sizeof b);
     setRow(rows[0], tr(S_SYNC_EVERY), b);
@@ -140,6 +142,7 @@ static bool syncSettings() {
     snprintf(b, sizeof b, "%d:00", cfg.workEnd);
     setRow(rows[2], tr(S_WORK_ENDS), b);
     setRow(rows[3], tr(S_WEEKENDS), tr(cfg.weekends ? S_SYNC : S_OFF));
+    return 4;
   }, [](int c) {
     switch (c) {
       case 0: cfg.syncMin = cfg.syncMin == 15 ? 30 : cfg.syncMin == 30 ? 60 : cfg.syncMin == 60 ? 0 : 15; break;
@@ -153,11 +156,12 @@ static bool syncSettings() {
 
 // Which meetings switch the badge to "In a meeting" (unless chosen in Menu > Meetings).
 static bool meetingSettings() {
-  return settingsGroup(S_GROUP_WHICH, 4, [](Row *rows) {
+  return settingsGroup(S_GROUP_WHICH, [](Row *rows) {
     setRow(rows[0], tr(S_NEW_MEETINGS), tr(cfg.alertNew ? S_ALERT : S_IGNORE));
     setRow(rows[1], tr(S_ONLY_ME), tr(cfg.alertSolo ? S_ALERT : S_IGNORE));
     setRow(rows[2], tr(S_SHOWN_FREE), tr(cfg.alertFree ? S_ALERT : S_IGNORE));
     setRow(rows[3], tr(S_RESET_CHOICES));
+    return 4;
   }, [](int c) {
     switch (c) {
       case 0: cfg.alertNew = !cfg.alertNew; break;
@@ -174,13 +178,59 @@ static bool meetingSettings() {
   });
 }
 
+// Pick the step with PWR. Repeated BOOT presses adjust the time in the title.
+static bool editReminder(int slot) {
+  static Row rows[5];
+  constexpr int steps[] = {1, -1, 5, -5};
+  for (int i = 0; i < 4; i++) {
+    char label[24];
+    label[0] = steps[i] > 0 ? '+' : '-';
+    snprintf(label + 1, sizeof label - 1, tr(S_MINUTES), abs(steps[i]));
+    setRow(rows[i], label);
+  }
+  setRow(rows[4], tr(S_BACK));
+  int cursor = 0;
+  for (;;) {
+    char title[32];
+    snprintf(title, sizeof title, tr(S_MIN_BEFORE), cfg.reminders.minutes[slot]);
+    drawList(title, rows, 5, cursor, false);
+    const Key k = waitKey();
+    if (k == Key::None) return true;
+    if (k == Key::Back || (k == Key::Select && cursor == 4)) return false;
+    if (k == Key::Select) cfg.reminders.adjust(slot, steps[cursor]);
+    move(cursor, k, 5);
+  }
+}
+
+static bool reminderSettings() {
+  return settingsGroup(S_REMINDERS, [](Row *rows) {
+    char label[32], value[24];
+    snprintf(value, sizeof value, "%d", cfg.reminders.count);
+    setRow(rows[0], tr(S_REMINDER_COUNT), value);
+    if (!cfg.reminders.count) return 1;
+    for (int i = 0; i < cfg.reminders.count; i++) {
+      snprintf(label, sizeof label, tr(S_REMINDER_N), i + 1);
+      snprintf(value, sizeof value, tr(S_MINUTES), cfg.reminders.minutes[i]);
+      setRow(rows[i + 1], label, value);
+    }
+    setRow(rows[cfg.reminders.count + 1], tr(S_CHIME), tr(cfg.reminders.sound ? S_ON : S_OFF));
+    return cfg.reminders.count + 2;
+  }, [](int c) {
+    if (c == 0) cfg.reminders.count = (cfg.reminders.count + 1) % (MAX_REMINDERS + 1);
+    else if (c <= cfg.reminders.count) return editReminder(c - 1);
+    else cfg.reminders.sound = !cfg.reminders.sound;
+    return false;
+  });
+}
+
 static bool screenSettings() {
-  return settingsGroup(S_GROUP_SCREEN, 5, [](Row *rows) {
+  return settingsGroup(S_GROUP_SCREEN, [](Row *rows) {
     setRow(rows[4], tr(S_THEME), tr((Str)(S_THEME_CLASSIC + cfg.theme)));
     setRow(rows[0], tr(S_SHOW_TITLES), tr(cfg.showTitles ? S_ON : S_OFF));
-    setRow(rows[1], tr(S_CHIME), tr(cfg.chime ? S_ON : S_OFF));
+    setRow(rows[1], tr(S_START_CHIME), tr(cfg.chime ? S_ON : S_OFF));
     setRow(rows[2], tr(S_TEST_CHIME));
     setRow(rows[3], tr(S_LANGUAGE), langName(cfg.lang));
+    return 5;
   }, [](int c) {
     switch (c) {
       case 0: cfg.showTitles = !cfg.showTitles; break;
@@ -235,10 +285,11 @@ static bool checkUpdateNow() {
 }
 
 static bool updateSettings() {
-  return settingsGroup(S_UPDATES, 3, [](Row *rows) {
+  return settingsGroup(S_UPDATES, [](Row *rows) {
     setRow(rows[0], tr(S_AUTOMATIC), tr(cfg.autoUpdate ? S_ON : S_OFF));
     setRow(rows[1], tr(S_CHECK_NOW));
     setRow(rows[2], tr(S_VERSION), fwVersion());
+    return 3;
   }, [](int c) {
     if (c == 0) cfg.autoUpdate = !cfg.autoUpdate;
     if (c == 1) return checkUpdateNow();
@@ -247,28 +298,31 @@ static bool updateSettings() {
 }
 
 static bool settingsMenu() {
-  static Row rows[5];
+  static Row rows[6];
   int cursor = 0;
   for (;;) {
     char b[24];
     syncValue(b, sizeof b);
     setRow(rows[0], tr(S_GROUP_SYNC), b);
     setRow(rows[1], tr(S_GROUP_WHICH), ">");
-    setRow(rows[2], tr(S_GROUP_SCREEN), ">");
-    setRow(rows[3], tr(S_UPDATES), tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF));
-    setRow(rows[4], tr(S_BACK));
-    drawList(tr(S_SETTINGS), rows, 5, cursor, false);
+    snprintf(b, sizeof b, "%d", cfg.reminders.count);
+    setRow(rows[2], tr(S_REMINDERS), cfg.reminders.count ? b : tr(S_OFF));
+    setRow(rows[3], tr(S_GROUP_SCREEN), ">");
+    setRow(rows[4], tr(S_UPDATES), tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF));
+    setRow(rows[5], tr(S_BACK));
+    drawList(tr(S_SETTINGS), rows, 6, cursor, false);
     const Key k = waitKey();
     if (k == Key::None) return true;
-    if (k == Key::Back || (k == Key::Select && cursor == 4)) return false;
+    if (k == Key::Back || (k == Key::Select && cursor == 5)) return false;
     if (k == Key::Select) {
       const bool timedOut = cursor == 0   ? syncSettings()
                             : cursor == 1 ? meetingSettings()
-                            : cursor == 2 ? screenSettings()
+                            : cursor == 2 ? reminderSettings()
+                            : cursor == 3 ? screenSettings()
                                           : updateSettings();
       if (timedOut) return true;
     }
-    move(cursor, k, 5);
+    move(cursor, k, 6);
   }
 }
 
@@ -437,6 +491,7 @@ void runMenu() {
     LOG("settings saved\n");
   }
   // Schedule or work-hour changes: re-plan from a fresh sync right away.
-  if (memcmp(&before, &cfg, sizeof cfg) != 0) st.nextSyncAt = 0;
+  if (before.syncMin != cfg.syncMin || before.workStart != cfg.workStart ||
+      before.workEnd != cfg.workEnd || before.weekends != cfg.weekends) st.nextSyncAt = 0;
   epdOff();
 }

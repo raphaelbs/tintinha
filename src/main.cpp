@@ -2,7 +2,7 @@
 //
 // Every wake is short: read the time from the PCF85063, sync the calendar over
 // Wi-Fi only when due, redraw only if the screen content changed, then deep
-// sleep until the next meeting start/end (RTC alarm) or the next sync.
+// sleep until the next reminder, meeting start/end (RTC alarm) or sync.
 //
 // Buttons while asleep:  BOOT = sync now (hold ~1 s: stay awake for flashing)
 //                        PWR  = open the menu
@@ -20,7 +20,7 @@
 #include "app.h"
 #include "google_roots.h"
 #include "pcf85063.h"
-constexpr uint32_t MAGIC = 0xBAD6E00A;  // bump when State changes layout
+constexpr uint32_t MAGIC = 0xBAD6E00B;  // bump when State changes layout
 
 RTC_DATA_ATTR State st;
 RTC_NOINIT_ATTR BattLog hist;
@@ -53,6 +53,7 @@ static void loadSettings() {
   const size_t len = prefs.getBytesLength("cfg");
   if (len >= 2 && len <= sizeof s && prefs.getBytes("cfg", &s, len) == len && s.version == Settings().version)
     cfg = s;
+  if (cfg.reminders.count > MAX_REMINDERS) cfg.reminders = ReminderSettings{};
   nChoices = prefs.getBytes("choices", choices, sizeof choices) / sizeof(Choice);
   prefs.end();
 }
@@ -366,7 +367,25 @@ static void scheduleNextSync(uint32_t now, bool ok) {
   }
 }
 
-// Updates `now` from the server clock on success.
+// All three consumers (screen, sound and OTA) honor the same meeting choices.
+static View calendarView(uint32_t now) {
+  View v;
+  v.now = now;
+  for (int i = 0; i < st.n; i++) {
+    const Event &e = st.ev[i];
+    if (!eventAlerts(e)) continue;
+    if (e.s <= now && now < e.e) {
+      if (!v.cur) v.cur = &e;
+    } else if (e.s > now) {
+      if (!v.next) v.next = &e;
+      v.reminders.consider(cfg.reminders, now, e.s);
+    }
+  }
+  if (!rtcOk || st.lastSyncOk == 0) v.screen = Screen::NoData;
+  else v.screen = v.cur ? Screen::Busy : Screen::Free;
+  return v;
+}
+
 // Once a day after a good sync: install a newer firmware from GitHub, if the user
 // allows it, the battery can take it, and no meeting is on right now.
 static void progressScreen(int pct);
@@ -375,8 +394,9 @@ static char updVersion[16];
 static void autoUpdate(uint32_t now) {
   if (!cfg.autoUpdate || (st.lastUpdateCheck && now - st.lastUpdateCheck < 20 * 3600)) return;
   if (!uiCharging && uiBattPct >= 0 && uiBattPct < 30) return;
-  for (int i = 0; i < st.n; i++)
-    if (st.ev[i].s <= now && now < st.ev[i].e && eventAlerts(st.ev[i])) return;
+  // Don't reboot over a reminder or between the first reminder and the meeting.
+  const View v = calendarView(now);
+  if (v.cur || v.reminders.start || v.reminders.nextAt <= now + 60) return;
   st.lastUpdateCheck = now;
   if (!otaLatest(updVersion, sizeof updVersion) || !otaIsNewer(updVersion) || otaIsBad(updVersion)) return;
   progressScreen(0);
@@ -388,6 +408,7 @@ static void progressScreen(int pct) {
   drawUpdating(updVersion, pct);
 }
 
+// Updates `now` from the server clock on success.
 bool syncCalendar(uint32_t &now) {
   bool ok = false;
   uint32_t serverNow = 0;
@@ -479,29 +500,64 @@ static Mood petMood(const View &v) {
 }
 
 // ---------------------------------------------------------------- main
-// What to show: only meetings you chose to be alerted about count.
 static View buildView(uint32_t now, int battPct, float vbat) {
-  View v;
-  v.now = now;
+  View v = calendarView(now);
   v.battPct = battPct;
   v.lowBatt = battPct >= 0 && vbat < LOW_BATT_V;
   v.stale = cfg.syncMin != 0 && st.lastSyncOk && now - st.lastSyncOk > STALE_AFTER_MIN * 60u;  // manual: old is expected
-  for (int i = 0; i < st.n; i++) {
-    const Event &e = st.ev[i];
-    if (!eventAlerts(e)) continue;
-    if (e.s <= now && now < e.e) {
-      if (!v.cur) v.cur = &e;
-    } else if (e.s > now && !v.next) {
-      v.next = &e;
-    }
-  }
-  if (!rtcOk || st.lastSyncOk == 0) v.screen = Screen::NoData;
-  else v.screen = v.cur ? Screen::Busy : Screen::Free;
   if (cfg.theme == THEME_PET) {
     holidayOn(toLocal(now) / 86400, v.holiday);
     v.mood = petMood(v);
   }
   return v;
+}
+
+static void showStatus(const View &v, float vbat, bool wasSyncing, bool syncing) {
+  const uint32_t h = viewHash(v);
+  if (h == st.shownHash) {
+    if (wasSyncing != syncing) renderSwap(v, wasSyncing, v, syncing);
+    return;
+  }
+  // Reconstruct the screen just before a reminder. Only drive the changed
+  // pixels if the old view still matches what the panel actually shows.
+  if (st.shownHash && v.reminders.latestAt > st.lastSyncOk) {
+    const View before = buildView(v.reminders.latestAt - 1, v.battPct, vbat);
+    if (viewHash(before) == st.shownHash) {
+      renderSwap(before, wasSyncing, v, syncing);
+      st.shownHash = h;
+      return;
+    }
+  }
+  uiSyncing = syncing;
+  render(v);
+  uiSyncing = false;
+  st.shownHash = h;
+}
+
+// Returns true for a new reminder, including one with sound disabled.
+static bool playAlerts(const View &v) {
+  if (v.screen == Screen::NoData) return false;
+  // Consume even a silent reminder. A simultaneous start gets the normal two notes.
+  const bool due = v.reminders.takeDue(v.now, st.lastReminderAt);
+  if (cfg.chime && v.cur && v.now - v.cur->s < 180 && st.chimedFor != (v.cur->k ^ v.cur->s)) {
+    st.chimedFor = v.cur->k ^ v.cur->s;
+    playChime();
+  } else if (due && cfg.reminders.sound) {
+    playChime(Chime::Reminder);
+  }
+  return due;
+}
+
+// The menu uses light sleep, so the normal deep-sleep alarm isn't armed.
+// Let a reminder wake the wait for a key without closing the user's menu.
+uint32_t menuReminderDelayMs() {
+  if (!cfg.reminders.count || !cfg.reminders.sound || !st.lastSyncOk) return UINT32_MAX;
+  const uint32_t now = rtcNow();
+  if (!now) return UINT32_MAX;
+  const View v = calendarView(now);
+  if (v.reminders.latestAt > st.lastReminderAt) playAlerts(v);
+  if (v.reminders.nextAt > now + MENU_TIMEOUT_S) return UINT32_MAX;
+  return (v.reminders.nextAt - now) * 1000u;
 }
 
 // PWR pressed while we're busy (syncing): open the menu once the sync is done.
@@ -606,20 +662,17 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR), onPwr, FALLING);
   bool markShown = false;  // the panel shows the current view with "Syncing..."
   if (syncDue) {
-    if (button) {  // immediate feedback: the sync can take a while on a slow network
-      const View before = buildView(now, battPct, vbat);
-      if (viewHash(before) == st.shownHash) {
-        renderSwap(before, false, before, true);  // only the status bar text changes
-        markShown = true;
-      } else {
-        uiSyncing = true;
-        render(before);
-        uiSyncing = false;
-        st.shownHash = viewHash(before);
-        markShown = true;
-      }
+    const View before = buildView(now, battPct, vbat);
+    // A cached reminder shouldn't have to wait for Wi-Fi or an Apps Script cold start.
+    const bool due = before.reminders.latestAt > st.lastReminderAt && playAlerts(before);
+    if (button || due) {
+      showStatus(before, vbat, false, true);
+      markShown = true;
     }
     syncCalendar(now);
+    // A slow or failed sync may have crossed another reminder or meeting boundary.
+    const uint32_t afterSync = rtcNow();
+    if (afterSync) now = afterSync;
   }
   detachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR));
   if (pwrPressed && wake != Wake::PwrButton) {
@@ -631,27 +684,10 @@ void setup() {
   }
 
   const View v = buildView(now, battPct, vbat);
+  playAlerts(v);
+  showStatus(v, vbat, markShown, false);
 
-  // A meeting you chose just started: chime once, within 3 minutes of its start.
-  if (cfg.chime && v.cur && now - v.cur->s < 180 && st.chimedFor != (v.cur->k ^ v.cur->s)) {
-    st.chimedFor = v.cur->k ^ v.cur->s;
-    playChime();
-  }
-
-  const uint32_t h = viewHash(v);
-  if (markShown && h == st.shownHash) {
-    // Same view as before the sync: just take the mark away, no flash.
-    LOG("sync mark off\n");
-    renderSwap(v, true, v, false);
-  } else if (h != st.shownHash || markShown) {
-    LOG("redraw (screen %d)\n", (int)v.screen);
-    render(v);
-    st.shownHash = h;
-  } else {
-    LOG("screen unchanged\n");
-  }
-
-  // Next wake: earliest boundary of an alerting meeting, or the next sync.
+  // Next wake: earliest boundary of an alerting meeting, reminder or sync.
   uint32_t wakeAt = st.nextSyncAt;
   for (int i = 0; i < st.n; i++) {
     const Event &e = st.ev[i];
@@ -675,6 +711,12 @@ void setup() {
   }
   wakeAt = min(wakeAt, now + 86400);  // at least daily (manual sync has no timed wake)
   wakeAt = max(wakeAt, now + 15);
+  // A reminder can be just a few seconds away after a sync. Allow for time
+  // spent drawing so we never program the RTC alarm for a second already past.
+  if (v.reminders.nextAt < wakeAt) {
+    wakeAt = v.reminders.nextAt;
+    if (wakeAt < now + 15) wakeAt = max(wakeAt, rtcNow() + 1);
+  }
   sleepUntil(now, wakeAt, false);
 }
 

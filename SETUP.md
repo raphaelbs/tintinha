@@ -111,12 +111,15 @@ Every screen has a **status bar** at the top, like a phone:
 | Settings → Which meetings → Only me | Default for events with no other guests (focus blocks, reminders) |
 | Settings → Which meetings → Shown as free | Default for events marked "Show as: Free" |
 | Settings → Which meetings → Reset choices | Forget your per-meeting choices |
+| Settings → Reminders → Count | Choose 0 to 5 reminders per checked meeting. Starts at 0 (off). |
+| Settings → Reminders → Reminder 1, 2, … | Set each reminder to a different time, 1 to 60 minutes before the meeting |
+| Settings → Reminders → Chime | Play one short note with each reminder. Turn this off for a visual reminder only. |
 | Settings → Screen & sound → Show titles | Show meeting titles on the badge |
-| Settings → Screen & sound → Chime | Play a short two-note chime when a meeting you chose starts (once per meeting) |
+| Settings → Screen & sound → Start chime | Play a two-note chime when a meeting you chose starts, independently of the reminders |
 | Settings → Screen & sound → Test chime | Play it now |
 | Settings → Screen & sound → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
 | Settings → Screen & sound → Theme | **Classic** (text), **Tintinha** (an ink-drop pet whose mood follows your day) or **Door sign** (huge "COME IN" / "BUSY", readable across the room) |
-| Settings → Updates → Automatic | Once a day, after a sync, install a newer firmware from GitHub Releases (only with 30%+ battery or on the cable, and never during a meeting) |
+| Settings → Updates → Automatic | Once a day, after a sync, install a newer firmware from GitHub Releases with 30%+ battery or on the cable. Updates wait while a reminder is imminent or visible and during meetings. |
 | Settings → Updates → Check now | Look for a newer firmware right away and offer to install it |
 | Settings → Updates → Version | The firmware running now |
 | Battery | Chart of the charge over the last days, with time on the cable marked. A point is saved only when the badge wakes up anyway (syncs, meetings, buttons), so it costs no extra battery. The history starts over if the battery runs completely flat. |
@@ -124,9 +127,19 @@ Every screen has a **status bar** at the top, like a phone:
 
 Settings, per-meeting choices, saved networks and the calendar link are saved in flash, so they survive deep sleep, a dead battery and reflashing.
 
+### Reminders before a meeting
+
+For a meeting at **10:00**, open **Menu → Settings → Reminders** and press **BOOT** twice on **Count** to go from 0 to 2. The first two times are already set to **10 min** and **1 min**. The badge will remind you at **09:50** and **09:59**. At **10:00** it switches to the meeting screen as usual.
+
+To change a time, select a reminder, use **PWR** to pick **+1**, **−1**, **+5** or **−5** minutes, then press **BOOT** to apply that step. The time in the top bar changes with each press. Times wrap between 1 and 60 and skip values in use. Hold **BOOT** to go back. To turn reminders off, cycle **Count** back to 0.
+
+In all three themes, a bell in the top bar shows the meeting's start time. A segment below the time fills with each reminder, and the bell turns solid on the last one. The badge still shows your current availability. If reminders coincide, you hear one note and see the earlier start time. The start chime takes priority if another meeting starts at that instant.
+
+Reminders use the meetings already on the badge, even with manual sync or no Wi-Fi. Only meetings checked under **Meetings** get reminders. Changes or cancellations take effect on the next successful sync. A reminder delayed by a sync can still sound for up to a minute, provided the meeting hasn't started.
+
 ## How it saves battery
 
-- **Waking:** the board sleeps almost all the time. The PCF85063 RTC chip wakes it with an alarm at the exact start and end of each meeting that alerts. Those wakes only redraw the screen and don't use Wi-Fi.
+- **Waking:** the board sleeps almost all the time. The PCF85063 RTC chip wakes it for reminders and at the start and end of each meeting that alerts. These wakes use Wi-Fi only if a sync is also due.
 - **Syncing:** Wi-Fi turns on only for calendar syncs. That's every 30 minutes during work hours, then once at the start of the next workday.
 - **Fast reconnect:** it remembers the Wi-Fi access point and channel, so reconnecting skips the network scan.
 - **Screen:** it redraws only when what it shows actually changes. The panel and the audio chip have their power cut during sleep.

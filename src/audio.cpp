@@ -1,4 +1,4 @@
-// Meeting-start chime on the ES8311 codec and the board's little speaker.
+// Meeting and reminder chimes on the ES8311 codec and the board's little speaker.
 //
 // The codec register sequence follows Espressif's ES8311 driver in esp_codec_dev 1.3.4
 // (Apache-2.0, Copyright 2023 Espressif Systems (Shanghai) CO LTD), as vendored by
@@ -77,7 +77,7 @@ static void playNote(I2SClass &i2s, float hz, int ms, float amp) {
   }
 }
 
-void playChime() {
+void playChime(Chime tone) {
   gpio_hold_dis((gpio_num_t)PIN_AUDIO_PWR);
   digitalWrite(PIN_AUDIO_PWR, LOW);  // rail on
   pinMode(PIN_PA_EN, OUTPUT);
@@ -94,8 +94,12 @@ void playChime() {
     delay(20);
     digitalWrite(PIN_PA_EN, HIGH);  // amplifier on only once the codec is unmuted
     delay(20);
-    playNote(i2s, 1318.5f, 450, 0.6f);  // E6
-    playNote(i2s, 1046.5f, 700, 0.6f);  // C6
+    if (tone == Chime::Reminder) {
+      playNote(i2s, 1568.0f, 450, 0.5f);  // one short G6 before a meeting
+    } else {
+      playNote(i2s, 1318.5f, 450, 0.6f);  // E6
+      playNote(i2s, 1046.5f, 700, 0.6f);  // C6
+    }
     playNote(i2s, 0, 60, 0);            // let the DMA drain silence
     digitalWrite(PIN_PA_EN, LOW);
     codecStop();

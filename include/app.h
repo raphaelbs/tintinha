@@ -4,6 +4,7 @@
 #include <functional>
 #include "config.h"
 #include "i18n.h"
+#include "reminders.h"
 
 #define LOG(...) Serial.printf(__VA_ARGS__)
 
@@ -53,12 +54,15 @@ struct State {
   int32_t channel;
   uint8_t netIdx;  // saved network used last time
   int8_t lastBatt; // last battery % shown (-1 = none), to hide noise on battery
-  uint32_t chimedFor;  // meeting (key ^ start) the chime last played for
-  uint32_t battRefT;   // on battery since (0 = on the cable or unknown)
   int8_t battRefPct;   // charge at battRefT
+  uint32_t chimedFor;  // meeting (key ^ start) the chime last played for
+  uint32_t lastReminderAt;  // UTC time of the last pre-meeting reminder
+  uint32_t battRefT;   // on battery since (0 = on the cable or unknown)
   uint32_t plugSince;  // on the cable since (0 = on battery), for battery calibration
   uint32_t lastUpdateCheck;  // last automatic look for new firmware
 };
+// The retained battery log follows State in RTC memory. Keep its v1.1.0 address on OTA.
+static_assert(sizeof(State) == 2820, "Check battery history placement before changing State size");
 extern State st;
 
 // Saved Wi-Fi networks (networks.cpp), kept in flash.
@@ -95,11 +99,13 @@ struct Settings {
   uint8_t lang = LANG_EN;   // screen language (i18n.h)
   bool autoUpdate = true;   // check GitHub for new firmware once a day
   uint8_t theme = 0;        // Theme
+  ReminderSettings reminders;
   // New fields go at the end: older saved settings load into the fields they had.
 };
 extern Settings cfg;
 
-void playChime();
+enum class Chime { Meeting, Reminder };
+void playChime(Chime tone = Chime::Meeting);
 
 // ota.cpp: firmware updates from GitHub Releases
 const char *fwVersion();
@@ -120,6 +126,7 @@ void setChoice(uint32_t key, bool on);
 void clearChoices();
 void saveSettings();
 bool syncCalendar(uint32_t &now);
+uint32_t menuReminderDelayMs();
 void utf8Trim(char *s);
 const char *eventTitle(const Event &e);  // "(no title)" in the current language when empty
 void setErr(const char *fmt, ...);
@@ -155,6 +162,7 @@ struct View {
   uint32_t now = 0;
   Mood mood = Mood::Normal;
   Holiday holiday;
+  ReminderPlan reminders;
 };
 
 uint32_t viewHash(const View &v);

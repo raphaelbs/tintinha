@@ -362,10 +362,17 @@ static void drawSyncIcon(int cx, int cy) {
 static void drawStatusBar(const char *title, bool online) {
   display.fillRect(0, 0, 200, BAR_H, GxEPD_BLACK);
   textColor(GxEPD_WHITE);
+  useFont(Font::Regular);
+  const int pct = shownPct();
+  char t[12] = "USB";
+  if (pct >= 0) snprintf(t, sizeof t, "%d%%", pct);
+  const int tx = (pct < 0 ? 194 : 164) - textWidth(t);
   if (title) {
-    useFont(Font::Bold);
+    // Leave room for the charging bolt even with a long reminder title.
+    const int room = tx - 10 - (uiCharging && pct >= 0 ? 11 : 0);
+    fitFont(title, Font::Bold, Font::Regular, room);
     at(6, 15);
-    put(fit(title, 120));
+    put(fit(title, room));
   } else {  // 4 signal bars: filled = calendar in sync, outlined = offline
     for (int i = 0; i < 4; i++) {
       const int h = 4 + i * 3, x = 6 + i * 5, y = 16 - h;
@@ -383,20 +390,12 @@ static void drawStatusBar(const char *title, bool online) {
     }
   }
   useFont(Font::Regular);
-  const int pct = shownPct();
-  if (pct < 0) {
-    at(194 - textWidth("USB"), 15);
-    put("USB");
-    return;
-  }
+  at(tx, 15);
+  put(t);
+  if (pct < 0) return;
   display.drawRect(168, 5, 22, 11, GxEPD_WHITE);
   display.fillRect(190, 8, 2, 5, GxEPD_WHITE);
   display.fillRect(170, 7, 18 * pct / 100, 7, GxEPD_WHITE);
-  char t[6];
-  snprintf(t, sizeof t, "%d%%", pct);
-  const int tx = 164 - textWidth(t);
-  at(tx, 15);
-  put(t);
   if (uiCharging) {  // lightning bolt
     const int bx = tx - 11;
     display.fillTriangle(bx + 5, 3, bx, 11, bx + 5, 11, GxEPD_WHITE);
@@ -420,6 +419,12 @@ uint32_t viewHash(const View &v) {
   h = fnv(h, &cfg.lang, 1);
   h = fnv(h, &cfg.theme, 1);
   h = fnv(h, &v.mood, 1);
+  if (v.reminders.start) {
+    h = fnv(h, &v.reminders.start, sizeof v.reminders.start);
+    h = fnv(h, &v.reminders.step, 1);
+    h = fnv(h, &cfg.reminders.count, 1);
+    h = fnv(h, &st.tz, sizeof st.tz);
+  }
   if (v.holiday.name) h = fnv(h, v.holiday.name, strlen(v.holiday.name));
   h = fnv(h, &uiCharging, 1);
   const int bucket = v.battPct < 0 ? -1 : (v.battPct + 2) / 5;
@@ -884,6 +889,34 @@ static void drawDoorView(const View &v) {
   if (v.stale || v.lowBatt) drawFooter(v, fg);
 }
 
+// Between the sync icon and the battery. The start time stays accurate while
+// asleep. Each reminder fills another segment, including when sound is off.
+static void drawReminder(const ReminderPlan &r) {
+  display.fillRoundRect(53, 1, 56, 18, 5, WHT);
+  display.fillCircle(61, 8, 4, BLK);
+  display.fillRect(57, 8, 9, 5, BLK);
+  if (r.step < cfg.reminders.count) {  // solid bell for the final reminder
+    display.fillCircle(61, 8, 2, WHT);
+    display.fillRect(59, 8, 5, 4, WHT);
+  }
+  display.drawFastHLine(55, 13, 13, BLK);
+  display.fillCircle(61, 15, 1, BLK);
+  display.drawPixel(61, 3, BLK);
+
+  char time[8];
+  fmtTime(r.start, time, sizeof time);
+  useFont(Font::Small);
+  textColor(BLK);
+  at(88 - textWidth(time) / 2, 13);
+  put(time);
+  for (int i = 0; i < cfg.reminders.count; i++) {
+    const int x = 71 + 35 * i / cfg.reminders.count;
+    const int end = 71 + 35 * (i + 1) / cfg.reminders.count;
+    if (i < r.step) display.fillRect(x, 15, end - x - 2, 2, BLK);
+    else display.drawPixel((x + end) / 2 - 1, 16, BLK);
+  }
+}
+
 static void drawView(const View &v) {
   uiBattPct = v.battPct;
   switch (v.screen) {
@@ -893,6 +926,7 @@ static void drawView(const View &v) {
       else if (cfg.theme == THEME_DOOR) drawDoorView(v);
       else if (v.screen == Screen::Free) drawFree(v);
       else drawBusy(v);
+      if (v.reminders.start) drawReminder(v.reminders);
       break;
     case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(S_PRESS_BOOT)); break;
     case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;

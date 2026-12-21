@@ -45,6 +45,11 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(EXIT,          "Exit", "Sair", "Salir", "Quitter", "Beenden", "退出") \
   X(GROUP_SYNC,    "Sync", "Sincronização", "Sincronización", "Synchronisation", "Synchronisierung", "同步") \
   X(GROUP_WHICH,   "Which meetings", "Quais reuniões", "Qué reuniones", "Quelles réunions", "Welche Termine", "哪些会议") \
+  X(REMINDERS,     "Reminders", "Lembretes", "Recordatorios", "Rappels", "Erinnerungen", "提醒") \
+  X(REMINDER_COUNT,"Count", "Quantidade", "Cantidad", "Nombre", "Anzahl", "次数") \
+  X(REMINDER_N,    "Reminder %d", "Lembrete %d", "Aviso %d", "Rappel %d", "Erinnerung %d", "提醒 %d") \
+  X(MIN_BEFORE,    "%d min before", "%d min antes", "%d min antes", "%d min avant", "%d Min. vorher", "提前 %d 分钟") \
+  X(MINUTES,       "%d min", "%d min", "%d min", "%d min", "%d Min.", "%d 分钟") \
   X(GROUP_SCREEN,  "Screen & sound", "Tela e som", "Pantalla y sonido", "Écran et son", "Anzeige & Ton", "屏幕和声音") \
   X(MANUAL,        "Manual", "Manual", "Manual", "Manuel", "Manuell", "手动") \
   X(BATTERY,       "Battery", "Bateria", "Batería", "Batterie", "Akku", "电池") \
@@ -95,6 +100,7 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(ALERT,         "Alert", "Avisar", "Avisar", "Alerter", "Melden", "提醒") \
   X(IGNORE,        "Ignore", "Ignorar", "Ignorar", "Ignorer", "Ignorieren", "忽略") \
   X(CHIME,         "Chime", "Som", "Sonido", "Carillon", "Gong", "提示音") \
+  X(START_CHIME,   "Start chime", "Som no início", "Sonido al inicio", "Son au début", "Ton zu Beginn", "开始提示音") \
   X(TEST_CHIME,    "Test chime", "Testar som", "Probar sonido", "Tester le carillon", "Gong testen", "试听提示音") \
   X(LANGUAGE,      "Language", "Idioma", "Idioma", "Langue", "Sprache", "语言") \
   X(RESET_CHOICES, "Reset choices", "Limpar escolhas", "Borrar elecciones", "Effacer les choix", "Auswahl löschen", "重置选择") \
