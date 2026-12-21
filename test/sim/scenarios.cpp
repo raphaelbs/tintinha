@@ -1,0 +1,312 @@
+// Exercise the real setup() from one wake to the next. The relay, radio,
+// flash, buttons and peripherals are local stand-ins, never a live account.
+#include "app.h"
+#include "hardware.h"
+#include <cstddef>
+#include <fstream>
+
+void setup();
+using sim::board;
+using sim::Frame;
+using sim::Press;
+
+void loadNetworks() {}
+int netCount() { return 0; }
+const WifiNet &netAt(int) { static WifiNet net{}; return net; }
+void forgetNet(int) {}
+const char *calendarUrl() { return "https://example.invalid/?t=test"; }
+bool connectWifi() {
+  board.connections++;
+  delay(board.networkDelay);
+  return board.online;
+}
+void wifiOff() {}
+SetupResult runWifiSetup() { return SetupResult::Cancelled; }
+const char *fwVersion() { return "sim"; }
+void otaBootCheck() {}
+void otaMarkGood() {}
+bool otaLatest(char *, size_t) { board.updates++; return false; }
+bool otaIsNewer(const char *) { return false; }
+bool otaIsBad(const char *) { return false; }
+bool otaInstall(const char *, void (*)(int)) { return false; }
+
+constexpr uint32_t start = 1797858000;  // Monday 10:00 in UTC-3
+constexpr int boot = PIN_BTN_BOOT, pwr = PIN_BTN_PWR, alarm = PIN_RTC_INT;
+constexpr int reminderFrames = 16320, meetingFrames = 38720;
+static const char *output;
+
+static String meeting(int offset, uint32_t key = 3141592653u, int duration = 1800) {
+  char json[200];
+  snprintf(json, sizeof json, R"({"s":%u,"e":%u,"k":%u,"g":2,"t":"Reunião de produto"})",
+           start + offset, start + offset + duration, key);
+  return json;
+}
+
+static void capture(const std::string &name, const Frame &frame) {
+  if (!output) return;
+  std::ofstream image(std::string(output) + "/" + name + ".pbm", std::ios::binary);
+  image << "P4\n200 200\n";
+  for (auto b : frame) image.put((char)~b);
+  assert(image.good());
+}
+
+static void wake(uint32_t time, int pin = alarm, std::vector<Press> presses = {}) {
+  board.epoch = time;
+  board.ms = board.timer = 0;
+  board.wakeSources = 0;
+  board.wake = pin < 0 ? 0 : 1ULL << pin;
+  board.presses = presses;
+  board.frames.clear();
+  board.tones.clear();
+  cfg = Settings{};  // the firmware reloads NVS on every wake
+  if (pin < 0) st = {};
+  try {
+    setup();
+    assert(false && "setup did not enter deep sleep");
+  } catch (const sim::Sleep &) {}
+  assert(board.wakeSources & (1ULL << boot));
+  assert(board.wakeSources & (1ULL << pwr));
+}
+
+static void expectAlarm(uint32_t target) {
+  assert(board.wakeSources & (1ULL << alarm));
+  assert(board.timer > 0);
+  const time_t epoch = target + 1;  // firmware arms the PCF85063 one second past a boundary
+  const auto &t = *gmtime(&epoch);
+  int reg = 0x0b;
+  for (int v : {t.tm_sec, t.tm_min, t.tm_hour, t.tm_mday})
+    assert(Wire.data[reg++] == (v / 10) * 16 + v % 10);
+}
+
+static void init(const String &events, int count = 2, int theme = THEME_PET) {
+  board = {};
+  board.events = events;
+  cfg = Settings{};
+  cfg.lang = LANG_PT;
+  cfg.theme = theme;
+  cfg.syncMin = 0;
+  cfg.reminders.count = count;
+  clearChoices();
+  saveSettings();
+  wake(start - 1200, -1);
+  assert(board.connections == 1 && st.lastSyncOk && st.n);
+}
+
+static void menuAndUpgrade() {
+  init("[" + meeting(0) + "]", 0);
+  // v1.1.0 stored just the first 13 bytes, through the theme.
+  static_assert(offsetof(Settings, reminders) == 13);
+  board.flash["cfg"].resize(13);
+  wake(start - 1100);
+  assert(!cfg.reminders.count && cfg.lang == LANG_PT && cfg.theme == THEME_PET);
+  expectAlarm(start);
+
+  std::vector<Press> buttons = {{pwr, 0}};
+  uint32_t t = 1700;
+  auto down = [&]() { buttons.push_back({pwr, t}); t += 250; };
+  auto select = [&]() { buttons.push_back({boot, t}); t += 250; };
+  auto back = [&]() { buttons.push_back({boot, t, 700}); t += 900; };
+  down(); down(); down(); select();  // Settings
+  down(); down(); select();          // Reminders
+  select(); select();                // Count = 2
+  down(); select();                  // First reminder
+  select(); down(); select();        // 10 -> 11 -> 10
+  back(); back(); back(); back();
+  wake(start - 1000, pwr, buttons);
+  assert(cfg.reminders.count == 2 && cfg.reminders.minutes[0] == 10 && cfg.reminders.minutes[1] == 1);
+  assert(st.nextSyncAt == UINT32_MAX && board.connections == 1);
+  // The title returns to "10 min" while the cursor moves from +1 to -1.
+  auto sameTitle = [&](int i, int j) {
+    return memcmp(board.frames.at(i).data(), board.frames.at(j).data(), 20 * 25) == 0;
+  };
+  assert(!sameTitle(11, 12) && sameTitle(11, 14));
+  capture("settings", board.frames.at(9));
+  capture("editor", board.frames.at(11));
+  expectAlarm(start - 600);
+  wake(start - 605, pwr, {{pwr, 0}, {boot, 9000, 700}});  // still in the menu at 09:50
+  assert(cfg.reminders.count == 2 && cfg.reminders.minutes[0] == 10 && cfg.reminders.minutes[1] == 1);
+  assert(board.tones == std::vector<int>{reminderFrames} && board.connections == 1);
+  expectAlarm(start - 60);
+  puts("PASS  v1.1.0 settings, real button navigation, editing, saving and alert inside the menu");
+}
+
+static void reminders() {
+  init("[" + meeting(0) + "]");
+  expectAlarm(start - 600);
+  board.online = false;
+  auto free = board.panel;
+  wake(start - 599);
+  assert(board.tones == std::vector<int>{reminderFrames});
+  expectAlarm(start - 60);
+  auto early = board.panel;
+  capture("ten-minutes", early);
+  wake(start - 595);
+  assert(board.tones.empty() && board.frames.empty());
+  wake(start - 59);
+  assert(board.tones == std::vector<int>{reminderFrames});
+  expectAlarm(start);
+  capture("one-minute", board.panel);
+  assert(free != early && early != board.panel);
+  // Reminder steps change the top 20 rows only.
+  for (size_t i = 500; i < free.size(); i++)
+    assert(free[i] == early[i] && early[i] == board.panel[i]);
+  wake(start + 1);
+  assert(board.tones == std::vector<int>{meetingFrames});
+  expectAlarm(start + 1800);
+  wake(start + 15);
+  assert(board.tones.empty() && board.connections == 1);
+  puts("PASS  09:50 and 09:59 reminders, 10:00 start, no duplicates or extra Wi-Fi");
+}
+
+static void earlyFinish() {
+  init("[" + meeting(0) + "," + meeting(5400) + "]");
+  wake(start + 1);
+  auto busy = board.panel;
+  capture("busy", busy);
+  const auto choices = board.flash["choices"];
+  const auto settings = board.flash["cfg"];
+  board.online = false;
+  wake(start + 300, boot, {{boot, 0}});
+  assert(board.ms >= 10000 && board.frames.size() == 2 && board.panel == busy);
+  const auto prompt = board.frames[0];
+  assert(prompt != busy && !board.flash.count("ended"));
+  capture("confirm", prompt);
+  wake(start + 320, boot, {{boot, 0}, {pwr, 1200}});
+  assert(board.ms < 2000 && board.panel == busy && !board.flash.count("ended"));
+  wake(start + 330, boot, {{boot, 0}, {boot, 1200, 750}});
+  assert(board.panel == busy && !board.flash.count("ended"));
+  wake(start + 360, boot, {{boot, 0}, {boot, 1200}});
+  assert(board.frames.front() == prompt && board.panel != busy && board.panel != prompt);
+  assert(board.connections == 1 && board.tones.empty() && st.n == 1 && st.ev[0].s == start + 5400);
+  assert(board.flash["choices"] == choices && board.flash["cfg"] == settings);
+  expectAlarm(start + 4800);
+  const auto available = board.panel;
+  capture("available", available);
+
+  board.online = true;
+  wake(start + 400, boot, {{boot, 0}});  // outside a meeting, BOOT still syncs
+  assert(board.connections == 2 && board.panel == available && st.n == 1);
+  wake(start + 420, -1);  // cold reboot and fresh calendar, same occurrence still returned
+  assert(st.n == 1 && board.panel == available);
+  wake(start + 4801);
+  assert(board.tones == std::vector<int>{reminderFrames});
+  wake(start + 5401);
+  assert(board.tones == std::vector<int>{meetingFrames});
+  puts("PASS  timeout, cancel, long second press, confirm, re-sync, restart and next occurrence");
+}
+
+static void overlapping() {
+  init("[" + meeting(0) + "," + meeting(300, 62) + "]");
+  wake(start + 401);
+  const auto busy = board.panel;
+  wake(start + 450, boot, {{boot, 0}, {boot, 1200}});
+  assert(st.n == 1 && st.ev[0].k == 62 && board.panel != busy);
+  expectAlarm(start + 2100);
+  const auto stillBusy = board.panel;
+  wake(start + 480, boot, {{boot, 0}, {boot, 1200}});
+  assert(!st.n && board.panel != stillBusy);
+  wake(start + 500, -1);
+  assert(!st.n);  // both still on the relay
+  board.events = "[" + meeting(0, 110) + "," + meeting(600) + "]";
+  wake(start + 520, boot, {{boot, 0}});
+  assert(st.n == 2);  // same start with a new key, same key with a new start
+  expectAlarm(start + 540);
+
+  init("[" + meeting(0) + "," + meeting(1800, 62) + "]");
+  wake(start + 1741);  // the second meeting's one-minute reminder
+  assert(board.tones == std::vector<int>{reminderFrames});
+  wake(start + 1798, boot, {{boot, 0}, {boot, 1900, 200}});
+  assert(st.n == 2 && !board.flash.count("ended"));
+  assert(board.tones == std::vector<int>{meetingFrames});
+  expectAlarm(start + 3600);
+  puts("PASS  overlapping meetings, rescheduling and a confirmation across a meeting boundary");
+}
+
+static void fullHistory() {
+  init("[" + meeting(0) + "]", 0, THEME_CLASSIC);
+  for (int i = 0; i < MAX_EVENTS + 2; i++) {
+    const int offset = i * 1800;
+    board.events = "[" + meeting(offset) + "]";
+    wake(start + offset + 1, -1);
+    assert(st.n == 1);
+    wake(start + offset + 300, boot, {{boot, 0}, {boot, 1200}});
+    assert(!st.n);
+  }
+  assert(board.flash.at("ended").size() == MAX_EVENTS * 2 * sizeof(uint32_t));
+  wake(start + (MAX_EVENTS + 1) * 1800 + 400, -1);
+  assert(!st.n);
+  puts("PASS  bounded history and repeated early finishes in the same series");
+}
+
+static void syncAndSound() {
+  init("[" + meeting(0) + "]");
+  st.nextSyncAt = start - 605;
+  board.online = false;
+  board.networkDelay = 15000;
+  wake(start - 605);
+  assert(st.fails && board.tones == std::vector<int>{reminderFrames});
+  expectAlarm(start - 60);
+  cfg.reminders.sound = false;
+  saveSettings();
+  const auto early = board.panel;
+  wake(start - 59);
+  assert(board.tones.empty() && early != board.panel);
+  wake(start + 1);
+  assert(board.tones == std::vector<int>{meetingFrames});
+
+  init("[" + meeting(0) + "]");
+  setChoice(st.ev[0].k, false);
+  saveSettings();
+  wake(start - 599);
+  assert(board.tones.empty());
+  wake(start + 1, boot, {{boot, 0}});
+  assert(board.tones.empty() && board.connections == 2 && board.ms < 2000);
+
+  init("[" + meeting(0) + "]");
+  st.lastUpdateCheck = 0;
+  board.updates = 0;
+  wake(start - 630, boot, {{boot, 0}});
+  wake(start - 59, boot, {{boot, 0}});
+  assert(board.updates == 0 && board.tones == std::vector<int>{reminderFrames});
+  puts("PASS  failed sync, silent reminders, ignored meetings and postponing automatic updates");
+}
+
+static void privacyAndControls() {
+  init("[" + meeting(0) + "]");
+  for (uint8_t lang = 0; lang < LANG_COUNT; lang++) {
+    cfg.lang = lang;
+    saveSettings();
+    wake(start + 300 + 10 * lang, boot, {{boot, 0}, {pwr, 1100}});
+    assert(board.frames.size() == 2 && st.n == 1);
+    capture("confirm-" + std::to_string(lang), board.frames.front());
+  }
+  cfg.lang = LANG_PT;
+  cfg.showTitles = false;
+  saveSettings();
+  wake(start + 370, boot, {{boot, 0}, {pwr, 1100}});
+  const auto hidden = board.frames.front();
+  capture("private", hidden);
+  cfg.showTitles = true;
+  cfg.theme = THEME_DOOR;
+  saveSettings();
+  strcpy(st.ev[0].t, "Private");
+  wake(start + 380, boot, {{boot, 0}, {pwr, 1100}});
+  assert(board.frames.front() == hidden);
+  wake(start + 390, boot, {{boot, 0, 1400}});
+  assert(board.ms >= MAINTENANCE_S * 1000 && st.n == 1 && !board.flash.count("ended"));
+  board.adc = 1600;
+  wake(start + 490, boot, {{boot, 0}, {boot, 1200}});
+  assert(!(board.wakeSources & (1ULL << alarm)) && !board.flash.count("ended"));
+  puts("PASS  all six languages, hidden titles, door sign, held BOOT and critical battery");
+}
+
+int main(int argc, char **argv) {
+  output = argc > 1 ? argv[1] : nullptr;
+  menuAndUpgrade();
+  reminders();
+  earlyFinish();
+  overlapping();
+  fullHistory();
+  syncAndSound();
+  privacyAndControls();
+}

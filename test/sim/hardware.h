@@ -1,0 +1,127 @@
+#pragma once
+#include "Arduino.h"
+#include <ctime>
+
+// ESP32 sleep and wake-up sources. No wall-clock waits.
+using gpio_num_t = int;
+constexpr int ESP_SLEEP_WAKEUP_TIMER = 1, ESP_SLEEP_WAKEUP_EXT1 = 2, ESP_SLEEP_WAKEUP_GPIO = 3;
+constexpr int GPIO_INTR_LOW_LEVEL = 0, RTC_GPIO_MODE_INPUT_ONLY = 1, ESP_EXT1_WAKEUP_ANY_LOW = 1;
+constexpr int ESP_PD_DOMAIN_RTC_PERIPH = 1, ESP_PD_OPTION_ON = 1;
+inline int esp_sleep_get_wakeup_cause() { return sim::board.wake ? ESP_SLEEP_WAKEUP_EXT1 : 0; }
+inline uint64_t esp_sleep_get_ext1_wakeup_status() { return sim::board.wake; }
+inline void esp_sleep_enable_timer_wakeup(uint64_t us) { sim::board.timer = us / 1000; }
+inline void esp_sleep_enable_ext1_wakeup(uint64_t mask, int) { sim::board.wakeSources = mask; }
+inline void esp_light_sleep_start() {
+  uint32_t wait = sim::board.timer;
+  for (auto p : sim::board.presses)
+    if (p.at > millis()) wait = min(wait, p.at - millis());
+  delay(wait);
+}
+[[noreturn]] inline void esp_deep_sleep_start() { throw sim::Sleep{}; }
+inline void esp_sleep_pd_config(int, int) {}
+inline void esp_sleep_enable_gpio_wakeup() {}
+inline void esp_sleep_disable_wakeup_source(int) {}
+inline void gpio_hold_dis(int) {}
+inline void gpio_hold_en(int) {}
+inline void gpio_deep_sleep_hold_en() {}
+inline void rtc_gpio_init(int) {}
+inline void rtc_gpio_deinit(int) {}
+inline void rtc_gpio_set_direction(int, int) {}
+inline void rtc_gpio_pullup_en(int) {}
+inline void rtc_gpio_pulldown_dis(int) {}
+inline void gpio_wakeup_enable(int, int) {}
+inline void gpio_wakeup_disable(int) {}
+
+// Keep the real RTC driver's BCD conversions and alarm writes in the test.
+inline struct Bus {
+  uint8_t address, reg, data[256]{};
+  bool first;
+  void begin(int, int) {}
+  void beginTransmission(uint8_t a) { address = a; first = true; }
+  int endTransmission(bool = true) { return 0; }
+  void write(uint8_t b) {
+    if (first) reg = b;
+    else if (address == 0x51) data[reg++] = b;
+    first = false;
+  }
+  void write(const uint8_t *p, size_t n) { while (n--) write(*p++); }
+  int requestFrom(int, int n) {
+    const time_t epoch = sim::board.now();
+    const auto &t = *gmtime(&epoch);
+    int i = 4;
+    for (int v : {t.tm_sec, t.tm_min, t.tm_hour, t.tm_mday, t.tm_wday, t.tm_mon + 1, t.tm_year - 100})
+      data[i++] = (v / 10) * 16 + v % 10;
+    return n;
+  }
+  uint8_t read() { return data[reg++]; }
+} Wire;
+
+struct Preferences {
+  bool begin(const char *, bool) { return true; }
+  void end() {}
+  bool isKey(const char *key) { return sim::board.flash.count(key); }
+  size_t getBytesLength(const char *key) { return isKey(key) ? sim::board.flash.at(key).size() : 0; }
+  size_t getBytes(const char *key, void *p, size_t capacity) {
+    const size_t n = getBytesLength(key);
+    if (!n || n > capacity) return 0;
+    memcpy(p, sim::board.flash.at(key).data(), n);
+    return n;
+  }
+  size_t putBytes(const char *key, const void *p, size_t n) {
+    auto b = static_cast<const uint8_t *>(p);
+    sim::board.flash[key].assign(b, b + n);
+    return n;
+  }
+  float getFloat(const char *key, float fallback) {
+    float f;
+    return getBytes(key, &f, sizeof f) == sizeof f ? f : fallback;
+  }
+  void putFloat(const char *key, float f) { putBytes(key, &f, sizeof f); }
+};
+
+// Count actual non-silent PCM output from audio.cpp, in frames per playback.
+constexpr int I2S_MODE_STD = 0, I2S_DATA_BIT_WIDTH_16BIT = 16, I2S_SLOT_MODE_STEREO = 2;
+struct I2SClass {
+  int frames = 0;
+  bool audible = false;
+  void setPins(int, int, int, int, int) {}
+  bool begin(int, int, int, int) { return true; }
+  void write(uint8_t *buf, size_t n) {
+    frames += n / 4;
+    audible |= std::any_of(buf, buf + n, [](uint8_t b) { return b != 0; });
+  }
+  void end() {
+    assert(audible);
+    sim::board.tones.push_back(frames);
+    delay(frames / 32);
+  }
+};
+
+// No real network requests. The production parser reads the simulated relay response.
+struct IPAddress {
+  IPAddress() = default;
+  IPAddress(int, int, int, int) {}
+  String toString() const { return "test"; }
+  bool operator==(const IPAddress &) const { return false; }
+};
+inline struct Radio {
+  bool hostByName(const char *, IPAddress &) { return true; }
+  IPAddress dnsIP() { return {}; }
+  void setDNS(IPAddress, IPAddress) {}
+} WiFi;
+struct WiFiClientSecure {
+  void setCACert(const char *) {}
+  void lastError(char *, int) {}
+};
+constexpr int HTTPC_STRICT_FOLLOW_REDIRECTS = 1, HTTP_CODE_OK = 200;
+struct HTTPClient {
+  void setFollowRedirects(int) {}
+  void setTimeout(int) {}
+  bool begin(WiFiClientSecure &, const String &) { return true; }
+  int GET() { return HTTP_CODE_OK; }
+  void end() {}
+  String getString() {
+    return "{\"now\":" + std::to_string(sim::board.now() - 1) + ",\"tz\":-180,\"ev\":" + sim::board.events + "}";
+  }
+};
+inline struct SpiBus { void begin(int, int, int, int) {} void end() {} } SPI;

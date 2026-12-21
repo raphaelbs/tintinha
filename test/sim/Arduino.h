@@ -1,0 +1,92 @@
+#pragma once
+// Linux host only. Run the firmware with a deterministic clock and button presses.
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <string>
+#include <vector>
+#include <sys/time.h>
+
+using std::max;
+using std::min;
+using std::abs;
+constexpr double PI = 3.141592653589793;
+inline double radians(double degrees) { return degrees * PI / 180; }
+template <typename T> T constrain(T value, T lo, T hi) { return std::clamp(value, lo, hi); }
+
+// Use ArduinoJson's standard C++ string support.
+#define ARDUINOJSON_ENABLE_ARDUINO_STRING 0
+#define ARDUINOJSON_ENABLE_ARDUINO_STREAM 0
+#define ARDUINOJSON_ENABLE_ARDUINO_PRINT 0
+#define ARDUINOJSON_ENABLE_PROGMEM 0
+struct String : std::string {
+  using std::string::string;
+  String(const std::string &s) : std::string(s) {}
+  String substring(int a, int b) const { return substr(a, b - a); }
+  bool isEmpty() const { return empty(); }
+  int indexOf(char ch, int from) const { return (int)find(ch, from); }
+  void remove(int i) { erase(i); }
+  bool startsWith(const char *s) const { return find(s) == 0; }
+};
+inline String operator+(const String &s, int n) { return s + std::to_string(n); }
+#define strlcpy(dst, src, n) snprintf(dst, n, "%s", src)
+class __FlashStringHelper;
+struct Print {
+  virtual size_t write(uint8_t) = 0;
+  void print(const char *s) { while (*s) write(*s++); }
+};
+
+namespace sim {
+struct Press { int pin; uint32_t at, duration = 80; };
+using Frame = std::array<uint8_t, 5000>;
+struct Device {
+  uint32_t epoch = 0, ms = 0, timer = 0;
+  uint64_t wake = 0, wakeSources = 0;
+  bool usb = false, online = true;
+  int adc = 1950, connections = 0, updates = 0;
+  uint32_t networkDelay = 0;
+  String events = "[]";
+  std::map<std::string, std::vector<uint8_t>> flash;
+  std::vector<Press> presses;
+  std::vector<int> tones;
+  Frame panel{};
+  std::vector<Frame> frames;
+  uint32_t now() const { return epoch + ms / 1000; }
+};
+inline Device board;
+struct Sleep {};
+}  // namespace sim
+
+#define RTC_DATA_ATTR
+#define RTC_NOINIT_ATTR
+#define IRAM_ATTR
+#define settimeofday(tv, zone) ((void)(tv))  // never change the host clock
+constexpr int LOW = 0, HIGH = 1, FALLING = 2, OUTPUT = 1, INPUT_PULLUP = 2, ADC_11db = 0;
+inline uint32_t millis() { return sim::board.ms; }
+inline void delay(uint32_t ms) { sim::board.ms += ms; }
+inline void delayMicroseconds(int) {}
+inline int digitalRead(int pin) {
+  for (auto p : sim::board.presses)
+    if (pin == p.pin && millis() - p.at < p.duration) return LOW;
+  return HIGH;
+}
+inline void pinMode(int, int) {}
+inline void digitalWrite(int, int) {}
+inline void analogSetPinAttenuation(int, int) {}
+inline int analogReadMilliVolts(int) { return sim::board.adc; }
+inline int digitalPinToInterrupt(int pin) { return pin; }
+inline void attachInterrupt(int, void (*)(), int) {}
+inline void detachInterrupt(int) {}
+inline struct SerialPort {
+  void begin(int) {}
+  void flush() {}
+  void printf(const char *, ...) {}
+  bool isPlugged() { return sim::board.usb; }
+  operator bool() { return isPlugged(); }
+} Serial;
