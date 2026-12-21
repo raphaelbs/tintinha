@@ -20,7 +20,7 @@
 #include "app.h"
 #include "google_roots.h"
 #include "pcf85063.h"
-constexpr uint32_t MAGIC = 0xBAD6E007;  // bump when State changes layout
+constexpr uint32_t MAGIC = 0xBAD6E008;  // bump when State changes layout
 
 RTC_DATA_ATTR State st;
 Settings cfg;
@@ -154,13 +154,74 @@ float batteryVolts() {
   return mv / 16 * 2 / 1000.0f;
 }
 
-// Typical Li-ion resting-voltage curve, interpolated. Reads high while charging.
+// ---------------------------------------------------------------- battery calibration
+// The board can't measure current, so there is no real fuel gauge. Instead the
+// voltage scale calibrates itself, the way many open-source trackers and handhelds do:
+//  - 100% = the highest resting voltage seen on battery after a long charge
+//    (moves 30% of the way toward each new observation; jumps up at once).
+//  - 0%   = the lowest voltage seen before the battery last ran flat. The badge
+//    can't see the moment it dies, so it saves its lowest reading as it goes
+//    (only when it drops another 0.02 V, to spare the flash) and adopts it after
+//    the next power-up that shows the battery had died (the RTC lost its time).
+// Both live in flash and survive resets. Defaults are typical for a Li-ion cell.
+static float calFull = 4.15f, calEmpty = 3.40f;
+constexpr float CAL_FULL_MIN = 4.00f, CAL_FULL_MAX = 4.20f, CAL_EMPTY_MIN = 3.20f, CAL_EMPTY_MAX = 3.60f;
+
+static void loadBatteryCal() {
+  prefs.begin("badge", true);
+  calFull = constrain(prefs.getFloat("vFull", 4.15f), CAL_FULL_MIN, CAL_FULL_MAX);
+  calEmpty = constrain(prefs.getFloat("vEmpty", 3.40f), CAL_EMPTY_MIN, CAL_EMPTY_MAX);
+  prefs.end();
+}
+
+static void putCal(const char *key, float v) {
+  prefs.begin("badge", false);
+  prefs.putFloat(key, v);
+  prefs.end();
+}
+
+void batteryCalInfo(float &full, float &empty) { full = calFull, empty = calEmpty; }
+
+// Called once per wake with the raw reading.
+static void learnBattery(float v, bool plugged, bool batteryDied, uint32_t now) {
+  if (v < 2.5f) return;  // no battery
+  prefs.begin("badge", true);
+  float low = prefs.getFloat("vLow", 9.0f);
+  prefs.end();
+
+  if (batteryDied && low < 3.80f) {  // ran flat since the last discharge we watched
+    calEmpty = constrain(0.7f * calEmpty + 0.3f * low, CAL_EMPTY_MIN, CAL_EMPTY_MAX);
+    putCal("vEmpty", calEmpty);
+    LOG("battery: learned empty = %.2f V (last seen %.2f V)\n", calEmpty, low);
+  }
+  if (plugged || batteryDied) {
+    if (low != 9.0f) putCal("vLow", 9.0f);  // a new discharge starts
+    if (plugged && !st.plugSince) st.plugSince = now ? now : 1;
+    return;
+  }
+  // On battery.
+  if (st.plugSince) {  // just came off the cable
+    const bool longCharge = now && st.plugSince > 1 && now - st.plugSince >= 3 * 3600;
+    st.plugSince = 0;
+    if (longCharge && v >= CAL_FULL_MIN) {
+      calFull = constrain(0.7f * calFull + 0.3f * v, CAL_FULL_MIN, CAL_FULL_MAX);
+      putCal("vFull", calFull);
+      LOG("battery: learned full = %.2f V\n", calFull);
+    }
+  }
+  if (v > calFull + 0.01f && v <= CAL_FULL_MAX) {  // a fuller cell than we thought
+    calFull = v;
+    putCal("vFull", calFull);
+  }
+  if (v < low - 0.02f) putCal("vLow", v);
+}
+
+// Typical Li-ion resting-voltage curve, stretched onto the learned empty..full range.
 int batteryPercent(float v) {
   if (v < 2.5f) return -1;  // no battery (USB only)
-  // Top point at 4.15 V: once the charger stops, a full cell settles around 4.15-4.2 V,
-  // and this board's divider reads a little low.
   static const float V[] = {3.40f, 3.50f, 3.60f, 3.65f, 3.70f, 3.75f, 3.80f, 3.90f, 4.00f, 4.08f, 4.15f};
   static const int P[] = {0, 5, 12, 20, 30, 40, 50, 65, 78, 90, 100};
+  v = V[0] + (v - calEmpty) * (V[10] - V[0]) / (calFull - calEmpty);
   if (v <= V[0]) return 0;
   for (int i = 1; i < 11; i++)
     if (v <= V[i]) return P[i - 1] + (int)((v - V[i - 1]) / (V[i] - V[i - 1]) * (P[i] - P[i - 1]));
@@ -397,6 +458,9 @@ void setup() {
   const float vbat = batteryVolts();
   delay(5);  // let the USB peripheral see a few frames
   uiCharging = Serial.isPlugged();
+  loadBatteryCal();
+  // Power came back with the RTC's time lost: the battery had run completely flat.
+  learnBattery(vbat, uiCharging, wake == Wake::PowerOn && rtcPresent && !rtcOk, now);
   int battPct = batteryPercent(vbat);
   // On battery the charge can only go down: ignore small upward noise in the reading.
   if (battPct >= 0 && st.lastBatt >= 0 && !uiCharging && battPct > st.lastBatt && battPct - st.lastBatt < 10)
@@ -406,8 +470,8 @@ void setup() {
   // Battery-life estimate: remember where the charge stood when we came off the cable.
   if (uiCharging || battPct < 0) st.battRefT = 0;
   else if (rtcOk && (st.battRefT == 0 || battPct > st.battRefPct)) st.battRefT = now, st.battRefPct = battPct;
-  LOG("\n#%lu wake=%d rtc=%s now=%lu vbat=%.2f (%d%%)\n", st.boots, (int)wake, rtcOk ? "ok" : "invalid", now,
-      vbat, battPct);
+  LOG("\n#%lu wake=%d rtc=%s now=%lu vbat=%.2f (%d%%, scale %.2f-%.2f V)\n", st.boots, (int)wake,
+      rtcOk ? "ok" : "invalid", now, vbat, battPct, calEmpty, calFull);
 
   if (battPct >= 0 && vbat < CRITICAL_BATT_V) {
     View c{Screen::Critical};

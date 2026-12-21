@@ -37,6 +37,7 @@ struct State {
   uint32_t chimedFor;  // meeting (key ^ start) the chime last played for
   uint32_t battRefT;   // on battery since (0 = on the cable or unknown)
   int8_t battRefPct;   // charge at battRefT
+  uint32_t plugSince;  // on the cable since (0 = on battery), for battery calibration
 };
 extern State st;
 
@@ -88,6 +89,7 @@ void setErr(const char *fmt, ...);
 uint32_t rtcNow();  // current UTC, 0 if unknown
 float batteryVolts();
 int batteryPercent(float v);  // -1 = no battery
+void batteryCalInfo(float &full, float &empty);  // learned scale, volts
 void fmtTime(uint32_t utc, char *out, size_t n);
 const char *dayLabel(uint32_t utc, uint32_t now);  // "", "Tomorrow" or weekday
 const char *weekday(uint32_t utc);

@@ -243,7 +243,9 @@ static bool infoScreen() {
   for (int i = 0; i < st.n; i++) alerting += eventAlerts(st.ev[i]);
   snprintf(l[3], sizeof l[3], "Meetings: %d, %d alert", st.n, alerting);
   snprintf(l[4], sizeof l[4], "%s", st.lastErr[0] ? st.lastErr : "No errors");
-  snprintf(l[5], sizeof l[5], "Wakes: %lu", st.boots);
+  float full, empty;
+  batteryCalInfo(full, empty);
+  snprintf(l[5], sizeof l[5], "Scale %.2f-%.2f V, %lu wakes", empty, full, st.boots);
   snprintf(l[6], sizeof l[6], "Wi-Fi: %d saved, %s", netCount(), st.wifiCached ? netAt(st.netIdx).ssid : "none in use");
   const char *lines[] = {l[0], l[7], l[1], l[2], l[3], l[4], l[5], l[6]};
   drawLines("Info", lines, 8, false);

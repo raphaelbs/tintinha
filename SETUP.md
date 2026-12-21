@@ -79,6 +79,7 @@ Every screen has a **status bar** at the top, like a phone:
 
 **About the battery %:** the board has no fuel gauge, and the charger chip's status pin isn't connected to the ESP32. The percentage is estimated from the battery voltage, so it's approximate, about ±5%.
 - **On battery:** the badge ignores small upward jumps, which are measurement noise, so the number only goes down.
+- **Self-calibrating scale:** the percentage comes from the battery voltage, on a scale the badge learns by itself. 100% is the resting voltage it sees right after a long charge (3 h or more on the cable), and 0% is the lowest voltage it saw before the battery last ran completely flat. It starts from typical Li-ion values (3.40-4.15 V) and gets closer to your cell after each full charge and each time the battery runs out. **Menu → Info** shows the current scale and, on battery, the measured "Lasts" estimate.
 - **On the cable:** the charger charges at 0.2 A. A full charge from empty takes about 5-6 hours with a typical 1000 mAh cell, and the board's own charge LED goes off when it's done. The ⚡ only shows when the cable goes to a computer; a wall charger also charges, but the board can't detect it.
 - **Calibrating:** leave it charging overnight; it should then read 95-100%. If it stays lower, tell me the voltage under **Menu → Info**, and we'll add a correction factor.
 
