@@ -348,6 +348,15 @@ constexpr int BAR_H = 20;
 
 static int shownPct() { return uiBattPct < 0 ? -1 : (uiBattPct + 2) / 5 * 5; }
 
+// Two arrows chasing each other around a circle, white on the black bar.
+static void drawSyncIcon(int cx, int cy) {
+  for (int r = 6; r <= 7; r++) display.drawCircle(cx, cy, r, GxEPD_WHITE);
+  display.fillRect(cx - 8, cy - 2, 4, 4, GxEPD_BLACK);  // gaps where the arrows point
+  display.fillRect(cx + 5, cy - 2, 4, 4, GxEPD_BLACK);
+  display.fillTriangle(cx - 10, cy - 2, cx - 3, cy - 2, cx - 6, cy + 2, GxEPD_WHITE);  // left: points down
+  display.fillTriangle(cx + 3, cy + 2, cx + 10, cy + 2, cx + 6, cy - 2, GxEPD_WHITE);  // right: points up
+}
+
 // Phone-style bar on every screen: title (menus) or signal bars on the left,
 // battery percentage + icon on the right.
 static void drawStatusBar(const char *title, bool online) {
@@ -365,10 +374,13 @@ static void drawStatusBar(const char *title, bool online) {
     }
     // Status screens are the last thing drawn before deep sleep, so they carry
     // the sleep mark. (While awake, the green LED is on.)
-    const char *mark = uiSyncing ? tr(S_SYNCING) : "zZ";
-    fitFont(mark, Font::Bold, Font::Small, 80);
-    at(32, 15);
-    put(fit(mark, 80));
+    if (uiSyncing) {
+      drawSyncIcon(40, 10);
+    } else {
+      useFont(Font::Bold);
+      at(32, 15);
+      put("zZ");
+    }
   }
   useFont(Font::Regular);
   const int pct = shownPct();
