@@ -52,6 +52,7 @@ O crachá usa a placa [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.
 
 - **Primeiro uso** — siga o [guia de configuração](SETUP.md) para conectar a agenda e cadastrar o Wi-Fi pelo celular.
 - **Crachá já configurado** — abra **Ajustes → Atualizações → Verificar agora** e escolha **Instalar** quando houver uma versão nova.
+- **Versão instalada** — aperte **PWR**. A versão aparece ao lado da bateria no topo do **Menu** e também em **Ajustes**.
 - **Na porta ou na mesa** — desative **Mostrar títulos** para preservar a privacidade. Quem prefere letras grandes pode escolher o tema **Placa**.
 
 As telas acima saíram do [simulador](test/simulate.sh) com uma agenda fictícia. O GitHub [compila o firmware e roda os testes](.github/workflows/release.yml) antes de publicar cada atualização.

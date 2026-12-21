@@ -38,7 +38,7 @@ After you edit `Code.gs`, use **Deploy → Manage deployments → Edit → Versi
 
 ## 2. Firmware
 
-If your badge already supports updates, use **Menu → Settings → Updates → Check now** to install the latest [release](https://github.com/raphaelbs/meeting-badge/releases/latest) over Wi-Fi. Your settings stay on the badge. The USB steps below are for initial setup or recovery.
+For badges running **v1.2.1 or later**, use **Menu → Settings → Updates → Check now** to install the latest [Tintinha release](https://github.com/raphaelbs/tintinha/releases/latest) over Wi-Fi. Your settings stay on the badge. The USB steps below are for initial setup or recovery.
 
 1. Edit `include/secrets.h`. It's already there with placeholder values; if it's missing, copy `include/secrets.example.h`. Fill in:
    ```c
@@ -97,6 +97,7 @@ Every screen has a **status bar** at the top, like a phone:
 - **PWR**: open the menu.
 
 **In the menu**
+- The top bar shows the installed firmware version beside the battery on both **Menu** and **Settings**. Viewing it works offline.
 - PWR (bottom) short = down, PWR long = up.
 - BOOT (top) short = select or toggle, BOOT long = back.
 - The menu closes by itself after 45 s.
@@ -162,7 +163,9 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 
 ## Updates over Wi-Fi
 
-**Moving from Meeting Badge to Tintinha.** Install **v1.2.1** before the repository moves. Earlier versions can only read the first redirect from GitHub. Version 1.2.1 checks `raphaelbs/tintinha` first and uses `raphaelbs/meeting-badge` while the new name returns 404. Check the installed version under **Menu → Settings → Updates → Version**.
+**Upgrading from Meeting Badge**
+
+Check **Menu → Settings → Updates → Version**. Starting with **v1.2.1**, the badge looks for releases at `raphaelbs/tintinha`. Older firmware reads just the first GitHub redirect from `raphaelbs/meeting-badge` and cannot discover updates after the rename. Badges still on **v1.2.0 or earlier** need a one-time recovery using the [firmware setup steps](#2-firmware) before Wi-Fi updates can resume.
 
 Every push to `main` that touches the firmware runs [the release workflow](.github/workflows/release.yml). GitHub builds `firmware.bin`, runs the tests and publishes the release only if both steps pass. The badge keeps its saved Wi-Fi networks and calendar link. The release build has no `secrets.h`.
 

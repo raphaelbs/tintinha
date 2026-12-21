@@ -115,6 +115,8 @@ static void menuAndUpgrade() {
     return memcmp(board.frames.at(i).data(), board.frames.at(j).data(), 20 * 25) == 0;
   };
   assert(!sameTitle(11, 12) && sameTitle(11, 14));
+  capture("menu", board.frames.at(0));
+  capture("ajustes", board.frames.at(4));
   capture("settings", board.frames.at(9));
   capture("editor", board.frames.at(11));
   expectAlarm(start - 600);
@@ -123,6 +125,60 @@ static void menuAndUpgrade() {
   assert(board.tones == std::vector<int>{reminderFrames} && board.connections == 1);
   expectAlarm(start - 60);
   puts("PASS  v1.1.0 settings, real button navigation, editing, saving and alert inside the menu");
+}
+
+static void menuVersion() {
+  // The actual top-level menus must show the running firmware even offline.
+  init("[" + meeting(0) + "]");
+  board.online = false;
+  wake(start - 1100, pwr, {{pwr, 0}, {pwr, 1700}, {pwr, 2000}, {pwr, 2300}, {boot, 2600},
+                          {boot, 3000, 700}, {boot, 4000, 700}});
+  assert(board.connections == 1 && board.updates == 1);
+  const auto menu = board.frames.at(0), settings = board.frames.at(4);
+  const auto header = [](const char *title, const char *version) {
+    Row blank{};
+    epdOn();
+    drawList(title, &blank, 1, 0, true, version);
+    epdOff();
+    return board.panel;
+  };
+  for (Str id : {S_MENU, S_SETTINGS}) {
+    const auto &actual = id == S_MENU ? menu : settings;
+    const auto expected = header(tr(id), fwVersion());
+    assert(!memcmp(actual.data(), expected.data(), 20 * 25));
+    assert(expected != header(tr(id), nullptr));
+  }
+  for (int lang = 0; lang < LANG_COUNT; lang++) {
+    cfg.lang = lang;
+    for (int pct : {-1, 5, 65, 100}) {
+      uiCharging = pct < 0 || pct == 100;
+      uiBattPct = pct;
+      // Locate the actual first lit pixel of the battery or USB indicator.
+      // The digits have different widths in the Latin and Chinese fonts.
+      const auto power = header("", nullptr);
+      auto lit = [](const Frame &f, int x, int y) {
+        return f[25 * y + x / 8] & (128 >> (x % 8));
+      };
+      int left = 200;
+      for (int y = 0; y < 20; y++)
+        for (int x = 0; x < left; x++)
+          if (lit(power, x, y)) left = x;
+      assert(left > 100 && left < 200);
+      for (Str id : {S_MENU, S_SETTINGS}) {
+        const auto plain = header(tr(id), nullptr);
+        const auto version = header(tr(id), fwVersion());
+        assert(plain != version);
+        for (int y = 0; y < 20; y++)
+          for (int x = left - 4; x < 200; x++)
+            assert(lit(power, x, y) == lit(version, x, y));
+        assert(!memcmp(&plain[500], &version[500], 4500));
+        if (pct == 100 || (lang == LANG_PT && pct < 0))
+          capture(std::string(id == S_MENU ? "menu-" : "ajustes-") + std::to_string(lang) +
+                  "-" + std::to_string(pct), version);
+      }
+    }
+  }
+  puts("PASS  offline Menu and Settings version, all languages, charging, battery and USB");
 }
 
 static void reminders() {
@@ -335,6 +391,7 @@ static void otaRename() {
 int main(int argc, char **argv) {
   output = argc > 1 ? argv[1] : nullptr;
   menuAndUpgrade();
+  menuVersion();
   reminders();
   earlyFinish();
   overlapping();

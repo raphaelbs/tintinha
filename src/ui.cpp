@@ -182,7 +182,7 @@ static void present(bool full, const std::function<void()> &draw) {
 // English, Portuguese, Spanish, French and German, and WenQuanYi (GB2312) for Chinese.
 // A string with characters beyond Latin-1 (say, a Chinese meeting title while the
 // badge is in Portuguese) switches to the Chinese font by itself.
-enum class Font { Small, Regular, Bold, Large, Huge };
+enum class Font { Compact, Small, Regular, Bold, Large, Huge };
 
 // Draws every pixel as a 2x2 block: the big Chinese headline is the 16 px font doubled.
 class Scale2 : public Adafruit_GFX {
@@ -206,6 +206,7 @@ static bool beyondLatin1(const char *s) {
 static const uint8_t *fontData(Font f, bool cjk) {
   if (cjk) {
     switch (f) {
+      case Font::Compact:
       case Font::Small: return u8g2_font_wqy12_t_gb2312;
       case Font::Regular:
       case Font::Bold: return u8g2_font_wqy14_t_gb2312;
@@ -213,6 +214,7 @@ static const uint8_t *fontData(Font f, bool cjk) {
     }
   }
   switch (f) {
+    case Font::Compact: return u8g2_font_helvR08_tf;
     case Font::Small: return u8g2_font_helvR10_tf;
     case Font::Regular: return u8g2_font_helvR12_tf;
     case Font::Bold: return u8g2_font_helvB12_tf;
@@ -359,7 +361,7 @@ static void drawSyncIcon(int cx, int cy) {
 
 // Phone-style bar on every screen: title (menus) or signal bars on the left,
 // battery percentage + icon on the right.
-static void drawStatusBar(const char *title, bool online) {
+static void drawStatusBar(const char *title, bool online, const char *version = nullptr) {
   display.fillRect(0, 0, 200, BAR_H, GxEPD_BLACK);
   textColor(GxEPD_WHITE);
   useFont(Font::Regular);
@@ -368,10 +370,25 @@ static void drawStatusBar(const char *title, bool online) {
   if (pct >= 0) snprintf(t, sizeof t, "%d%%", pct);
   const int tx = (pct < 0 ? 194 : 164) - textWidth(t);
   if (title) {
-    // Leave room for the charging bolt even with a long reminder title.
-    const int room = tx - 10 - (uiCharging && pct >= 0 ? 11 : 0);
+    // Lay out from the right so neither the version nor the title can
+    // overlap the charging bolt, the battery percentage or the USB label.
+    const int right = tx - (uiCharging && pct >= 0 ? 11 : 0);
+    int room = right - 10;
+    if (version) {
+      // Reserve a 6 px left margin, 5 px after the title and 6 px before power.
+      const String tag = String("v") + version;
+      useFont(Font::Small);
+      if (textWidth(title) + textWidth(tag.c_str()) > right - 17) useFont(Font::Compact);
+      const int x = right - 6 - textWidth(tag.c_str());
+      if (x >= 32) {
+        at(x, 14);
+        put(tag);
+        room = x - 11;
+      }
+    }
     fitFont(title, Font::Bold, Font::Regular, room);
-    at(6, 15);
+    if (version && textWidth(title) > room) fitFont(title, Font::Small, Font::Compact, room);
+    at(6, curFont == Font::Compact ? 14 : 15);
     put(fit(title, room));
   } else {  // 4 signal bars: filled = calendar in sync, outlined = offline
     for (int i = 0; i < 4; i++) {
@@ -999,10 +1016,10 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
 // ---------------------------------------------------------------- menu screens
 constexpr int ROW_H = 22, VISIBLE_ROWS = 8;
 
-void drawList(const char *title, const Row *rows, int n, int cursor, bool full) {
+void drawList(const char *title, const Row *rows, int n, int cursor, bool full, const char *version) {
   present(full, [&] {
     display.fillScreen(GxEPD_WHITE);
-    drawStatusBar(title, true);
+    drawStatusBar(title, true, version);
 
     const int first = constrain(cursor - VISIBLE_ROWS / 2 + 1, 0, max(0, n - VISIBLE_ROWS));
     useFont(Font::Regular);

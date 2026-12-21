@@ -317,7 +317,7 @@ static bool settingsMenu() {
     setRow(rows[3], tr(S_GROUP_SCREEN), ">");
     setRow(rows[4], tr(S_UPDATES), tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF));
     setRow(rows[5], tr(S_BACK));
-    drawList(tr(S_SETTINGS), rows, 6, cursor, false);
+    drawList(tr(S_SETTINGS), rows, 6, cursor, false, fwVersion());
     const Key k = waitKey();
     if (k == Key::None) return true;
     if (k == Key::Back || (k == Key::Select && cursor == 5)) return false;
@@ -473,7 +473,7 @@ void runMenu() {
     if (uiBattPct >= 0) snprintf(pct, sizeof pct, "%d%%", uiBattPct);
     setRow(rows[5], tr(S_BATTERY), pct);
     setRow(rows[6], tr(S_EXIT));
-    drawList(tr(S_MENU), rows, 7, cursor, full);
+    drawList(tr(S_MENU), rows, 7, cursor, full, fwVersion());
     full = false;
 
     const Key k = waitKey();

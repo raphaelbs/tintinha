@@ -178,7 +178,7 @@ struct Row {
 };
 void epdOn();
 void epdOff();
-void drawList(const char *title, const Row *rows, int n, int cursor, bool full);
+void drawList(const char *title, const Row *rows, int n, int cursor, bool full, const char *version = nullptr);
 void drawLines(const char *title, const char *const *lines, int n, bool full);
 void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full);
 
