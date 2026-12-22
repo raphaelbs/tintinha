@@ -73,7 +73,7 @@ static esp_err_t onHeader(esp_http_client_event_t *e) {
   return ESP_OK;
 }
 
-static int checkRelease(const char *repo) {
+static int checkRelease(const char *repo, int timeoutMs) {
   char url[96];
   snprintf(url, sizeof url, "https://github.com/%s/releases/latest", repo);
   esp_http_client_config_t c = {};
@@ -82,7 +82,7 @@ static int checkRelease(const char *repo) {
   c.disable_auto_redirect = true;
   c.crt_bundle_attach = esp_crt_bundle_attach;
   c.event_handler = onHeader;
-  c.timeout_ms = 10000;
+  c.timeout_ms = timeoutMs;
   c.buffer_size = 2048;
   locationTag[0] = 0;
   esp_http_client_handle_t h = esp_http_client_init(&c);
@@ -96,12 +96,12 @@ static int checkRelease(const char *repo) {
 
 // Only try the old name while the new repository doesn't exist. Use the
 // same repository for the version check and its matching firmware download.
-bool otaLatest(char *out, size_t n) {
+bool otaLatest(char *out, size_t n, int timeoutMs) {
   releaseRepo = REPO;
-  int status = checkRelease(releaseRepo);
+  int status = checkRelease(releaseRepo, timeoutMs);
   if (status == 404) {
     releaseRepo = OLD_REPO;
-    status = checkRelease(releaseRepo);
+    status = checkRelease(releaseRepo, timeoutMs);
   }
   if (status < 300 || status >= 400 || !locationTag[0]) return false;
   strlcpy(out, locationTag, n);

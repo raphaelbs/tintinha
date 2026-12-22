@@ -79,7 +79,7 @@ bool pollMenuPress() {
   return input.size || input.power.down || input.boot.down;
 }
 
-static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u) {
+static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u, bool keepWifi = false) {
   const uint32_t t0 = millis();
   uint32_t checkAt = 0;
   while (millis() - t0 < limit) {
@@ -87,8 +87,10 @@ static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u) {
     if (input.size) return input.pop();
     if (active || input.power.raw || input.boot.raw) { delay(5); continue; }
     const uint32_t spent = millis() - t0;
-    if (spent < checkAt) idleUntilKey(checkAt - spent);
-    else if (spent < limit) checkAt = spent + min(limit - spent, menuAlertDelayMs());
+    if (spent >= limit) break;
+    if (spent >= checkAt) checkAt = spent + min(limit - spent, menuAlertDelayMs());
+    else if (keepWifi) delay(min<uint32_t>(10, checkAt - spent));  // light sleep loses Wi-Fi
+    else idleUntilKey(checkAt - spent);
   }
   input = {};
   return Key::None;
@@ -106,30 +108,32 @@ static int move(int &cursor, Key k, int n) {
   return step;
 }
 
-// Use the normal menu controls without extending the confirmation window.
-// Return the final selection in prompt so the next partial update starts
-// from the image the user actually saw.
-bool waitEndConfirmation(View &prompt) {
-  const uint32_t now = rtcNow();
-  if (!now || now >= prompt.cur->e) return false;
-  const uint32_t limit = min<uint32_t>(END_CONFIRM_S, prompt.cur->e - now) * 1000u;
+// Use the normal controls without extending the deadline when PWR moves.
+// Keep the final choice in the view for a clean partial redraw on dismissal.
+Answer askConfirmation(View &prompt, const View *from, bool syncing, uint32_t until) {
+  showPrompt(prompt, from, syncing);
+  uint32_t limit = CONFIRM_S * 1000u;
+  if (until) {
+    const uint32_t now = rtcNow();
+    limit = now && now < until ? min<uint32_t>(CONFIRM_S, until - now) * 1000u : 0;
+  }
   const uint32_t start = millis();
-  bool confirmed = false;
+  Answer result = Answer::Timeout;
   for (;;) {
     const uint32_t elapsed = millis() - start;
     if (elapsed >= limit) break;
-    const Key k = waitKey(limit - elapsed);
-    if (k == Key::None || k == Key::Back || millis() - start >= limit) break;
-    if (k == Key::Select) {
-      confirmed = prompt.endChoice == 0;
+    const Key k = waitKey(limit - elapsed, prompt.dialog->keepWifi);
+    if (k == Key::None || millis() - start >= limit) break;
+    if (k == Key::Back || k == Key::Select) {
+      result = k == Key::Select && prompt.choice == 0 ? Answer::Confirm : Answer::Cancel;
       break;
     }
     const View before = prompt;
-    move(prompt.endChoice, k, 2);
-    renderSwap(before, false, prompt, false);
+    move(prompt.choice, k, 2);
+    showPrompt(prompt, &before, false);
   }
   input = {};
-  return confirmed;
+  return result;
 }
 
 static void setRow(Row &r, const char *text, const char *value = "", int8_t check = -1) {
@@ -367,45 +371,60 @@ static bool screenSettings() {
   });
 }
 
-// Check GitHub for a newer firmware and offer to install it.
+// Both entry points arrive with Wi-Fi connected. Only an explicit, fresh
+// BOOT tap in this dialog can start a download.
+bool offerInstall(const char *latest, const View *status) {
+  char current[48], available[48];
+  snprintf(current, sizeof current, tr(S_CURRENT_VERSION), fwVersion());
+  snprintf(available, sizeof available, tr(S_NEW_VERSION), latest);
+  const Confirmation question{S_UPDATES, S_INSTALL_NOW, current, available, S_INSTALL, true};
+  View prompt{Screen::Confirm};
+  prompt.battPct = uiBattPct;
+  prompt.dialog = &question;
+  // A scheduled sync right after a cancellation must not start the installation.
+  st.lastUpdateCheck = rtcNow();
+  waitRelease();  // discard any queued input from the check or calendar sync
+  const View *from = status && viewHash(*status) == st.shownHash ? status : nullptr;
+  const Answer answer = askConfirmation(prompt, from, status != nullptr);
+  if (answer != Answer::Confirm) {
+    wifiOff();
+    if (status) {
+      renderSwap(prompt, false, *status, false);
+      st.shownHash = viewHash(*status);
+    }
+    return answer == Answer::Timeout;
+  }
+
+  if (!status && dirty) saveSettings();  // a successful install bypasses menu exit
+  static char version[24];
+  strlcpy(version, latest, sizeof version);
+  drawUpdating(version, 0);
+  otaInstall(version, [](int pct) { drawUpdating(version, pct); });  // restarts on success
+  wifiOff();
+  const char *res[] = {tr(S_UPDATE_FAILED), "", "", tr(S_PRESS_ANY)};
+  drawLines(tr(S_UPDATES), res, 4, true);
+  const bool expired = waitKey((status ? CONFIRM_S : MENU_TIMEOUT_S) * 1000u) == Key::None;
+  if (status) {
+    epdOff();
+    st.shownHash = 0;
+  }
+  return expired;
+}
+
 static bool checkUpdateNow() {
   const char *wait[] = {tr(S_CHECKING)};
   drawLines(tr(S_UPDATES), wait, 1, false);
-  char latest[16] = "", line[48];
+  char latest[24] = "";
   const bool ok = connectWifi() && otaLatest(latest, sizeof latest);
-  if (!ok || !otaIsNewer(latest)) {
-    wifiOff();
-    snprintf(line, sizeof line, "%s", tr(ok ? S_UP_TO_DATE : S_CHECK_FAILED));
-    char cur[32];
-    snprintf(cur, sizeof cur, "%s: %s", tr(S_VERSION), fwVersion());
-    const char *res[] = {line, cur, "", tr(S_PRESS_ANY)};
-    drawLines(tr(S_UPDATES), res, 4, false);
-    return waitKey() == Key::None;
-  }
-  snprintf(line, sizeof line, tr(S_NEW_VERSION), latest);
-  static Row rows[2];
-  int cursor = 0;
-  for (;;) {
-    setRow(rows[0], tr(S_INSTALL));
-    setRow(rows[1], tr(S_BACK));
-    drawList(line, rows, 2, cursor, false);
-    const Key k = waitKey();
-    if (k == Key::None || k == Key::Back || (k == Key::Select && cursor == 1)) {
-      wifiOff();
-      return k == Key::None;
-    }
-    if (k == Key::Select) {
-      static char ver[16];
-      strlcpy(ver, latest, sizeof ver);
-      drawUpdating(ver, 0);
-      otaInstall(ver, [](int pct) { drawUpdating(ver, pct); });  // restarts on success
-      wifiOff();
-      const char *res[] = {tr(S_UPDATE_FAILED), "", "", tr(S_PRESS_ANY)};
-      drawLines(tr(S_UPDATES), res, 4, true);
-      return waitKey() == Key::None;
-    }
-    move(cursor, k, 2);
-  }
+  const bool newer = ok && otaIsNewer(latest);
+  if (newer && !otaIsBad(latest)) return offerInstall(latest);
+  wifiOff();
+  char cur[48];
+  snprintf(cur, sizeof cur, "%s: %s", tr(S_VERSION), fwVersion());
+  const Str message = !ok ? S_CHECK_FAILED : newer ? S_UPDATE_FAILED : S_UP_TO_DATE;
+  const char *res[] = {tr(message), cur, "", tr(S_PRESS_ANY)};
+  drawLines(tr(S_UPDATES), res, 4, false);
+  return waitKey() == Key::None;
 }
 
 static bool updateSettings() {
@@ -531,7 +550,6 @@ static bool settingsMenu() {
     const MenuItem items[] = {
       {S_GROUP_SYNC, sync}, {S_GROUP_WHICH}, {S_REMINDERS, cfg.reminders.count ? count : tr(S_OFF)},
       {S_TONES}, {S_GROUP_SCREEN},
-      {S_UPDATES, tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF)},
       {S_WEATHER, cfg.weatherEnabled && weather::city().name[0] ? weather::city().name :
                   tr(cfg.weatherEnabled ? S_ON : S_OFF)}, {S_W_BACK}
     };
@@ -548,7 +566,6 @@ static bool settingsMenu() {
         case S_REMINDERS: timedOut = reminderSettings(); break;
         case S_TONES: timedOut = toneSettings(); break;
         case S_GROUP_SCREEN: timedOut = screenSettings(); break;
-        case S_UPDATES: timedOut = updateSettings(); break;
         case S_WEATHER: timedOut = weatherSettings(); break;
         default: return false;
       }
@@ -561,23 +578,14 @@ static bool settingsMenu() {
 // ---------------------------------------------------------------- Wi-Fi
 // Returns true if the menu timed out.
 static bool forgetMenu(int net) {
-  static Row rows[2];
-  char text[64];
-  snprintf(text, sizeof text, tr(S_FORGET), netAt(net).ssid);
-  setRow(rows[0], text);
-  setRow(rows[1], tr(S_BACK));
-  int cursor = 1;  // start on Back so a double press can't delete
-  for (;;) {
-    drawList(tr(S_WIFI), rows, 2, cursor, false);
-    const Key k = waitKey();
-    if (k == Key::None) return true;
-    if (k == Key::Back || (k == Key::Select && cursor == 1)) return false;
-    if (k == Key::Select) {
-      forgetNet(net);
-      return false;
-    }
-    move(cursor, k, 2);
-  }
+  const Confirmation question{S_WIFI, S_FORGET_NETWORK, netAt(net).ssid, nullptr, S_FORGET};
+  View prompt{Screen::Confirm};
+  prompt.dialog = &question;
+  prompt.battPct = uiBattPct;
+  prompt.choice = 1;  // a double press must never delete a saved network
+  const Answer answer = askConfirmation(prompt);
+  if (answer == Answer::Confirm) forgetNet(net);
+  return answer == Answer::Timeout;
 }
 
 static bool wifiMenu() {
@@ -680,7 +688,8 @@ void runMenu() {
     if (uiBattPct >= 0) snprintf(pct, sizeof pct, "%d%%", uiBattPct);
     const MenuItem items[] = {
       {S_MEETINGS, count}, {S_WIFI, st.wifiCached ? netAt(st.netIdx).ssid : nullptr},
-      {S_SETTINGS}, {S_INFO, version.c_str()}, {S_BATTERY, pct}, {S_EXIT}
+      {S_SETTINGS}, {S_UPDATES, tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF)},
+      {S_INFO, version.c_str()}, {S_BATTERY, pct}, {S_EXIT}
     };
     constexpr int n = sizeof items / sizeof items[0];
     drawCarousel(nullptr, items, n, cursor, full, step);
@@ -694,6 +703,7 @@ void runMenu() {
         case S_MEETINGS: timedOut = meetingsMenu(); break;
         case S_WIFI: timedOut = wifiMenu(); break;
         case S_SETTINGS: timedOut = settingsMenu(); break;
+        case S_UPDATES: timedOut = updateSettings(); break;
         case S_INFO: timedOut = infoScreen(); break;
         case S_BATTERY: timedOut = batteryScreen(); break;
         default: timedOut = true; break;

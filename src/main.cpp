@@ -434,14 +434,18 @@ static View calendarView(uint32_t now) {
 // Once a day after a good sync: install a newer firmware from GitHub, if the user
 // allows it, the battery can take it, and no meeting is on right now.
 static void progressScreen(int pct);
-static char updVersion[16];
+static char updVersion[24];
+
+static bool updateWindow(uint32_t now) {
+  if (!uiCharging && uiBattPct >= 0 && uiBattPct < 30) return false;
+  const View v = calendarView(now);
+  return !v.cur && !v.reminders.start && v.reminders.nextAt > now + 60 &&
+         (!v.next || v.next->s > now + 60);
+}
 
 static void autoUpdate(uint32_t now) {
   if (!cfg.autoUpdate || (st.lastUpdateCheck && now - st.lastUpdateCheck < 20 * 3600)) return;
-  if (!uiCharging && uiBattPct >= 0 && uiBattPct < 30) return;
-  // Don't reboot over a reminder or between the first reminder and the meeting.
-  const View v = calendarView(now);
-  if (v.cur || v.reminders.start || v.reminders.nextAt <= now + 60) return;
+  if (!updateWindow(now)) return;
   st.lastUpdateCheck = now;
   if (!otaLatest(updVersion, sizeof updVersion) || !otaIsNewer(updVersion) || otaIsBad(updVersion)) return;
   progressScreen(0);
@@ -453,8 +457,10 @@ static void progressScreen(int pct) {
   drawUpdating(updVersion, pct);
 }
 
-// Updates `now` from the server clock on success.
-static void syncCalendar(uint32_t &now) {
+// A short BOOT tap checks on the existing connection, even if automatic
+// installs are off. Only a pending offer leaves the radio on for the caller.
+static bool syncCalendar(uint32_t &now, bool manualTap) {
+  bool offer = false;
   bool ok = false;
   uint32_t serverNow = 0;
   if (!calendarUrl()) {
@@ -468,7 +474,12 @@ static void syncCalendar(uint32_t &now) {
     st.lastSyncOk = now;
     st.fails = 0;
     st.lastErr[0] = 0;
-    autoUpdate(now);
+    if (!manualTap) {
+      autoUpdate(now);
+    } else if (otaLatest(updVersion, sizeof updVersion, 4000)) {
+      offer = otaIsNewer(updVersion) && !otaIsBad(updVersion);
+      if (!offer) st.lastUpdateCheck = now;
+    }
     // Borrow the calendar connection. Let due or imminent alerts go
     // first and keep weather failures independent of calendar errors.
     if (cfg.weatherEnabled) {
@@ -478,9 +489,10 @@ static void syncCalendar(uint32_t &now) {
           (!v.next || v.next->s > now + 30)) weather::refresh(now);
     }
   }
-  wifiOff();
+  if (!offer) wifiOff();
   if (!ok) st.fails = min<int>(st.fails + 1, 20);
   scheduleNextSync(now, ok);
+  return offer;
 }
 
 // ---------------------------------------------------------------- sleep
@@ -599,13 +611,16 @@ static bool askToEndMeeting(uint32_t &now, int battPct, float vbat) {
   const View before = buildView(now, battPct, vbat);
   if (before.screen != Screen::Busy) return false;
   const Event target = *before.cur;  // filtering can move the cached events
-  View prompt{Screen::ConfirmEnd};
-  prompt.cur = &target;
+  char from[8], to[8], hours[20];
+  fmtTime(target.s, from, sizeof from);
+  fmtTime(target.e, to, sizeof to);
+  snprintf(hours, sizeof hours, "%s - %s", from, to);
+  const Confirmation question{S_MEETINGS, S_MEETING_OVER, hours, cfg.showTitles ? eventTitle(target) : nullptr};
+  View prompt{Screen::Confirm};
+  prompt.dialog = &question;
   prompt.battPct = battPct;
-  if (viewHash(before) == st.shownHash) renderSwap(before, false, prompt, false);
-  else render(prompt);
-
-  const bool confirmed = waitEndConfirmation(prompt);
+  const View *shown = viewHash(before) == st.shownHash ? &before : nullptr;
+  const bool confirmed = askConfirmation(prompt, shown, false, target.e) == Answer::Confirm;
   const uint32_t after = rtcNow();
   if (after) now = after;
   if (confirmed && target.s <= after && after < target.e) filterEndedMeetings(&target);
@@ -767,11 +782,22 @@ void setup() {
       playAlerts(before);
       pwrPressed = requested;
     }
-    syncCalendar(now);
+    const bool offer = syncCalendar(now, manualTap);
     detachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR));
     // A slow or failed sync may have crossed another reminder or meeting boundary.
     const uint32_t afterSync = rtcNow();
     if (afterSync) now = afterSync;
+    if (offer) {
+      // Give an explicit menu press and imminent calendar alerts priority.
+      if (pwrPressed || !updateWindow(now)) wifiOff();
+      else {
+        const View status = buildView(now, battPct, vbat);
+        offerInstall(updVersion, &status);
+        markShown = false;
+        const uint32_t afterPrompt = rtcNow();
+        if (afterPrompt) now = afterPrompt;
+      }
+    }
   }
   if (syncDue && pwrPressed && wake != Wake::PwrButton) {
     LOG("PWR pressed during sync: opening menu\n");

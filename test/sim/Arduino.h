@@ -53,7 +53,8 @@ using Frame = std::array<uint8_t, 5000>;
 struct Device {
   uint32_t epoch = 0, ms = 0, timer = 0;
   uint64_t wake = 0, wakeSources = 0;
-  bool usb = false, online = true;
+  bool usb = false, online = true, wifiActive = false;
+  int forgotten = -1;
   int adc = 1950, connections = 0, updates = 0;
   uint32_t networkDelay = 0;
   int interruptPin = -1;

@@ -12,6 +12,7 @@ inline uint64_t esp_sleep_get_ext1_wakeup_status() { return sim::board.wake; }
 inline void esp_sleep_enable_timer_wakeup(uint64_t us) { sim::board.timer = us / 1000; }
 inline void esp_sleep_enable_ext1_wakeup(uint64_t mask, int) { sim::board.wakeSources = mask; }
 inline void esp_light_sleep_start() {
+  assert(!sim::board.wifiActive);
   uint32_t wait = sim::board.timer;
   for (auto p : sim::board.presses)
     if (p.at > millis()) wait = min(wait, p.at - millis());

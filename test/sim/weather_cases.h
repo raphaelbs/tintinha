@@ -22,7 +22,7 @@ static String forecast(uint32_t first) {
 
 static Buttons settings() {
   Buttons b;
-  b.settings(); b.down(6); b.select();
+  b.settings(); b.down(5); b.select();
   return b;
 }
 
@@ -62,8 +62,8 @@ static void schedule() {
       assert(url.find(secret) == String::npos);
   assert(!strcmp(city().name, "Recife") && at(start - 1).celsius == 25);
   assert(board.panel != off && at(start - 1).sky == Sky::Clear);
-  capture("clima-off", board.frames.at(10));
-  capture("clima-on", board.frames.at(12));
+  capture("clima-off", board.frames.at(9));
+  capture("clima-on", board.frames.at(11));
   capture("clima-live", board.panel);
   expectAlarm(start);
   const int connections = board.connections;
@@ -118,8 +118,8 @@ static void locations() {
   assert(board.weatherRequests[2].find(query + (sampleLanguage == LANG_EN ? "en" : "pt")) != String::npos);
   assert(board.weatherRequests[3].find("latitude=-23.55&longitude=-46.64&") != String::npos);
   assert(!strcmp(city().name, "São Paulo") && !strcmp(city().country, "BR"));
-  capture("clima-qr", board.frames.at(13));
-  capture("clima-results", board.frames.at(16));
+  capture("clima-qr", board.frames.at(12));
+  capture("clima-results", board.frames.at(15));
   wake(start - 950, -1);
   assert(!strcmp(city().name, "São Paulo") && board.weatherRequests.size() == 4);
   board.network = 1;

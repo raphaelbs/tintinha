@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run after pio run, sharing its libraries. Pass a directory for PBM screens and WAV tones.
+# Run after pio run. Pass a directory for PBMs, tones and a slow-motion replay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 deps="${PLATFORMIO_LIBDEPS_DIR:-.pio/libdeps}/epaper154"
@@ -34,5 +34,16 @@ g++ -std=gnu++17 -O1 -ffunction-sections -fdata-sections -Wl,--gc-sections -DARD
   -Itest/sim -I"$tmp" -Iinclude -Ilib/qrcodegen -I"$gfx" -I"$fonts" -I"$deps/ArduinoJson/src" \
   "$gfx/Adafruit_GFX.cpp" "$fonts/U8g2_for_Adafruit_GFX.cpp" "$tmp/fonts.o" "$tmp/qr.o" \
   src/{main,menu,ui,reminders,i18n,holidays,audio,ota,weather,portal}.cpp test/sim/scenarios.cpp -o "$tmp/simulate"
-if [[ $# -gt 0 ]]; then mkdir -p "$1"; fi
-timeout 30 "$tmp/simulate" "$@"
+if [[ $# -eq 0 ]]; then
+  timeout 30 "$tmp/simulate"
+else
+  mkdir -p "$1"
+  # A failing scan is the most useful one to see. Keep the exit status
+  # even if we successfully build a replay of the offending transition.
+  status=0
+  timeout 30 "$tmp/simulate" "$1" "${2:-pt}" "$tmp/scans" || status=$?
+  if [[ -s "$tmp/scans" ]]; then
+    python3 test/sim/replay.py "$tmp/scans" "$1/motion.html" "${2:-pt}"
+  fi
+  exit "$status"
+fi

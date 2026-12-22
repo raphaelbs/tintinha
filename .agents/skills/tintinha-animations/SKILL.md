@@ -1,6 +1,6 @@
 ---
 name: tintinha-animations
-description: Design, simulate or debug motion on Tintinha's 200 × 200 e-paper badge. Use for the 3D drop (Gota 3D), carousel perspective, BOOT sync feedback, missed taps during refresh, flicker, ghosting or residual ink (rastro).
+description: Design and test Tintinha's 200 × 200 e-paper animations and screen transitions. Use for Gota 3D, BOOT sync, confirmation dialogs, partial refresh, missed taps, overlapping labels, flashes, ghosting or residual ink (rastro).
 ---
 
 # Tintinha e-paper animations
@@ -14,6 +14,7 @@ Work from the firmware's drawing functions. A simulator frame represents a reque
 | Menu or Settings click | `pollMenuPress` and `waitKey` in `src/menu.cpp`, `drawCarousel` and `animateTransition` in `src/ui.cpp` | A short PWR advances, a hold reverses. BOOT selects, a hold goes back. Preserve the input order, wraparound and the motion preference. |
 | Vertical drop | `verticalCarousel`, `dropTile`, `dropCaption` and `src/menu_icons.h` | The incoming icon descends and splashes on landing. Reverse travel skips the impact. Keep the battery fixed at top right. Only the selected Info item shows the firmware version. Settings shares a line with its dots. The main carousel has no title. |
 | Manual sync from sleep | `showStatus` in `src/main.cpp`, `renderSyncStart` and `syncPose` | A short BOOT while free gives feedback before Wi-Fi. Keep the reminder time visible and preserve a PWR tap during sync. |
+| Confirmation or return from a dialog | `askConfirmation` in `src/menu.cpp`, `showPrompt` and `drawPrompt` in `src/ui.cpp` | Reuse the same two choices. PWR changes only the selection rows. Restore from the last displayed choice, including Cancel and timeout. Check both the live menu buffer and a wake from sleep. |
 | Ordinary status or selection change | `viewHash`, `renderSwap` and `present` | Reconstruct the previous image only when its hash matches. Include new pixel-affecting state in the hash. Use a full repaint if the previous image is unknown. |
 
 Design the final pose first. Keep the selected 48 px drop solid and use outlined 22 px and 28 px drops for the four neighbors. Project the outline one scanline at a time. `drawSmallIcon` in `src/menu_icons.h` draws the 11 × 11 glyphs at native resolution. Check that each has a gap to its outline. Preserve the saved offsets and the existing values of `Motion`.
@@ -22,7 +23,14 @@ Design the final pose first. Keep the selected 48 px drop solid and use outlined
 
 Use one bounded burst per intentional interaction. Poll both keys during the whole display wait, including full repaints and settling. Keep sampling when events are already queued. Use the press and release times to distinguish a tap from a hold. A pending key can skip the remaining poses, but each step must settle and reach HOLD before the next action. Keep BOOT sync feedback outside the menu queue. Scheduled syncs, idle time and countdown ticks should stay quiet.
 
-For an outline that survives a full refresh, a change to scan masks or a new moving region, read [Pulse balance and residual ink](references/ghosting.md).
+## Review the whole transition
+
+Test the source, motion, settling, idle image and exit. A clean destination and balanced pulses can hide a flash of overlapping labels. For a new transition, flicker, a persistent outline or a change to the masks, read [Pulse balance and residual ink](references/ghosting.md).
+
+1. Match the user's button sequence. Include a single tap, the last tap of a burst, a reversal during a refresh and a return to sleep when relevant. Compare with motion off. Check stationary regions against the source and the destination against a clean render.
+2. Run the host tests. The panel mock checks the two mask planes against the independent drawing at each refresh. `auditScan` checks every short scan through HOLD, including those after the last pose. For carousel steps use `checkLanding` with an independently expected destination too.
+3. Open `motion.html` in the captures directory. Step past landing to HOLD. Inspect the drawing, controller target and gray pulse model together. If the report flags a scan, fix the mismatch before relying on the final PBM. With a field regression, check that the failing firmware actually trips the new test.
+4. State which checks ran on the host and which ran on a badge. A simulated pass cannot establish physical ghosting, contrast or timing.
 
 ## Check the firmware
 
@@ -35,9 +43,9 @@ export PLATFORMIO_LIBDEPS_DIR="${PLATFORMIO_LIBDEPS_DIR:-$PWD/.pio/libdeps}"
 pio run -e epaper154
 screens=$(mktemp -d)
 bash test/simulate.sh "$screens"
-printf 'Frames saved in %s\n' "$screens"
+printf 'Replay saved in %s/motion.html\n' "$screens"
 ```
 
 Append `en` to the simulation command for English captures. Inspect the 200 × 200 PBMs at integer zoom. For example, `drop3d-main-3-next-0.pbm` through `-next-4.pbm` lead to `drop3d-main-3.pbm`. The index identifies the **destination**. Inspect reverse frames as well. The corresponding BOOT sequences start with `boot-` and `boot-countdown-`.
 
-Extend the affected scenario in `test/sim/scenarios.cpp`. Use `checkFiveDrops` for the outlines and five labels, `checkTurn` for direction, wrap and static regions, `motionSettings` for the toggle and slow displays, `rapidMenuTaps` for four PWR taps to Battery or five to Exit, followed by BOOT during a refresh, and `bootFeedback` and `powerDuringSync` for sleep transitions. Distinguish pixel comparisons, controller commands and actual observations on a badge when reporting results.
+Extend the affected scenario in `test/sim/scenarios.cpp`. Use `checkFiveDrops` for the outlines, `checkTurn` for direction and stationary regions, `motionSettings` for slow displays and `rapidMenuTaps` for five taps to Battery or six to Exit. For sleep and dialog transitions see `bootFeedback`, `powerDuringSync`, `endMenu` and `test/sim/update_cases.h`. Give `wake` a fourth argument naming the sequence to include its animated steps in the replay.

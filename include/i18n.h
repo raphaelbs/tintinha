@@ -102,7 +102,9 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(UPDATING,      "Updating...", "Atualizando...", "Actualizando...", "Mise à jour...", "Aktualisiere...", "正在更新...") \
   X(DONT_UNPLUG,   "Restarts by itself", "Reinicia sozinho", "Se reinicia solo", "Redémarre seul", "Startet neu", "将自动重启") \
   X(UP_TO_DATE,    "Up to date", "Atualizado", "Actualizado", "À jour", "Aktuell", "已是最新") \
+  X(CURRENT_VERSION,"Current: v%s", "Atual: v%s", "Actual: v%s", "Actuelle : v%s", "Aktuell: v%s", "当前版本：v%s") \
   X(NEW_VERSION,   "New: v%s", "Nova: v%s", "Nueva: v%s", "Nouvelle : v%s", "Neu: v%s", "新版本：v%s") \
+  X(INSTALL_NOW,   "Update now?", "Atualizar agora?", "¿Actualizar ahora?", "Mettre à jour ?", "Jetzt updaten?", "现在更新吗？") \
   X(INSTALL,       "Install", "Instalar", "Instalar", "Installer", "Installieren", "安装") \
   X(CHECK_FAILED,  "Couldn't check", "Não deu para verificar", "No se pudo buscar", "Échec de vérification", "Prüfung fehlgeschlagen", "检查失败") \
   X(UPDATE_FAILED, "Update failed", "Falha na atualização", "Falló la actualización", "Échec de mise à jour", "Update fehlgeschlagen", "更新失败") \
@@ -137,7 +139,8 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(CLEARED_1,     "Per-meeting choices", "Escolhas por reunião", "Elecciones por reunión", "Choix par réunion", "Auswahl pro Termin", "已清除每个会议的") \
   X(CLEARED_2,     "cleared. Defaults apply", "apagadas. O padrão vale", "borradas. Se aplican los", "effacés. Les réglages par", "gelöscht. Es gelten", "单独选择，所有会议") \
   X(CLEARED_3,     "to every meeting again.", "de novo para todas.", "valores por defecto.", "défaut s'appliquent.", "wieder die Standards.", "恢复默认设置。") \
-  X(FORGET,        "Forget %s", "Esquecer %s", "Olvidar %s", "Oublier %s", "%s vergessen", "忘记 %s") \
+  X(FORGET_NETWORK,"Forget network?", "Esquecer rede?", "¿Olvidar red?", "Oublier le réseau ?", "Netz vergessen?", "忘记网络？") \
+  X(FORGET,        "Forget", "Esquecer", "Olvidar", "Oublier", "Vergessen", "忘记") \
   X(IN_USE,        "in use", "em uso", "en uso", "utilisé", "aktiv", "使用中") \
   X(ADD_NET,       "+ Add network", "+ Adicionar rede", "+ Añadir red", "+ Ajouter un réseau", "+ Netz hinzufügen", "+ 添加网络") \
   X(ADD_NET_FULL,  "+ Add (replaces last)", "+ Adicionar (troca a última)", "+ Añadir (reemplaza la última)", "+ Ajouter (remplace le dernier)", "+ Hinzufügen (ersetzt letztes)", "+ 添加（替换最后一个）") \

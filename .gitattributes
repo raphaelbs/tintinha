@@ -3,6 +3,7 @@ art/quintal/*.pbm binary
 # Keep the existing CRLF sources intact when checking these diffs.
 SETUP.md whitespace=cr-at-eol
 include/app.h whitespace=cr-at-eol
+include/config.h whitespace=cr-at-eol
 include/i18n.h whitespace=cr-at-eol
 src/menu.cpp whitespace=cr-at-eol
 src/ui.cpp whitespace=cr-at-eol

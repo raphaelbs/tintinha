@@ -1,5 +1,6 @@
 #pragma once
 #include <Adafruit_GFX.h>
+#include "motion.h"
 
 // Adafruit GFX and the U8g2 fonts do the real drawing. Replace only the panel:
 // it retains its pixels through sleep and applies the two masks from fastScan.
@@ -7,9 +8,11 @@ constexpr uint16_t GxEPD_BLACK = 0, GxEPD_WHITE = 0xffff;
 struct GxEPD2_154_D67 {
   static constexpr int HEIGHT = 200;
   bool _init_display_done = false, _power_is_on = false;
-  uint8_t command = 0;
+  uint8_t command = 0, control = 0;
   bool motion = false, driving = false;
-  sim::Frame black{};
+  const uint8_t *drawing = nullptr;  // independent of the two controller masks
+  sim::Frame black{}, white{};
+  bool haveBlack = false, haveWhite = false;
   uint8_t level[40000]{};
   void (*busy)(const void *) = nullptr;
   GxEPD2_154_D67(int, int, int, int) {}
@@ -24,10 +27,19 @@ struct GxEPD2_154_D67 {
   void _writeCommand(uint8_t c) {
     assert(c != 0x30);  // never program waveform memory
     command = c;
+    if (c != 0x20) return;
+    // Writing either RAM plane alone has no visible effect. Only the
+    // refresh activation consumes the pair. Power on/off must stay idle.
+    if (control == 0x0C) {
+      assert(haveBlack && haveWhite);
+      activate();
+      haveBlack = haveWhite = false;
+    } else {
+      assert((control == 0xC0 || control == 0x03) && !haveBlack && !haveWhite && !driving);
+    }
   }
-  void _writeData(uint8_t) {}
+  void _writeData(uint8_t value) { if (command == 0x22) control = value; }
   void _writeData(const uint8_t *data, uint16_t size) {
-    auto &panel = sim::board.panel;
     if (command == 0x32) {
       assert(!driving && size == 153 && data[1] == 0 && data[37] == 0);
       motion = data[60] == 0;
@@ -35,16 +47,25 @@ struct GxEPD2_154_D67 {
       return;
     }
     if (command != 0x24 && command != 0x26) return;
-    assert(size == panel.size());
-    if (command == 0x26) { memcpy(black.data(), data, size); return; }
+    assert(size == black.size());
+    bool &ready = command == 0x26 ? haveBlack : haveWhite;
+    assert(!ready);
+    memcpy((command == 0x26 ? black : white).data(), data, size);
+    ready = true;
+  }
+  void activate() {
+    auto &panel = sim::board.panel;
     bool any = false;
-    for (int i = 0; i < size; i++) {
-      assert(!(black[i] & data[i]));
-      const uint8_t target = (panel[i] & ~black[i]) | data[i];
-      if (motion) {
+    for (size_t i = 0; i < panel.size(); i++) {
+      assert(!(black[i] & white[i]));
+      const uint8_t target = (panel[i] & ~black[i]) | white[i];
+      if (!motion) {
+        assert(target == drawing[i]);
+        assert((black[i] | white[i]) == (panel[i] ^ drawing[i]));
+      } else {
         // Start at a settled black (0) or white (8). A short drive can
         // move one level, even when the target reversed on the last scan.
-        const uint8_t drive = black[i] | data[i];
+        const uint8_t drive = black[i] | white[i];
         any |= drive;
         for (int b = 0; b < 8; b++) {
           uint8_t &ink = level[i * 8 + b];
@@ -53,7 +74,7 @@ struct GxEPD2_154_D67 {
           const int goal = (target & bit) ? 8 : 0;
           assert((ink != goal) == ((drive & bit) != 0));
           if (drive & bit) {
-            const int delta = (data[i] & bit) ? 1 : -1;
+            const int delta = (white[i] & bit) ? 1 : -1;
             ink += delta;
             sim::board.netDrive[i * 8 + b] += delta;
             assert(ink <= 8);
@@ -62,6 +83,7 @@ struct GxEPD2_154_D67 {
       }
       panel[i] = target;
     }
+    if (motion) sim::auditScan(drawing, level, !any);
     if (motion && any) {
       driving = true;
       sim::board.scans.push_back(panel);
@@ -82,9 +104,9 @@ struct GxEPD2_BW : Adafruit_GFX {
   uint8_t _buffer[200 * H / 8]{};
   GxEPD2_BW(Driver driver) : Adafruit_GFX(200, H), epd2(driver) {}
   void setFullWindow() {}
-  void init(int, bool, int, bool) {}
+  void init(int, bool, int, bool) { epd2.drawing = _buffer; }
   void hibernate() {
-    assert(!epd2.driving && !epd2.busy);
+    assert(!epd2.driving && !epd2.busy && !epd2.haveBlack && !epd2.haveWhite);
     // A wrong previous-frame assumption in renderSwap would leave stale pixels.
     assert(memcmp(_buffer, sim::board.panel.data(), sizeof _buffer) == 0);
   }

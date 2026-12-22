@@ -21,7 +21,7 @@ The badge downloads your schedule over Wi-Fi, then uses its own clock for remind
 ## Get started
 
 - **Building your first badge?** The [setup guide](SETUP.md) walks you through the [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), the [Google Apps Script relay](relay/Code.gs) and Wi-Fi setup from your phone.
-- **Already running v1.2.1 or later?** Open **Settings → Updates → Check now** and choose **Install**. After the restart, open the menu with **PWR** and highlight **Info** to see the installed version. It also appears under **Settings → Updates → Version**.
+- **Already running v1.2.1 or later?** Open **Updates → Check now** from the main menu and choose **Install**. On v1.2.1 through v1.7.0, look under **Settings → Updates**. After the restart, press **PWR** and highlight **Info** to see the installed version.
 - **Sharing your workspace?** Turn off **Settings → Screen & sound → Show titles** to hide meeting names on the status and confirmation screens.
 
 ## Two buttons
@@ -30,7 +30,7 @@ The badge downloads your schedule over Wi-Fi, then uses its own clock for remind
 | --- | --- | --- |
 | Tap **PWR** | Open the menu | Move down |
 | Hold **PWR** | Open the menu | Move up |
-| Tap **BOOT** | Sync while free, or ask to finish the current meeting | Select |
+| Tap **BOOT** | Sync and check for firmware while free, or ask to finish the current meeting | Select |
 | Hold **BOOT** | Enter USB mode for 60 seconds | Go back |
 
 ### A 10 AM meeting
@@ -69,13 +69,15 @@ Weather is off by default. When you enable it, [IPWhois](https://ipwhois.io/docu
 ## A drop with every tap
 
 <p align="center">
-  <img src="docs/gota-3d.gif" width="36%" alt="The carousel moves from Wi-Fi to Settings, then shows the firmware version under Info">
+  <img src="docs/gota-3d.gif" width="36%" alt="The carousel moves from Wi-Fi through Settings and Updates to Info, which shows the installed version">
   <img src="docs/animations.png" width="36%" alt="Animations selected in Screen and sound, with the battery in the upper right">
 </p>
 
 Tap **PWR** to open the **3D drop** carousel. The filled drop marks your selection, with two outlined drops above and two below. Tap again to bring the next item down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
 
-Quick taps count separately, even if the drop is still moving. From **Meetings**, tap **PWR** four times to reach **Battery** and **BOOT** to open the chart. A fifth tap of **PWR** takes you to **Exit**.
+Quick taps count separately, even if the drop is still moving. From **Meetings**, three **PWR** taps reach **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**.
+
+**Is there a new version?** A short **BOOT** press while free checks [GitHub Releases](https://github.com/raphaelbs/tintinha/releases/latest) on the same connection as a successful calendar sync. If a new version is ready, Tintinha shows the installed and available versions. Tap **BOOT** again to install, or **PWR** then **BOOT** to cancel. Holding **BOOT** or waiting ten seconds also cancels. This works with automatic updates turned off. [When updates wait](SETUP.md#updates-over-wi-fi).
 
 Turn on **Settings → Screen & sound → Animations** to see the drop land and splash. Fast refresh is [experimental](SETUP.md#menu-effects), so new badges start with animations off. Updates keep your motion preference.
 
@@ -124,6 +126,6 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
 
 ## Before a release
 
-The [simulator](test/simulate.sh) runs the firmware with a fictional calendar, simulated buttons and a 200 × 200 display. It produced every screen on this page. The [release workflow](.github/workflows/release.yml) builds the ESP32 firmware and runs the tests before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi).
+The [simulator](test/simulate.sh) runs the firmware with a fictional calendar, simulated buttons and a 200 × 200 display. It produced every screen on this page. Run it with a capture directory and open `motion.html` to step through each pulse, including the settling phase after a drop lands. The [release workflow](.github/workflows/release.yml) builds the ESP32 firmware and runs the tests before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi).
 
 Two Codex skills live in this repository. Use [`$tintinha-animations`](.agents/skills/tintinha-animations/SKILL.md) to design a transition or trace residual ink on the display. Use [`$tintinha-ota`](.agents/skills/tintinha-ota/SKILL.md) to simulate an upgrade from an older badge and verify the published firmware.

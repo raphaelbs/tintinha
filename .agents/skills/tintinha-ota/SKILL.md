@@ -17,6 +17,6 @@ Identify the requested scope first. A local test, a publication and a check of a
 
 - An authorized push uses the normal workflow. Record the commit SHA. Follow its **Release** run through build, simulation and publication. Inspect failed or skipped steps before retrying. Check for an existing tag and asset before considering a rerun.
 - [Verify the published update](references/verify.md) against the intended commit, GitHub's first redirect and the actual ESP32-S3 binary. Use the same checks independently for a read-only request.
-- If a badge cannot find an update, compare the version on **Settings → Updates → Version** with the version found by the installed client. Check automatic scheduling, manual lookup and rollback separately.
+- If a badge cannot find an update, compare the version on **Updates → Version** (under **Settings** through v1.7.0) with the version found by the installed client. Check automatic scheduling, manual lookup and rollback separately.
 
 Report the candidate or published tag, commit and run link when available, tests performed, asset size and digest when verified, and any outstanding hardware check. Only report installation after confirmation on the badge following restart.

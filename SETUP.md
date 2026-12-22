@@ -38,7 +38,7 @@ After you edit `Code.gs`, use **Deploy → Manage deployments → Edit → Versi
 
 ## 2. Firmware
 
-For badges running **v1.2.1 or later**, use **Menu → Settings → Updates → Check now** to install the latest [Tintinha release](https://github.com/raphaelbs/tintinha/releases/latest) over Wi-Fi. Your settings stay on the badge. The USB steps below are for initial setup or recovery.
+Use **Menu → Updates → Check now** to install the latest [Tintinha release](https://github.com/raphaelbs/tintinha/releases/latest) over Wi-Fi. On **v1.2.1 through v1.7.0**, open **Menu → Settings → Updates → Check now**. Your settings stay on the badge. The USB steps below are for initial setup or recovery.
 
 1. Edit `include/secrets.h`. It's already there with placeholder values; if it's missing, copy `include/secrets.example.h`. Fill in:
    ```c
@@ -93,11 +93,11 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 | `! offline since 13:32` | Showing cached meetings; sync has failed for more than 2 h |
 
 **Buttons while it sleeps**
-- Tap **BOOT** during a meeting to finish it early. Outside a meeting, tap **BOOT** to sync the calendar. A drop turns into two arrows before Wi-Fi connects. The screen shows **Syncing...** until the attempt finishes. During a reminder, only the bell changes so the minutes and start time remain visible. Hold **BOOT** for about 1 s to stay awake for flashing.
+- Tap **BOOT** during a meeting to finish it early. Outside a meeting, tap **BOOT** to sync the calendar and [check for firmware](#updates-over-wi-fi). A drop turns into two arrows before Wi-Fi connects. The screen shows **Syncing...** until the attempt finishes. During a reminder, only the bell changes so the minutes and start time remain visible. Hold **BOOT** for about 1 s to stay awake for flashing.
 - **PWR**: open the menu.
 
 **In the menu**
-- **Menu** and **Settings** enlarge the selected icon. Dots show your position. Highlight **Info** to see the installed version below its name, even offline. It also appears under **Settings → Updates → Version**.
+- **Menu** and **Settings** enlarge the selected icon. Dots show your position. Highlight **Info** to see the installed version below its name, even offline. It also appears under **Updates → Version**.
 - Tap **PWR** (bottom) to go forward or down. Hold it to go back one item or up. Navigation wraps at both ends.
 - Tap **BOOT** (top) to select or toggle. Hold it to go back one level.
 - The menu closes by itself after 45 s.
@@ -124,10 +124,10 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 | Settings → Screen & sound → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
 | Settings → Screen & sound → Animations | Tap BOOT to turn fast menu and manual sync animations on or off. The 3D drop layout stays the same. |
 | Settings → Screen & sound → Battery | Tap BOOT to cycle through Both (default), Percentage and Icon. The choice applies throughout the badge. |
-| Settings → Updates → Automatic | Once a day, after a sync, install a newer firmware from GitHub Releases with 30%+ battery or on the cable. Updates wait while a reminder is imminent or visible and during meetings. |
-| Settings → Updates → Check now | Look for a newer firmware right away and offer to install it |
-| Settings → Updates → Version | The firmware running now |
 | Settings → Weather | Enable weather, see the city, correct it by QR code, locate by IP, refresh the forecast or view sources |
+| Updates → Automatic | Allow a daily automatic installation after a background sync. Battery and meeting conditions apply. |
+| Updates → Check now | Look for a newer firmware right away and offer to install it |
+| Updates → Version | The firmware running now |
 | Info | Highlight to see the firmware version. Open to check the battery, last and next sync, meeting counts and last error. |
 | Battery | Chart of the charge over the last days, with time on the cable marked. A point is saved only when the badge wakes up anyway (syncs, meetings, buttons), so it costs no extra battery. The history starts over if the battery runs completely flat. |
 | Exit | Return to the status screen |
@@ -140,13 +140,13 @@ The **3D drop** carousel shows five items at a time. The filled drop in the midd
 
 Toggle [**Settings → Screen & sound → Animations**](docs/animations.png) with **BOOT**. New badges start with animations off. An upgrade keeps them off if they were disabled and uses 3D drop for any previous animation. Older **Door sign** badges keep meeting titles hidden. To show them, turn on **Show titles**.
 
-Each animated step has up to six poses. When you tap quickly, the badge can skip to the last pose of a step. It queues up to 16 button actions in order while the panel refreshes. From **Meetings**, three taps of **PWR** highlight **Info**, four reach **Battery** and five reach **Exit**. Tap **BOOT** to select.
+Each animated step has up to six poses. When you tap quickly, the badge can skip to the last pose of a step. It queues up to 16 button actions in order while the panel refreshes. From **Meetings**, three taps of **PWR** highlight **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**. Tap **BOOT** to select.
 
 A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. With animations off, the badge uses two ordinary screen updates. Scheduled syncs and countdown ticks never play the animation.
 
 The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A full transition takes eight short pulses. If a pixel reverses after two pulses, for example, it gets two pulses back. Each step ends with an idle scan. The menu does a full refresh after 20 changes.
 
-In **3D drop**, moving labels and icons can leave faint copies between menu items. The driver gives pixels that changed and returned to their starting color a longer final pass. This keeps all six poses and can add one short scan while the image settles. You may see a brief change in contrast. The simulator checks the pulse sequence. The remaining trace depends on the panel.
+When the **3D drop** lands, the driver finishes moving any unsettled pixels toward the last image. The simulator checks that the controller never requests an earlier label or outline again during that step. Faint traces can still depend on the physical panel.
 
 Leaving an animated menu clears the icon column with a brief black and white pass using the regular list refresh. This also happens on timeout or if you switch off animations during the same visit. The normal full status repaint follows. The brief flash on the left is intentional.
 
@@ -215,9 +215,16 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 
 ## Updates over Wi-Fi
 
+**Updates** is a main menu item, immediately after **Settings**. Highlight **Info** or open **Updates → Version** to check the installed version offline.
+
+- **Short BOOT press while free.** After a successful calendar sync, Tintinha checks the latest release on the same Wi-Fi connection. It requests the headers only, with a four-second network timeout per lookup. This runs on every manual sync even with **Automatic** off. If the check fails or the firmware is current, the calendar stays available without another message.
+- **When a newer release is available**, the badge shows **Update now?** with both versions and **Install** selected. A fresh **BOOT** press accepts. Use **PWR** to switch to **Cancel** and **BOOT** to select it. Holding **BOOT** or waiting ten seconds cancels too. This also applies to **Updates → Check now**. A canceled offer counts toward the automatic cooldown. The next manual sync can offer the update again.
+- **Background sync.** With **Automatic** on, the badge can install a newer release without prompting, at least 20 hours after the last check. A short BOOT sync always uses the confirmation even when this check is due.
+- **Calendar and battery priority.** A manual sync defers the offer, and background sync defers installation, during an active meeting, while a reminder is visible or when a reminder or meeting is due within a minute. They also wait below 30% battery unless charging. Pressing **PWR** during sync opens the menu first. **Updates → Check now** is available separately. A release marked as rolled back is skipped.
+
 **Upgrading from Meeting Badge**
 
-Check **Menu → Settings → Updates → Version**. Starting with **v1.2.1**, the badge looks for releases at `raphaelbs/tintinha`. Older firmware reads just the first GitHub redirect from `raphaelbs/meeting-badge` and cannot discover updates after the rename. Badges still on **v1.2.0 or earlier** need a one-time recovery using the [firmware setup steps](#2-firmware) before Wi-Fi updates can resume.
+On v1.2.1 through v1.7.0, check **Menu → Settings → Updates → Version**. Starting with **v1.2.1**, the badge looks for releases at `raphaelbs/tintinha`. Older firmware reads just the first GitHub redirect from `raphaelbs/meeting-badge` and cannot discover updates after the rename. Badges still on **v1.2.0 or earlier** need a one-time recovery using the [firmware setup steps](#2-firmware) before Wi-Fi updates can resume.
 
 Every push to `main` that touches the firmware runs [the release workflow](.github/workflows/release.yml). GitHub builds `firmware.bin`, runs the tests and publishes the release only if both steps pass. The badge keeps its saved Wi-Fi networks and calendar link. The release build has no `secrets.h`.
 
@@ -248,7 +255,9 @@ bash test/simulate.sh .pio/screens
 
 Use `bash test/simulate.sh .pio/screens-en en` for English captures like the ones in the README. The simulator runs the wake, menu, drawing, weather and audio code with simulated peripherals, a fictional calendar and local HTTP fixtures. The optional output directory receives 200 × 200 PBM screens, intermediate poses and mono WAV recordings from the firmware's 32 kHz audio output.
 
-An independent per-pixel check validates the motion masks, pulse counts and final hold. It checks for zero net drive after a complete rotation and an interrupted reversal. The tests also cover the column cleanup on exit, rapid taps, saved settings from earlier versions, 81 weather scenes, nine offline scenes, eleven holiday costumes, per-network city selection, outages, reminder timing and both confirmation choices. They require no board, calendar credentials or USB upload. They cannot measure physical button timing, e-paper ghosting, speaker volume or radio performance.
+Open **motion.html** in that directory for a self-contained slow-motion replay. Select a transition and scrub past landing to HOLD. Compare the firmware drawing with the target reconstructed from the two controller masks. The gray image shows the per-pixel pulse model on a scale of zero to eight. Gray can be normal during settling. The model has no calibration for optical contrast.
+
+Each partial refresh must drive exactly the pixels that changed. A motion burst must match the drawing on every scan and stay on its final image once it arrives. If the replay detects a mismatch, it opens at the first failing step and the simulator exits with an error. Before OTA publication the workflow runs these same checks without captures. It also checks for zero net drive after a complete rotation and an interrupted reversal. The tests also cover the column cleanup on exit, rapid taps, saved settings from earlier versions, 81 weather scenes, nine offline scenes, eleven holiday costumes, per-network city selection, outages, reminder timing and both confirmation choices. They require no board, calendar credentials or USB upload. They cannot measure physical button timing, e-paper ghosting, speaker volume or radio performance.
 
 ## Tintinha
 

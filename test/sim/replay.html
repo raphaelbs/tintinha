@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="{{lang}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tintinha · E-paper</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f4f4ef; color: #17251f; font: 1rem/1.45 system-ui, sans-serif;
+         font-variant-numeric: tabular-nums; --accent: #006855; --alert: #ac381c }
+  main { max-width: 1140px; padding: 0 24px; margin: 5vh auto }
+  header, nav, footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+  header, footer { justify-content: space-between }
+  h1 { margin: 0; font-size: 1.35rem; letter-spacing: -.025em }
+  button, select { padding: 0 12px; min-height: 44px; border-radius: 7px; border: 1px solid #a4ada6;
+                   background: #fff; color: inherit; font: inherit; cursor: pointer }
+  button { min-width: 44px; font-weight: 600 }
+  button:disabled { opacity: .45; cursor: default }
+  button:enabled:hover, select:hover { border-color: var(--accent); background: #e4f1ea }
+  button:active { transform: translateY(1px) }
+  :focus-visible { outline: 3px solid #27836e; outline-offset: 3px }
+  #play { min-width: 108px; background: var(--accent); color: white; border: 0 }
+  #play:hover { background: #005544 }
+  section { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 24px 0 }
+  figure { margin: 0; min-width: 0 }
+  figcaption { font-weight: 600; margin-bottom: 8px }
+  canvas { display: block; width: 100%; border: 1px solid #bec6bf; image-rendering: pixelated }
+  nav { gap: 8px }
+  input { flex: 1; min-width: 120px; height: 36px; margin: 0 8px; accent-color: var(--accent) }
+  output { min-width: 12rem; text-align: right }
+  footer { border-top: 1px solid #c3cbc5; padding-top: 14px; margin-top: 16px; gap: 4px }
+  strong { color: var(--accent) }
+  .bad { color: var(--alert) }
+  p { color: #4b5b53; font-size: .9rem; max-width: 72ch }
+  @media(max-width: 700px) {
+    main { margin: 18px auto; padding: 0 14px }
+    section { grid-template-columns: repeat(2, 1fr); gap: 12px; font-size: .88rem; margin: 14px 0 }
+    figure:last-child { grid-column: span 2; width: calc(50% - 6px); justify-self: center }
+    canvas { image-rendering: auto }
+    nav { justify-content: center }
+    input { order: -1; flex-basis: 100% }
+    output { width: 100%; text-align: center }
+    footer { font-size: .9rem }
+  }
+</style>
+<main>
+  <header><h1>Tintinha · E-paper</h1><select id="turn"></select></header>
+  <section>
+    <figure><figcaption></figcaption><canvas width="200" height="200"></canvas></figure>
+    <figure><figcaption></figcaption><canvas width="200" height="200"></canvas></figure>
+    <figure><figcaption></figcaption><canvas width="200" height="200"></canvas></figure>
+  </section>
+  <nav>
+    <button id="prev">−1</button><button id="play"></button><button id="next">+1</button>
+    <input type="range" id="scan" min="0" value="0">
+    <output for="scan" id="position"></output>
+  </nav>
+  <footer><strong id="result"></strong><span id="ink"></span></footer>
+  <p></p>
+</main>
+<script>
+const turns = {{bursts}};
+const lang = document.documentElement.lang;
+const t = (pt, en) => lang === "en" ? en : pt;
+const num = n => n.toLocaleString(lang);
+const $ = id => document.getElementById(id);
+const select = $("turn"), scan = $("scan"), play = $("play"), sprite = new Image();
+const panels = [...document.querySelectorAll("canvas")];
+const titles = t(["Desenho", "Controlador", "Tinta simulada"], ["Drawing", "Controller", "Ink model"]);
+document.querySelectorAll("figcaption").forEach((caption, i) => caption.textContent = titles[i]);
+document.querySelector("p").textContent = t(
+  "Cada passo mostra uma atualização em câmera lenta. O cinza representa o saldo dos pulsos em oito etapas. O contraste do painel real pode variar.",
+  "Each step shows one refresh in slow motion. Gray represents the pulse balance over eight steps. Actual panel contrast can vary.");
+select.setAttribute("aria-label", t("Transição", "Transition"));
+scan.setAttribute("aria-label", t("Passo", "Step"));
+$("prev").setAttribute("aria-label", t("Passo anterior", "Previous step"));
+$("next").setAttribute("aria-label", t("Próximo passo", "Next step"));
+let turn, timer, initial;
+const failure = b => b.errors.findIndex((e, i) => e || b.drift[i]);
+for (const b of turns) {
+  const names = {Settings: t("Ajustes", "Settings"), Reverse: t("Inversão", "Reverse"),
+                 Countdown: t("Lembrete", "Countdown"), PWR: t("PWR rápido", "Rapid PWR")};
+  const label = (names[b.group] || b.group) + " · " + b.number;
+  select.add(new Option(label + (failure(b) < 0 ? "" : t(" · falha", " · failed"))));
+}
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  play.textContent = t("Reproduzir", "Play");
+}
+function show(i) {
+  initial = false;
+  scan.value = i;
+  const end = i === turn.errors.length - 1;
+  if (end) stop();
+  $("prev").disabled = i === 0;
+  $("next").disabled = end;
+  panels.forEach((canvas, j) => canvas.getContext("2d").drawImage(sprite, 200*j, 200*i, 200, 200, 0, 0, 200, 200));
+  const phase = end ? "HOLD" : i < turn.landing ? t("Movimento", "Motion") :
+                i === turn.landing ? t("Pouso", "Landing") : t("Estabilização", "Settling");
+  $("position").textContent = phase + " · " + (i+1) + "/" + turn.errors.length;
+  $("result").className = turn.errors[i] || turn.drift[i] ? "bad" : "";
+  $("result").textContent = turn.errors[i] ? num(turn.errors[i]) + t(" pixels divergentes", " mismatched pixels") :
+      turn.drift[i] ? t("Mudança após o pouso", "Target changed after landing") :
+                      t("Comando igual ao desenho", "Controller matches drawing");
+  $("ink").textContent = num(turn.moving[i]) + t(" pixels em transição", " unsettled pixels");
+}
+function load() {
+  stop();
+  turn = turns[select.selectedIndex];
+  scan.max = turn.errors.length - 1;
+  sprite.onload = () => {
+    show(failure(turn) >= 0 ? failure(turn) : turn.landing);
+    initial = true;
+  };
+  sprite.src = "data:image/png;base64," + turn.image;
+}
+select.onchange = load;
+scan.oninput = () => { stop(); show(+scan.value); };
+$("prev").onclick = () => { stop(); show(+scan.value - 1); };
+$("next").onclick = () => { stop(); show(+scan.value + 1); };
+play.onclick = () => {
+  if (timer) return stop();
+  if (initial || scan.value === scan.max) show(0);
+  play.textContent = t("Pausar", "Pause");
+  timer = setInterval(() => show(+scan.value + 1), 220);
+};
+select.selectedIndex = Math.max(0, turns.findIndex(b => failure(b) >= 0));
+load();
+</script>
+</html>

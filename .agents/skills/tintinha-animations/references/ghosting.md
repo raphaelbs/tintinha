@@ -13,13 +13,37 @@ The current panel is the Waveshare ESP32-S3-ePaper-1.54 V2 with an SSD1681 contr
 
 The v1.6.0 field report confirmed that the drop outline cleared **on exit**. On the same badge, one step from **Reuniões** to **Sincronizar agora** left copies of the moving caption and parts of the icon **inside** the menu. Test these two moments separately. A cleanup at exit cannot change what a stationary user sees after a tap.
 
-On the six-item menu the first step goes to Wi-Fi. For either layout, compare `drop3d-main-0.pbm`, the five `drop3d-main-1-next-*.pbm` poses and `drop3d-main-1.pbm` in order. In Portuguese on v1.6.0, 2,462 pixels in the caption area (`x ≥ 87`, `y = 20..180`) start white, turn black for exactly one pose and finish white. This counts exposure to short reversals. It cannot predict the number of visible marks.
+The first step now goes to Wi-Fi. Compare `drop3d-main-0.pbm`, the five `drop3d-main-1-next-*.pbm` poses and `drop3d-main-1.pbm` in order. In Portuguese on v1.6.0, 2,462 pixels in the caption area (`x ≥ 87`, `y = 20..180`) start white, turn black for exactly one pose and finish white. This counts exposure to short reversals. It cannot predict the number of visible marks.
 
 When testing a remedy, keep the same origin, six targets, labels, impact and final frame for a fair comparison. Track both polarities, any extra settling scans, which pixels they touch and whether another key interrupts them. Test isolated taps, rapid taps, long PWR, both carousels and timeout. Check readability on the real panel after **one step**, after a rotation and after exit.
 
+## Check for a flash after landing
+
+On v1.7.0, stepping from **Battery** to **Exit** and then **Meetings** reproduced a flash on the badge. The drop landed correctly, several earlier positions appeared together, then the display cleared. The same thing could happen on the last tap of a burst. The six exported poses and the settled image all looked correct.
+
+The v1.7.0 cleanup briefly drove pixels that had returned to their original color back toward the midpoint. Those pixels traced the path of every passing label and outline. The net pulse count still balanced. Keep the landing as the only target while the remaining pulses finish, including after an interrupted animation.
+
+The old `checkDropTrail` even required the extra reversals. Use the user's expected behavior as the reference. Run the instrumented mock against the affected driver in an isolated source tree with matching menu data. The Portuguese v1.7.0 **Meetings → Wi-Fi** fixture first diverges at scan 7. The count depends on the artwork and labels. Check for any wrong pixels instead of matching a historical count.
+
+## Read a scan replay
+
+Run `bash test/simulate.sh "$screens"`. The same checks run without a directory in Release. The optional `motion.html` opens at the first failing scan if one was recorded. Exporting a replay preserves the failing exit status.
+
+| Observation | Where to look |
+| --- | --- |
+| Drawing is wrong | Check label bounds, clipping, the source view and motion direction. Two matching columns can both show a drawing bug. |
+| Controller differs from the drawing | Inspect the two masks at the reported scan and the last known frame. The mock applies the black and white planes together on refresh activation. |
+| Both images jump after landing | The drawing itself changed again. Inspect the pose loop and interruption logic. Compare with a separately rendered destination in `checkLanding`. |
+| Gray pixels while settling | Some pixels still need pulses. They should keep moving toward the final image and reach an endpoint by HOLD. The gray scale shows the signed pulse model, with no calibration to pigment density or camera exposure. |
+| Ordinary partial leaves a mark | Check `renderSwap` or `present` against a clean full render. The mock checks that exactly the changed pixels are driven. Verify that selection changes leave the title, battery and dialog text fixed. |
+
+For the seven-item menu, inspect **Battery → Exit → Meetings** in `rapidMenuTaps`. The sixth PWR lands on Exit and a separate tap wraps to Meetings. Check both directions in Settings. For confirmations, test cancel, timeout and acceptance from the actual last choice. If a sync changed the calendar while a dialog opened, expect a fresh status on dismissal.
+
+On hardware, distinguish a brief flash that disappears from a faint mark that survives a pause. Look at a stationary label after one step, the final rapid tap, the reverse step, and the status screen after exit. Record the build, button sequence and affected region. Use the first frame of a recurrence in a video to identify the phase. End a test if a persistent mark appears.
+
 ## Count pulses, poses and refreshes separately
 
-- `FRAMES_MOTION = 0` selects a single short scan in this driver. Six target poses can require another seven settling scans (up to eight for 3D drop) and a final all-HOLD scan. A queued press can skip ahead. Keep the final HOLD and stop driving settled pixels.
+- `FRAMES_MOTION = 0` selects a single short scan in this driver. Six target poses can require another seven settling scans and a final all-HOLD scan. A queued press can skip ahead. Keep the final HOLD and stop driving settled pixels.
 - A full black-to-white transition takes eight short pulses in the model. With `p` outstanding, the pixel has received `8 - p` pulses. Reversing takes exactly that many back. After the first reverse pulse, `7 - p` remain. On three bit planes, that is a bitwise complement for the changed bits. An unchanged target decrements only its pending count.
 - For example, a pixel driven black once has seven pulses pending. If the next pose wants white, send one white pulse and stop. Restarting an eight-pulse countdown on each reversal accumulates an imbalance.
 - In `sendMasks` the black and white masks are mutually exclusive. Pixels with neither bit set hold. The host driver models each pixel independently on a scale of 0 to 8. Keep this oracle independent of the packed counter implementation.
@@ -27,13 +51,11 @@ When testing a remedy, keep the same origin, six targets, labels, impact and fin
 
 ## Test the exit and interruptions
 
-For 3D drop, `checkDropTrail` reconstructs the six requested poses. A temporary fourth bit plane (5,000 bytes) marks pixels that changed at least once and returned to the original color. During settling only these pixels move to the midpoint and get four consecutive pulses back to their original color. The first six scans still carry the original artwork. Ignore settling masks when exporting animation poses. Count the added pixel drives separately from scan count. Keep this path out of BOOT feedback and ordinary list updates.
-
 Use `dropGhosting` to check two complete rotations in both directions and a tap interrupted by a reverse hold. Inspect `board.scans` for target frames, `board.holds` for burst boundaries and `board.netDrive` for the signed balance. A new effect should cover both ordinary input and early termination.
 
 The menu remembers whether animated 3D drop was shown during the session. On exit it sweeps the icon column (x = 0..47, y = 8..184) and the extra width of the splash (x = 48..57, y = 72..123) black then white with `FRAMES_MENU`. The normal full status repaint follows. This stepped edge avoids the outer captions that begin at x = 48. Keep the wash aligned with the drop geometry and the moving captions clear of the top-right battery. The independent `checkDropExit` verifies that it leaves every other pixel alone. Exercise **Exit**, held BOOT, timeout and turning off **Animations** inside Settings. Avoid repeating the entire column sweep on every click or unrelated status screens.
 
-For a reproducible historical comparison, use the Portuguese simulator's default meeting, select `Drop3D`, press PWR seven times from Meetings and hold BOOT to leave. Tally the two masks once per short scan at the host's `0x24` write, after `0x26` has supplied the black plane. The simulator counts white as +1 and black as −1. Exclude regular partials and full refreshes.
+For the historical comparison below, use the matching tagged simulator's default Portuguese meeting, select `Drop3D`, press PWR seven times from Meetings and hold BOOT to leave. Tally the masks once per short scan. The old mock updated at the `0x24` write after `0x26` supplied the black plane. The current mock waits for the refresh control `0x0C` and activation `0x20`. Count white as +1 and black as −1. Exclude regular partials and full refreshes.
 
 | Firmware | Short pixel drives | Pixels with nonzero balance in the drop column |
 | --- | ---: | ---: |

@@ -189,35 +189,17 @@ static void present(bool full, const std::function<void()> &draw) {
 }
 
 constexpr int MOTION_STEPS = 6;
-static_assert(MOTION_STEPS < 8, "A first change must still be pending at its first reversal");
 
 // Three bit planes count the outstanding pulses for eight pixels at a time.
 // A full transition takes eight scans. If we reverse with p left, we only
 // need to undo the 8-p scans already sent. After this scan that leaves 7-p
 // (invert all three bits). Restarting at seven biases the moving edges.
-static bool motionScan(uint8_t *counts, uint8_t *returned, int settling = -1) {
+static bool motionScan(uint8_t *counts) {
   bool any = false;
   for (int i = 0; i < FRAME_BYTES; i++) {
-    uint8_t target = display._buffer[i];
+    const uint8_t target = display._buffer[i];
     uint8_t &lo = counts[i], &mid = counts[FRAME_BYTES + i], &hi = counts[2 * FRAME_BYTES + i];
     const uint8_t pending = lo | mid | hi;
-    if (returned) {
-      // A moving caption can turn a white pixel black for just one pose.
-      // One pulse back balances the count but can leave a visible trace.
-      // Track only pixels that changed and came back to their starting color.
-      uint8_t &back = returned[i];
-      if (settling < 0) {
-        // The first flip has no pending drive. A return always has one
-        // (< 8 poses), and leaving again clears the bit even if settled.
-        back ^= (target ^ prevFrame[i]) & (pending | back);
-      } else {
-        // Reach the midpoint once, then drive all four pulses home together.
-        // On entry p measures distance from home (skip p >= 4). Once the
-        // target is inverted, p measures distance to the far end (keep p > 4).
-        back &= (settling == 0) ? ~hi : (hi & (lo | mid));
-        target ^= back;
-      }
-    }
     const uint8_t changed = target ^ prevFrame[i];
     const uint8_t drive = pending | changed;
     const uint8_t borrow = pending & ~lo;
@@ -242,21 +224,20 @@ static void watchMenuKeys(const void *) {
 // menu press. BOOT feedback must not consume menu input.
 static bool animateTransition(const std::function<void(int)> &draw, bool inMenu, int firstPose = 1) {
   if (!shownKnown || partialCount >= CLEAN_AFTER || !fastBuffers()) return false;
-  auto *counts = (uint8_t *)calloc(inMenu ? 4 : 3, FRAME_BYTES);
+  auto *counts = (uint8_t *)calloc(3, FRAME_BYTES);
   if (!counts) return false;
-  uint8_t *returned = inMenu ? counts + 3 * FRAME_BYTES : nullptr;
   partialCount++;
   memcpy(prevFrame, display._buffer, FRAME_BYTES);
   fastBegin(FRAMES_MOTION);
   for (int pose = firstPose; pose <= MOTION_STEPS; pose++) {
     if (inMenu && pollMenuPress()) pose = MOTION_STEPS;
     draw(pose);
-    motionScan(counts, returned);
+    motionScan(counts);
   }
-  // Ordinary pixels need at most seven more scans. A short excursion
-  // needs up to four out and four back. Always finish with an all-HOLD.
-  for (int i = 0; i < (inMenu ? 9 : 8); i++) {
-    if (!motionScan(counts, returned, i)) break;
+  // Keep the landing as the only target. Reversing pixels here makes the
+  // earlier captions flash together. At most seven pulses remain, then HOLD.
+  for (int i = 0; i < 8; i++) {
+    if (!motionScan(counts)) break;
   }
   free(counts);
   return true;
@@ -715,27 +696,22 @@ static void drawReminder(const View &v, int right) {
   put(label);
 }
 
-static void drawEndPrompt(const View &prompt) {
-  const Event &meeting = *prompt.cur;
+static void drawPrompt(const View &v) {
+  const Confirmation &prompt = *v.dialog;
   display.fillScreen(WHT);
-  drawHeader(tr(S_MEETINGS));
+  drawHeader(tr(prompt.title));
   textColor(BLK);
-  const char *question = tr(S_MEETING_OVER);
+  const char *question = tr(prompt.question);
   fitFont(question, Font::Large, Font::Bold, 188);
   printCentered(fit(question, 188).c_str(), 54);
-
-  char from[8], to[8], hours[20];
-  fmtTime(meeting.s, from, sizeof from);
-  fmtTime(meeting.e, to, sizeof to);
-  snprintf(hours, sizeof hours, "%s - %s", from, to);
   useFont(Font::Regular);
-  printCentered(hours, cfg.showTitles ? 80 : 90);
-  if (cfg.showTitles) printCentered(fit(eventTitle(meeting), 188).c_str(), 102);
+  printCentered(fit(prompt.detail, 188).c_str(), prompt.extra ? 80 : 90);
+  if (prompt.extra) printCentered(fit(prompt.extra, 188).c_str(), 102);
   display.drawFastHLine(8, 115, 184, BLK);
 
   for (int i = 0; i < 2; i++) {
     const int y = 123 + 35 * i;
-    const bool selected = prompt.endChoice == i;
+    const bool selected = v.choice == i;
     const uint16_t ink = selected ? WHT : BLK;
     if (selected) display.fillRoundRect(8, y, 184, 32, 6, BLK);
     for (int d = -1; d <= 1; ++d) {
@@ -750,7 +726,7 @@ static void drawEndPrompt(const View &prompt) {
     useFont(selected ? Font::Bold : Font::Regular);
     textColor(ink);
     at(46, y + 22);
-    put(tr(i ? S_CANCEL : S_OK));
+    put(tr(i ? S_CANCEL : prompt.accept));
   }
 }
 
@@ -759,7 +735,7 @@ static void drawView(const View &v) {
   switch (v.screen) {
     case Screen::Free:
     case Screen::Busy: drawPetView(v); break;
-    case Screen::ConfirmEnd: drawEndPrompt(v); break;
+    case Screen::Confirm: drawPrompt(v); break;
     case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(S_PRESS_BOOT)); break;
     case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;
     case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;
@@ -768,7 +744,7 @@ static void drawView(const View &v) {
 
 void render(const View &v) {
   epdOn();
-  if (v.screen == Screen::ConfirmEnd) display.epd2.setBusyCallback(watchMenuKeys);
+  if (v.screen == Screen::Confirm) display.epd2.setBusyCallback(watchMenuKeys);
   present(true, [&] { drawView(v); });
   display.epd2.setBusyCallback(nullptr);
   epdOff();
@@ -792,12 +768,23 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
   compose([&] { drawView(to); });
   uiSyncing = false;
   // Preserve a second tap even if it ends while the panel is still busy.
-  const bool prompt = to.screen == Screen::ConfirmEnd;
+  const bool prompt = to.screen == Screen::Confirm;
   if (prompt) display.epd2.setBusyCallback(watchMenuKeys);
-  fastScan(prevFrame, prompt && from.screen == Screen::ConfirmEnd ? FRAMES_MENU : FRAMES_STATIC);
+  fastScan(prevFrame, prompt && from.screen == Screen::Confirm ? FRAMES_MENU : FRAMES_STATIC);
   display.epd2.setBusyCallback(nullptr);
   shownKnown = true;
   epdOff();
+}
+
+// The menu already owns a live frame buffer. A wake from sleep must
+// reconstruct the previous view or do one full redraw when it is unknown.
+void showPrompt(const View &v, const View *from, bool syncing) {
+  if (epdPowered) {
+    display.epd2.setBusyCallback(watchMenuKeys);
+    present(false, [&] { drawView(v); });
+    display.epd2.setBusyCallback(nullptr);
+  } else if (from) renderSwap(*from, syncing, v, false);
+  else render(v);
 }
 
 // The BOOT tap gets a single drop, a splash and a quarter turn. The last

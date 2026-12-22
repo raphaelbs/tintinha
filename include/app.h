@@ -60,7 +60,7 @@ struct State {
   uint32_t lastReminderAt;  // UTC time of the last pre-meeting reminder
   uint32_t battRefT;   // on battery since (0 = on the cable or unknown)
   uint32_t plugSince;  // on the cable since (0 = on battery), for battery calibration
-  uint32_t lastUpdateCheck;  // last automatic look for new firmware
+  uint32_t lastUpdateCheck;  // last release check for the daily automatic cooldown
 };
 // The retained battery log follows State in RTC memory. Keep its v1.1.0 address on OTA.
 static_assert(sizeof(State) == 2820, "Check battery history placement before changing State size");
@@ -125,7 +125,7 @@ unsigned chimeDurationMs(Chime kind, Ringtone tone);
 const char *fwVersion();
 void otaBootCheck();
 void otaMarkGood();
-bool otaLatest(char *out, size_t n);  // needs Wi-Fi
+bool otaLatest(char *out, size_t n, int timeoutMs = 10000);  // needs Wi-Fi
 bool otaIsNewer(const char *latest);
 bool otaIsBad(const char *version);    // installed before and rolled back
 bool otaInstall(const char *version, void (*progress)(int pct));  // restarts on success
@@ -152,7 +152,16 @@ const char *dayLabel(uint32_t utc, uint32_t now);  // "", "Tomorrow" or weekday
 const char *weekday(uint32_t utc);
 
 // ---------------------------------------------------------------- screens (ui.cpp)
-enum class Screen : uint8_t { Free, Busy, NoData, Critical, Maintenance, ConfirmEnd };
+enum class Screen : uint8_t { Free, Busy, NoData, Critical, Maintenance, Confirm };
+
+struct Confirmation {
+  Str title, question;
+  const char *detail;
+  const char *extra = nullptr;
+  Str accept = S_OK;
+  bool keepWifi = false;
+};
+enum class Answer { Confirm, Cancel, Timeout };
 
 // Tintinha, the ink-drop pet: her mood follows the calendar, battery and Wi-Fi.
 enum class Mood : uint8_t { Normal, Happy, Party, Sleep, Focus, Tired, Sick, Hungry, Eating, Holiday };
@@ -174,7 +183,8 @@ struct View {
   Mood mood = Mood::Normal;
   Holiday holiday{};
   ReminderPlan reminders{};
-  int endChoice = 0;  // ConfirmEnd only: OK, Cancel
+  const Confirmation *dialog = nullptr;  // only while a confirmation is open
+  int choice = 0;
   weather::Conditions conditions{};
   weather::Period period = weather::Period::Morning;
 };
@@ -184,6 +194,7 @@ void render(const View &v);  // full refresh, powers the panel on and off
 // Flash-free update from what the panel shows now (`from`) to `to`: only changed pixels.
 void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSyncing);
 void renderSyncStart(const View *from, const View &v);
+void showPrompt(const View &v, const View *from, bool syncing);
 
 // Menu drawing (panel stays powered between frames, partial refresh).
 struct Row {
@@ -212,4 +223,6 @@ extern bool uiSyncing;   // show sync feedback above the drawing
 void runMenu();
 bool pollMenuPress();
 void waitRelease();
-bool waitEndConfirmation(View &prompt);
+Answer askConfirmation(View &prompt, const View *from = nullptr, bool syncing = false, uint32_t until = 0);
+// Called with Wi-Fi connected. A non-null status means a manual sync from sleep.
+bool offerInstall(const char *latest, const View *status = nullptr);

@@ -7,7 +7,10 @@ struct Response { int code; String location; };
 struct Ota {
   std::map<String, Response> replies;
   std::vector<String> requests;
+  std::vector<int> timeouts;
+  uint32_t delayMs = 0;
   String download;
+  bool downloadOnline = false;
   bool complete = true;
 };
 inline Ota ota;
@@ -59,6 +62,8 @@ inline int esp_http_client_perform(esp_http_client_handle_t c) {
   assert(c->method == HTTP_METHOD_HEAD && c->disable_auto_redirect && c->crt_bundle_attach);
   sim::board.updates++;
   sim::ota.requests.emplace_back(c->url);
+  sim::ota.timeouts.push_back(c->timeout_ms);
+  delay(sim::ota.delayMs);
   const auto &reply = sim::ota.replies[c->url];
   if (!reply.location.empty()) {
     esp_http_client_event_t event{HTTP_EVENT_ON_HEADER, "location", reply.location.c_str()};
@@ -81,6 +86,7 @@ using esp_https_ota_handle_t = const esp_https_ota_config_t *;
 inline int esp_https_ota_begin(esp_https_ota_handle_t cfg, esp_https_ota_handle_t *out) {
   assert(cfg->http_config->crt_bundle_attach);
   sim::ota.download = cfg->http_config->url;
+  sim::ota.downloadOnline = sim::board.wifiActive;
   *out = cfg;
   return ESP_OK;
 }
