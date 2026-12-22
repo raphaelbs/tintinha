@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const device = document.querySelector('.device');
 const storageKey = 'tintinha.settings.1';
 const down = new Map();
-let worker, storage, timer, audio, gain, audioStart = 0, sound = false, usb = false, lastChime = -Infinity;
+let worker, storage, timer, audio, gain, audioStart = 0, sound = false, lastChime = -Infinity;
 
 export function icon(el, name) {
   el.querySelector('use').setAttribute('href', 'icons.svg#' + name);
@@ -40,10 +40,6 @@ function label(key, tap, hold) {
   $(key).setAttribute('aria-label', `${names[key]}: ${tap}` + (hold ? `. Hold: ${hold}` : ''));
 }
 
-function explainUsb() {
-  notice('USB mode ignores both buttons for 60 seconds. Pick another scenario to leave now.', 6000);
-}
-
 export function send(message) {
   worker?.postMessage(message);
 }
@@ -55,7 +51,6 @@ export function load(scene, epoch, onSleep) {
   $('notice').hidden = true;
   worker?.terminate();
   down.clear();
-  usb = false;
   device.querySelectorAll('.pressed').forEach(key => key.classList.remove('pressed'));
   clearFrames();
   stopSound();
@@ -91,10 +86,6 @@ export function load(scene, epoch, onSleep) {
       case 'phone':
         notice('No need to scan. A fictional phone answers in a few seconds.', 5000);
         break;
-      case 'usb':
-        usb = true;
-        explainUsb();
-        break;
       case 'connecting':
         $('sync').textContent = 'Connecting…';
         break;
@@ -104,7 +95,6 @@ export function load(scene, epoch, onSleep) {
       case 'sleep':
         device.classList.remove('awake');
         device.dataset.state = 'sleep';
-        usb = false;
         $('version').textContent = 'v' + data.version;
         storage = data.storage;
         try { localStorage.setItem(storageKey, JSON.stringify(storage)); } catch {
@@ -171,7 +161,6 @@ function press(key, source) {
   live();
   down.set(key, source);
   $(key).classList.add('pressed');
-  if (usb) explainUsb();
   send({ type: 'key', key, down: true });
 }
 

@@ -890,8 +890,9 @@ void drawLines(const char *title, const char *const *lines, int n, bool full) {
     display.fillScreen(GxEPD_WHITE);
     drawHeader(title);
     textColor(GxEPD_BLACK);
-    useFont(Font::Regular);
     for (int i = 0; i < n && i < VISIBLE_ROWS; i++) {
+      fitFont(lines[i], Font::Regular, Font::Small, 188);
+      if (textWidth(lines[i]) > 188) useFont(Font::Compact);
       at(6, HEADER_H + 18 + i * ROW_H);
       put(fit(lines[i], 188));
     }

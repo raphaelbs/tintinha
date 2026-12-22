@@ -146,12 +146,12 @@ static void menu() {
     wake(start - 1100, pwr, {{pwr,0}, {pwr,1700}, {boot,2400}, {boot,4000,700}});
     capture("share-" + std::to_string(lang), board.frames.front());
     Buttons b;
-    b.down(3); b.select(); b.down(3); b.select(); b.select();  // Updates > Diagnostics
+    b.down(3); b.select(); b.down(2); b.select(); b.select();  // Updates > Diagnostics
     b.down(); b.select(); b.back(); b.back();                  // Share reports
     wake(start - 1000, pwr, b.presses);
     assert(board.flash.at("share") == std::vector<uint8_t>{1});
-    capture("diagnostics-" + std::to_string(lang), board.frames.at(8));
-    capture("share-row-" + std::to_string(lang), board.frames.at(11));
+    capture("diagnostics-" + std::to_string(lang), board.frames.at(7));
+    capture("share-row-" + std::to_string(lang), board.frames.at(10));
   }
   puts("PASS  question, diagnostics and the switch under Updates in six languages");
 }

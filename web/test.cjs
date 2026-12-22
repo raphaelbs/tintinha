@@ -386,8 +386,12 @@ async function visit(browser, url) {
   await jobs('Open', 'Down');
   await preset('free');
   await p.keyboard.press('b', { delay: 1300 });
-  await jobs('Wait', 'Wait');
-  await p.waitForFunction(() => /ignores both buttons/.test(document.querySelector('#notice').textContent));
+  await jobs('Exit', 'Exit');
+  await p.keyboard.press('p', { delay: 60 });
+  await jobs('Sync', 'Menu');
+  await p.waitForSelector('[data-state="sleep"]');
+  await press('pb', 'Back', 'Back');       // an empty Meetings screen
+  await press('p');
   await preset('meeting');
   await jobs('End call', 'Menu');
   await press('ppppbpb');                  // Updates > Check now

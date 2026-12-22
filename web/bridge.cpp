@@ -32,7 +32,7 @@ EM_JS(void, sendAudio, (const uint8_t *data, int n), {
 EM_JS(void, notify, (const char *json), { const s = JSON.parse(UTF8ToString(json)); if (s.type === "sleep") Module.hw.report(s); else postMessage(s); });
 
 // Things a visitor cannot tell from the screen alone. The site explains them.
-static bool seed = false, synced = false, connecting = false, usbMode = false, phone = false;
+static bool seed = false, synced = false, connecting = false, phone = false;
 
 namespace sim::web {
 void forgetKeys();  // keys.cpp
@@ -49,11 +49,6 @@ void wait(uint32_t ms, bool light) {
   if (phone != board.hotspot) {
     phone = board.hotspot;
     if (phone) notify(R"({"type":"phone"})");
-  }
-  // Only the maintenance loop waits in whole seconds, and only after BOOT.
-  if (!usbMode && ms == 1000 && board.wake == 1ULL << PIN_BTN_BOOT) {
-    usbMode = true;
-    notify(R"({"type":"usb"})");
   }
   pending += ms;
   board.ms += ms;
@@ -282,7 +277,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   if (seed && cfg.weatherEnabled) weather::refresh(board.now(), weather::Request::Refresh);
   board.ms = board.timer = 0;
   sim::web::pending = 0;
-  synced = connecting = usbMode = phone = board.hotspot = false;
+  synced = connecting = phone = board.hotspot = false;
   board.wakeSources = 0;
   board.wake = pin < 0 ? 0 : 1ULL << pin;
   board.frames.clear();

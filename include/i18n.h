@@ -30,16 +30,17 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(SYNC_LAST,     "drop!", "pingo!", "voy!", "vais !", "da!", "一下！") \
   X(TOMORROW,      "Tomorrow", "Amanhã", "Mañana", "Demain", "Morgen", "明天") \
   X(CANT_SYNC,     "Can't sync", "Sem sincronia", "Sin sincronizar", "Synchro échouée", "Sync fehlgeschlagen", "无法同步") \
-  X(PRESS_BOOT,    "Press BOOT to retry.", "Aperte BOOT para tentar de novo.", "Pulsa BOOT para reintentar.", "Appuie sur BOOT pour réessayer.", "BOOT drücken: neuer Versuch.", "按 BOOT 重试。") \
+  X(PRESS_BOOT,    "Press Bip (top button) to retry.", "Aperte Bip (botão de cima) e tente de novo.", "Pulsa Bip (botón de arriba) para reintentar.", "Appuie sur Bip (en haut) pour réessayer.", "Bip (obere Taste) drücken: neuer Versuch.", "按 Bip（上方按钮）重试。") \
   X(CHARGE_ME,     "Charge me", "Me carregue", "Cárgame", "Recharge-moi", "Lade mich", "请充电") \
   X(BATT_EMPTY,    "Battery is almost empty.", "A bateria está quase vazia.", "La batería está casi vacía.", "La batterie est presque vide.", "Der Akku ist fast leer.", "电池电量即将耗尽。") \
   X(PRESS_AFTER,   "Press a button after charging.", "Aperte um botão depois de carregar.", "Pulsa un botón tras cargar.", "Appuie sur un bouton après la charge.", "Nach dem Laden Taste drücken.", "充电后按任意键。") \
   X(USB_MODE,      "USB mode", "Modo USB", "Modo USB", "Mode USB", "USB-Modus", "USB 模式") \
   X(AWAKE_FLASH,   "Awake for flashing.", "Acordado para gravação.", "Despierto para grabar.", "Éveillé pour le flash.", "Wach zum Flashen.", "保持唤醒以便烧录。") \
-  X(SLEEPS_60,     "Sleeps again in 60 s.", "Dorme de novo em 60 s.", "Vuelve a dormir en 60 s.", "Se rendort dans 60 s.", "Schläft in 60 s wieder.", "60 秒后再次休眠。") \
+  X(SLEEPS_60,     "Press a button to leave, or wait 60 s.", "Aperte um botão para sair ou espere 60 s.", "Pulsa un botón para salir o espera 60 s.", "Appuie sur un bouton ou attends 60 s.", "Taste drücken oder 60 s warten.", "按任意键退出，或等待 60 秒。") \
   /* menus */ \
   X(BACK,          "< Back", "< Voltar", "< Volver", "< Retour", "< Zurück", "< 返回") \
   X(NOTHING_HERE,  "Nothing here", "Nada aqui", "Nada aquí", "Rien ici", "Nichts hier", "无内容") \
+  X(NO_MEETINGS,   "No upcoming meetings", "Nenhuma reunião à vista", "Sin reuniones a la vista", "Aucune réunion à venir", "Keine Termine geplant", "暂无会议安排") \
   X(MEETINGS,      "Meetings", "Reuniões", "Reuniones", "Réunions", "Termine", "会议") \
   X(WIFI,          "Wi-Fi", "Wi-Fi", "Wi-Fi", "Wi-Fi", "WLAN", "Wi-Fi") \
   X(SETTINGS,      "Settings", "Ajustes", "Ajustes", "Réglages", "Einstellungen", "设置") \
@@ -173,7 +174,7 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(NEXT_SYNC,     "Next sync: %s %s", "Próxima sinc.: %s %s", "Próxima sinc.: %s %s", "Prochaine synchro : %s %s", "Nächster Sync: %s %s", "下次同步：%s %s") \
   X(MEETINGS_FMT,  "Meetings: %d, %d alert", "Reuniões: %d, %d avisam", "Reuniones: %d, %d avisan", "Réunions : %d, %d alertent", "Termine: %d, %d melden", "会议：%d 个，提醒 %d 个") \
   X(NO_ERRORS,     "No errors", "Sem erros", "Sin errores", "Aucune erreur", "Keine Fehler", "无错误") \
-  X(SCALE_FMT,     "Scale %.2f-%.2f V, %lu wakes", "Escala %.2f-%.2f V, %lu ciclos", "Escala %.2f-%.2f V, %lu ciclos", "Échelle %.2f-%.2f V, %lu réveils", "Skala %.2f-%.2f V, %lu Starts", "量程 %.2f-%.2f V，唤醒 %lu 次") \
+  X(SCALE_FMT,     "Scale %.2f-%.2f V, %lu wakes", "Escala %.2f-%.2f V, %lu ciclos", "Escala %.2f-%.2f V, %lu ciclos", "Échelle %.2f-%.2f V, %lu réveils", "Skala %.2f-%.2f V, %lu Starts", "%.2f-%.2f V，唤醒 %lu 次") \
   X(WIFI_FMT,      "Wi-Fi: %d saved, %s", "Wi-Fi: %d salvas, %s", "Wi-Fi: %d guardadas, %s", "Wi-Fi : %d enregistrés, %s", "WLAN: %d gespeichert, %s", "Wi-Fi：已存 %d 个，%s") \
   X(NONE_IN_USE,   "none in use", "nenhuma em uso", "ninguna en uso", "aucun utilisé", "keins aktiv", "未使用") \
   X(PRESS_ANY,     "Press any button", "Aperte qualquer botão", "Pulsa cualquier botón", "Appuie sur un bouton", "Beliebige Taste drücken", "按任意键") \

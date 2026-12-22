@@ -17,7 +17,7 @@ The simulator uses the [Gotinha Direta R2 case](../docs/case/). Tap the upper or
 | Tap Pop or press **P** | Open menu | Move down |
 | Hold Pop or **P** | Open menu on release | Move up |
 | Tap Bip or press **B** | Sync when free or ask to end a meeting | Select |
-| Hold Bip or **B** | Enter the 60-second USB screen | Go back |
+| Hold Bip or **B** | Enter USB mode, then tap either button to leave | Go back |
 
 Tap the clock to set the date and time. The demonstration uses the same local civil time in every browser. Edit a meeting under **Agenda** to change its start and duration or delete it. You can add up to 48 meetings. **Device** controls the weather, time of day, battery, charging, connectivity, calendar errors and update offers. Each scenario starts with two made-up days of battery history that end at the selected charge, so **Battery** and **Info** have something to show. The remaining time shown there is not a measurement of a real badge. The status screen rounds battery levels to the nearest 5%. The badge's language determines its holiday calendar.
 

@@ -825,7 +825,22 @@ void setup() {
       m.battPct = battPct;
       render(m);
       st.shownHash = 0;
-      for (int i = MAINTENANCE_S; i > 0; i--) delay(1000);
+      // The hold that got here must end before a new press can leave early.
+      const auto down = [] { return digitalRead(PIN_BTN_BOOT) == LOW || digitalRead(PIN_BTN_PWR) == LOW; };
+      const uint32_t t0 = millis();
+      bool held = down();
+      uint32_t heldAt = t0;
+      while (millis() - t0 < MAINTENANCE_S * 1000u) {
+        if (!down()) {
+          if (held && millis() - heldAt >= 50) held = false;  // past any contact bounce
+        } else if (held) {
+          heldAt = millis();
+        } else {
+          waitRelease();
+          break;
+        }
+        delay(10);
+      }
       if (rtcOk) now = rtcNow();
     } else {
       delay(30);  // debounce the release before accepting a second press

@@ -1405,6 +1405,52 @@ static void privacyAndControls() {
   puts("PASS  all six languages, hidden titles after migration, held BOOT and critical battery");
 }
 
+// Screens that used to end in a dead end, a clipped line or a missing hint.
+static void plainScreens() {
+  for (int lang = 0; lang < LANG_COUNT; ++lang) {
+    const auto suffix = "-" + std::to_string(lang);
+    init("[" + meeting(0) + "]");
+    cfg.lang = lang;
+    saveSettings();
+    board.online = false;
+    wake(start - 1150, -1);
+    capture("no-data" + suffix, board.panel);
+    board.online = true;
+    wake(start - 1140, boot, {{boot, 0}});
+    st.boots = 99999;  // the longest line in Info
+    Buttons b;
+    b.down(4); b.select(); b.back(); b.back();
+    wake(start - 1100, pwr, b.presses);
+    capture("info" + suffix, board.frames.at(5));
+    // The first BOOT tap leaves the empty list, the next one opens it again.
+    b = {};
+    b.select(); b.select(); b.select(); b.back(); b.back();
+    wake(start + 40000, pwr, b.presses);
+    capture("no-meetings" + suffix, board.frames.at(1));
+    assert(board.frames.at(0) != board.frames.at(1) && board.frames.at(2) == board.frames.at(0));
+    assert(board.frames.at(3) == board.frames.at(1));
+    b = {};
+    b.settings(); b.down(); b.select(); b.down(3); b.select(); b.select(); b.back(); b.back(); b.back();
+    wake(start + 40200, pwr, b.presses);
+    capture("choices-cleared" + suffix, board.frames.at(9));
+    b = {};
+    b.down(3); b.select(); b.back(); b.back();
+    wake(start + 40400, pwr, b.presses);
+    capture("updates-rows" + suffix, board.frames.at(4));
+
+    // Either button leaves USB mode. The hold that opened it does not, and
+    // a badge nobody touches still sleeps after a minute.
+    for (int pin : {boot, pwr}) {
+      wake(start + 41000 + pin, boot, {{boot, 0, 3000}, {pin, 9000}});
+      assert(board.ms >= 9000 && board.ms < 20000);
+      capture("usb-mode" + suffix, board.frames.at(0));
+    }
+    wake(start + 42000, boot, {{boot, 0, 1400}});
+    assert(board.ms >= MAINTENANCE_S * 1000);
+  }
+  puts("PASS  empty meetings, whole Info lines, cleared choices, Updates rows and leaving USB mode in six languages");
+}
+
 static void otaRename() {
   using sim::ota;
   const String old = "https://github.com/raphaelbs/meeting-badge/releases/";
@@ -1509,6 +1555,7 @@ int main(int argc, char **argv) {
   fullHistory();
   syncAndSound();
   privacyAndControls();
+  plainScreens();
   otaRename();
   updateTest::manual();
   updateTest::interruptions();

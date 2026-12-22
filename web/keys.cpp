@@ -40,7 +40,7 @@ static const char *english(Str text) {
 static void screen(const View &v, bool syncing) {
   switch (v.screen) {
     case Screen::Critical: return any("Check");
-    case Screen::Maintenance: return any("Wait");
+    case Screen::Maintenance: return any("Exit");
     case Screen::Confirm:
       return menu(english(v.choice ? v.dialog->refuse : v.dialog->accept), english(v.dialog->refuse));
     case Screen::Free: case Screen::Busy: case Screen::NoData:
@@ -60,8 +60,11 @@ using namespace sim::web;
   void wrap_##name params
 
 WRAP("_Z6renderRK4View", render, (const View &v)) {
-  screen(v, uiSyncing);
+  // USB mode listens once its drawing is up. See drawLines below.
+  if (v.screen == Screen::Maintenance) any("Wait");
+  else screen(v, uiSyncing);
   real_render(v);
+  if (v.screen == Screen::Maintenance) screen(v, false);
 }
 WRAP("_Z10renderSwapRK4ViewbS1_b", swap, (const View &from, bool fromSyncing, const View &to, bool toSyncing)) {
   screen(to, toSyncing);

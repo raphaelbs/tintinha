@@ -168,6 +168,11 @@ static bool meetingsMenu() {
   int idx[MAX_EVENTS], n = 0;
   for (int i = 0; i < st.n; i++)
     if (!now || st.ev[i].e > now) idx[n++] = i;
+  if (!n) {
+    const char *lines[] = {tr(S_NO_MEETINGS), "", tr(S_PRESS_ANY)};
+    drawLines(tr(S_MEETINGS), lines, 3, false);
+    return waitKey() == Key::None;
+  }
 
   int cursor = 0;
   for (;;) {
@@ -300,8 +305,8 @@ static bool meetingSettings() {
       case 2: cfg.alertFree = !cfg.alertFree; break;
       case 3: {
         clearChoices();
-        const char *l[] = {tr(S_CLEARED_1), tr(S_CLEARED_2), tr(S_CLEARED_3)};
-        drawLines(tr(S_GROUP_WHICH), l, 3, false);
+        const char *l[] = {tr(S_CLEARED_1), tr(S_CLEARED_2), tr(S_CLEARED_3), "", tr(S_PRESS_ANY)};
+        drawLines(tr(S_GROUP_WHICH), l, 5, false);
         return waitKey() == Key::None;
       }
     }
@@ -509,17 +514,16 @@ static bool diagnosticsScreen() {
 static bool updateSettings() {
   return settingsGroup(S_UPDATES, [](Row *rows) {
     setRow(rows[0], tr(S_AUTOMATIC), tr(cfg.autoUpdate ? S_ON : S_OFF));
-    setRow(rows[1], tr(S_CHECK_NOW));
-    setRow(rows[2], tr(S_VERSION), fwVersion());
-    setRow(rows[3], tr(S_DIAGNOSTICS));
-    if (!telemetry::available()) return 4;
-    setRow(rows[4], tr(S_SHARE), tr(telemetry::enabled() ? S_ON : S_OFF));
-    return 5;
+    setRow(rows[1], tr(S_CHECK_NOW), fwVersion());
+    setRow(rows[2], tr(S_DIAGNOSTICS));
+    if (!telemetry::available()) return 3;
+    setRow(rows[3], tr(S_SHARE), tr(telemetry::enabled() ? S_ON : S_OFF));
+    return 4;
   }, [](int c) {
     if (c == 0) cfg.autoUpdate = !cfg.autoUpdate;
     if (c == 1) return checkUpdateNow();
-    if (c == 3) return diagnosticsScreen();
-    if (c == 4) telemetry::setEnabled(!telemetry::enabled());
+    if (c == 2) return diagnosticsScreen();
+    if (c == 3) telemetry::setEnabled(!telemetry::enabled());
     return false;
   });
 }
