@@ -121,7 +121,9 @@ async function run(browser, url) {
     const n = await p.evaluate(() => log.sleeps.length);
     await action();
     await p.waitForFunction(n => log.sleeps.length > n, n);
-    return p.evaluate(() => log.sleeps.at(-1));
+    // An install can already have reported a second sleep after reboot.
+    // Read the first response to this action even if both arrived in one frame.
+    return p.evaluate(n => log.sleeps[n], n);
   };
   const preset = value => afterSleep(() => p.selectOption('#preset', value));
   const hold = key => p.keyboard.press(key, { delay: 780 });

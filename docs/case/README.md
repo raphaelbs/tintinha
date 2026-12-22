@@ -17,11 +17,15 @@ For the clip version, print **one of each** of the six files below. Open them in
 | [01 Front shell](stl/01-front-shell.stl) | Black PETG | Display window, board mounts and speaker springs |
 | [02 Back cover](stl/02-back-cover.stl) | Black PETG | Bottom latch and two holes for the clip |
 | [03 Pocket clip](stl/03-pocket-clip.stl) | Black PETG | Both feet pass through the cover |
-| [04 Scarf](stl/04-scarf.stl) | Orange PETG or colored PLA | Below the screen |
+| [04 Smooth scarf](stl/04-scarf.stl) | Orange PETG or colored PLA | Below the screen, knot on the left |
 | [05 BOOT](stl/05-BOOT-one-dot.stl) | Orange PETG | One dot, closer to the card slot |
 | [06 PWR](stl/06-PWR-two-dots.stl) | Orange PETG | Two dots, closer to USB-C |
 
 **Upgrading from R1?** Reprint parts 01–03 together. The scarf and buttons still fit. Leave out printed spacers 07 and 08. The original green sheet goes between the board and the cell.
+
+**Replacing just the scarf?** Print [part 04](stl/04-scarf.stl) with the smooth face down and both pins up. The new outline measures 31.84 × 9.13 mm and stands 1.04 mm above the shell. Removing the five grooves gives the first layer a single continuous surface. The pins fit the existing holes in both R1 and R2.
+
+![At the same scale, the original grooved scarf on the left and the wider, smooth scarf on the right](images/scarf.jpg)
 
 **Prefer a smooth back?** Replace both 02 and 03 with either [02B, screw-on](optional/02B-screw-on-cover.stl) or [02C, snap-fit](optional/02C-snap-fit-cover.stl). Both use the same shell and four board fasteners. The snap-fit cover leaves the two short screws unused.
 
@@ -64,7 +68,7 @@ Power off, unplug USB-C and remove the microSD card. Disconnect the battery by i
 2. **Route the wires.** Connect the speaker to SPK above GPIO. Seat the battery on the sheet. With its leads at the top, run them between the pack and GPIO to BAT below the header. Connect the battery last. Keep wires out of the latch, screws and rim.
 3. **Latch the cover.** Align the GPIO window and lower 02 or 02B straight down. Push the three-groove tab toward the tip of the drop, seat the cover and release. For 02C, hook the top tabs in first and slide the cover about 1.6 mm toward the tip before lowering the bottom edge.
 4. **Secure the clip.** Aim the arm toward USB-C. The two feet slide through 02 onto the brass standoffs, 28 mm apart. Use a slim screwdriver to start both short screws, then alternate sides until the crossbar sits flat. With 02B, put the screws directly into the recessed seats. Page 4 of the [PDF](assembly-guide.pdf) shows both cross sections.
-5. **Finish the front.** With the display facing you, fit the scarf with its knot on the left. Check both buttons, the ports and the sound at low volume.
+5. **Finish the front.** Facing the display, align both pins with the holes below the screen, knot on the left. Press gently over each pin. Check both buttons, the ports and the sound at low volume.
 
 **Stop if the battery shifts, the lid bows or a wire gets trapped.** The cover must close without pressing on the cell. Never use the screws to pull it shut.
 
