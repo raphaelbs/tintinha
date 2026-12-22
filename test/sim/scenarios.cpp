@@ -1461,6 +1461,7 @@ static void menuUpdate() {
 #include "weather_cases.h"
 #include "agenda_cases.h"
 #include "update_cases.h"
+#include "telemetry_cases.h"
 
 int main(int argc, char **argv) {
   output = argc > 1 ? argv[1] : nullptr;
@@ -1515,6 +1516,11 @@ int main(int argc, char **argv) {
   updateTest::menuAndStatus();
   updateTest::automatic();
   updateTest::probation();
+  telemetryTest::consent();
+  telemetryTest::daily();
+  telemetryTest::waits();
+  telemetryTest::privacy();
+  telemetryTest::menu();
   menuUpdate();
   if (sim::trace && fclose(sim::trace)) return EXIT_FAILURE;
   printf("PASS  %zu motion scans including HOLD match the GFX buffer and stay on target after landing\n",

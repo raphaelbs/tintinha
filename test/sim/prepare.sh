@@ -12,7 +12,7 @@ python3 tools/quintal.py "$tmp/quintal_data.h"
 mkdir "$tmp/driver"
 # Keep test headers off the ESP32's include path.
 for header in Wire SPI Print Preferences ESP_I2S WiFi WiFiClientSecure HTTPClient \
-              Adafruit_I2CDevice Adafruit_SPIDevice driver/gpio driver/rtc_io esp_sleep; do
+              Adafruit_I2CDevice Adafruit_SPIDevice driver/gpio driver/rtc_io esp_sleep esp_system esp_random; do
   echo '#include "hardware.h"' > "$tmp/$header.h"
 done
 for header in esp_https_ota esp_crt_bundle esp_ota_ops esp_http_client; do

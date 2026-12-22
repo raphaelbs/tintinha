@@ -486,17 +486,52 @@ static bool checkUpdateNow() {
   return waitKey() == Key::None;
 }
 
+// The numbers in the daily report, kept here even if it is never sent.
+static bool diagnosticsScreen() {
+  using telemetry::Stat;
+  using telemetry::count;
+  char l[7][64];
+  const unsigned wifi = count(Stat::SyncWifi), dns = count(Stat::SyncDns), tls = count(Stat::SyncTls);
+  const unsigned http = count(Stat::SyncHttp), relay = count(Stat::SyncRelay), data = count(Stat::SyncData);
+  snprintf(l[0], sizeof l[0], tr(S_DIAG_CRASHES), count(Stat::Panic) + count(Stat::Watchdog) + count(Stat::Brownout));
+  snprintf(l[1], sizeof l[1], tr(S_DIAG_SYNCS), count(Stat::SyncOk), wifi + dns + tls + http + relay + data);
+  snprintf(l[2], sizeof l[2], "  Wi-Fi %u  DNS %u", wifi, dns);
+  snprintf(l[3], sizeof l[3], "  TLS %u  HTTP %u", tls, http);
+  snprintf(l[4], sizeof l[4], "  Relay %u  JSON %u", relay, data);
+  snprintf(l[5], sizeof l[5], tr(S_DIAG_UPDATES), count(Stat::UpdateFailed) + count(Stat::UpdateRolledBack));
+  const char *use = telemetry::batteryUse();
+  snprintf(l[6], sizeof l[6], tr(S_DIAG_BATTERY), *use ? use : "--");
+  const char *lines[] = {l[0], l[1], l[2], l[3], l[4], l[5], l[6], tr(S_PRESS_ANY)};
+  drawLines(tr(S_DIAGNOSTICS), lines, 8, false);
+  return waitKey() == Key::None;
+}
+
 static bool updateSettings() {
   return settingsGroup(S_UPDATES, [](Row *rows) {
     setRow(rows[0], tr(S_AUTOMATIC), tr(cfg.autoUpdate ? S_ON : S_OFF));
     setRow(rows[1], tr(S_CHECK_NOW));
     setRow(rows[2], tr(S_VERSION), fwVersion());
-    return 3;
+    setRow(rows[3], tr(S_DIAGNOSTICS));
+    if (!telemetry::available()) return 4;
+    setRow(rows[4], tr(S_SHARE), tr(telemetry::enabled() ? S_ON : S_OFF));
+    return 5;
   }, [](int c) {
     if (c == 0) cfg.autoUpdate = !cfg.autoUpdate;
     if (c == 1) return checkUpdateNow();
+    if (c == 3) return diagnosticsScreen();
+    if (c == 4) telemetry::setEnabled(!telemetry::enabled());
     return false;
   });
+}
+
+// Asked once, the first time the owner opens the menu on a working badge.
+// Only a press counts as a yes. Changing it later is under Updates.
+static void askToShare() {
+  const Confirmation question{S_SHARE, S_SHARE_ASK, tr(S_SHARE_WHAT), tr(S_SHARE_WITHOUT), S_YES, false, S_NO};
+  View prompt{Screen::Confirm};
+  prompt.battPct = uiBattPct;
+  prompt.dialog = &question;
+  telemetry::setEnabled(askConfirmation(prompt) == Answer::Confirm);
 }
 
 // A weather-only request must not overwrite the calendar's last error.
@@ -678,18 +713,25 @@ static bool wifiMenu() {
 
 // ---------------------------------------------------------------- info + battery
 // Measured drain since the cable came off; needs a few % of drop to say anything.
+float batteryDrain(int pct) {
+  const uint32_t now = rtcNow();
+  if (pct < 0 || Serial.isPlugged() || !st.battRefT || now <= st.battRefT) return 0;
+  const float hours = (now - st.battRefT) / 3600.0f;
+  const int drop = st.battRefPct - pct;
+  return drop < 3 || hours < 6 ? 0 : drop / hours * 24;
+}
+
 void batteryLife(char *out, size_t n, int pct) {
   const uint32_t now = rtcNow();
   if (pct < 0) { snprintf(out, n, "%s", tr(S_LASTS_NOBATT)); return; }
   if (Serial.isPlugged()) { snprintf(out, n, "%s", tr(S_LASTS_CABLE)); return; }
   if (!st.battRefT || !now || now <= st.battRefT) { snprintf(out, n, "%s", tr(S_LASTS_MEAS)); return; }
-  const float hours = (now - st.battRefT) / 3600.0f;
-  const int drop = st.battRefPct - pct;
-  if (drop < 3 || hours < 6) {
-    snprintf(out, n, tr(S_LASTS_MEAS_H), hours);
+  const float perDay = batteryDrain(pct);
+  if (!perDay) {
+    snprintf(out, n, tr(S_LASTS_MEAS_H), (now - st.battRefT) / 3600.0f);
     return;
   }
-  const float days = pct / (drop / hours) / 24.0f;
+  const float days = pct / perDay;
   if (days >= 2) snprintf(out, n, tr(S_LASTS_DAYS), days);
   else snprintf(out, n, tr(S_LASTS_HOURS), days * 24);
 }
@@ -732,6 +774,7 @@ static bool batteryScreen() {
 // ---------------------------------------------------------------- main menu
 void runMenu() {
   waitRelease();  // ignore the press that woke us
+  if (telemetry::shouldAsk()) askToShare();
   epdOn();
   const Settings before = cfg;
   const InactiveHours previous = inactive;

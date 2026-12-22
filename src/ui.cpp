@@ -588,7 +588,7 @@ static void drawPrompt(const View &v) {
     useFont(selected ? Font::Bold : Font::Regular);
     textColor(ink);
     at(46, y + 22);
-    put(tr(i ? S_CANCEL : prompt.accept));
+    put(tr(i ? prompt.refuse : prompt.accept));
   }
 }
 

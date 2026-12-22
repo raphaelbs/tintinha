@@ -332,7 +332,10 @@ void setErr(const char *fmt, ...) {
   LOG("error: %s\n", st.lastErr);
 }
 
-static bool fetchCalendar(uint32_t &serverNow) {
+// `why` is a category for the diagnostics. The message itself can hold a calendar ID.
+using telemetry::Stat;
+static bool fetchCalendar(uint32_t &serverNow, Stat &why) {
+  why = Stat::SyncHttp;
   WiFiClientSecure client;
   client.setCACert(GOOGLE_ROOT_CAS);
   HTTPClient http;
@@ -350,6 +353,7 @@ static bool fetchCalendar(uint32_t &serverNow) {
     WiFi.setDNS(IPAddress(1, 1, 1, 1), IPAddress(8, 8, 8, 8));
     if (!WiFi.hostByName("script.google.com", relayIp) || relayIp == IPAddress(0, 0, 0, 0)) {
       setErr("%s", tr(S_E_NO_NET_WIFI));
+      why = Stat::SyncDns;
       http.end();
       return false;
     }
@@ -373,8 +377,8 @@ static bool fetchCalendar(uint32_t &serverNow) {
     client.lastError(tls, sizeof tls);
     IPAddress ip;
     if (code < 0 && (!WiFi.hostByName("script.google.com", ip) || ip == IPAddress(0, 0, 0, 0)))
-      setErr("%s", tr(S_E_DNS));
-    else if (code < 0 && tls[0]) setErr("TLS: %s", tls);
+      setErr("%s", tr(S_E_DNS)), why = Stat::SyncDns;
+    else if (code < 0 && tls[0]) setErr("TLS: %s", tls), why = Stat::SyncTls;
     else setErr(code < 0 ? "HTTPS failed (%d)" : "HTTP %d", code);
     http.end();
     return false;
@@ -384,12 +388,14 @@ static bool fetchCalendar(uint32_t &serverNow) {
   LOG("relay %d bytes in %lums\n", body.length(), millis() - t0);
 
   JsonDocument doc;
+  why = Stat::SyncData;
   if (deserializeJson(doc, body)) {
     setErr("%s", body.startsWith("<") ? tr(S_E_HTML) : "Bad JSON");
     return false;
   }
   if (doc["error"].is<const char *>()) {
     setErr("Relay: %s", doc["error"].as<const char *>());
+    why = Stat::SyncRelay;
     return false;
   }
   serverNow = doc["now"] | 0;
@@ -498,16 +504,30 @@ static void progressScreen(int pct) {
   drawUpdating(updVersion, pct);
 }
 
+// Optional requests borrow the calendar connection. Let due or imminent alerts go first.
+static bool quietFor(uint32_t now, uint32_t seconds) {
+  const View v = calendarView(now);
+  const bool starting = v.cur && now - v.cur->s < 180 && st.chimedFor != (v.cur->k ^ v.cur->s);
+  return !starting && !v.reminders.start && v.reminders.nextAt > now + seconds &&
+         (!v.next || v.next->s > now + seconds);
+}
+
+// PWR pressed while we're busy (syncing): open the menu once the sync is done.
+static volatile bool pwrPressed = false;
+static void IRAM_ATTR onPwr() { pwrPressed = true; }
+
 // A short BOOT tap checks on the existing connection, even if automatic
 // installs are off. Only a pending offer leaves the radio on for the caller.
 static bool syncCalendar(uint32_t &now, bool manualTap) {
   bool offer = false;
   bool ok = false;
   uint32_t serverNow = 0;
+  Stat why = Stat::SyncWifi;
   if (!calendarUrl()) {
     setErr("%s", tr(S_E_NO_LINK));
-  } else if (connectWifi() && fetchCalendar(serverNow)) {
+  } else if (connectWifi() && fetchCalendar(serverNow, why)) {
     ok = true;
+    telemetry::note(Stat::SyncOk);
     now = serverNow + 1;
     rtcOk = rtc.setEpoch(now) || rtcOk;
     timeval tv = {(time_t)now, 0};
@@ -515,20 +535,23 @@ static bool syncCalendar(uint32_t &now, bool manualTap) {
     st.lastSyncOk = now;
     st.fails = 0;
     st.lastErr[0] = 0;
+    // Before an update, which restarts the badge. Someone who tapped BOOT is
+    // waiting, so only a badge that never syncs by itself reports then.
+    if ((!manualTap || !cfg.syncMin) && !pwrPressed && !otaOnProbation() && telemetry::due(now) && quietFor(now, 60)) {
+      telemetry::send(now);
+      const uint32_t after = rtcNow();
+      if (after) now = after;
+    }
     if (!manualTap) {
       autoUpdate(now);
     } else if (otaLatest(updVersion, sizeof updVersion, 4000)) {
       offer = otaIsNewer(updVersion) && !otaIsBad(updVersion);
       if (!offer) st.lastUpdateCheck = now;
     }
-    // Borrow the calendar connection. Let due or imminent alerts go
-    // first and keep weather failures independent of calendar errors.
-    if (cfg.weatherEnabled) {
-      const View v = calendarView(now);
-      const bool starting = v.cur && now - v.cur->s < 180 && st.chimedFor != (v.cur->k ^ v.cur->s);
-      if (!starting && !v.reminders.start && v.reminders.nextAt > now + 30 &&
-          (!v.next || v.next->s > now + 30)) weather::refresh(now);
-    }
+    // Weather failures stay independent of calendar errors.
+    if (cfg.weatherEnabled && quietFor(now, 30)) weather::refresh(now);
+  } else {
+    telemetry::note(why);
   }
   if (!offer) wifiOff();
   if (!ok) st.fails = min<int>(st.fails + 1, 20);
@@ -710,10 +733,6 @@ uint32_t menuAlertDelayMs() {
   return next > now + MENU_TIMEOUT_S ? UINT32_MAX : (next - now) * 1000u;
 }
 
-// PWR pressed while we're busy (syncing): open the menu once the sync is done.
-static volatile bool pwrPressed = false;
-static void IRAM_ATTR onPwr() { pwrPressed = true; }
-
 void setup() {
   initPins();
   Serial.begin(115200);
@@ -731,6 +750,7 @@ void setup() {
   }
   st.boots++;
   loadSettings();
+  telemetry::begin();
   otaBootCheck();
   loadNetworks();
   weather::load();

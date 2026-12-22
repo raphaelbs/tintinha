@@ -110,6 +110,17 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(INSTALL_NOW,   "Update now?", "Atualizar agora?", "¿Actualizar ahora?", "Mettre à jour ?", "Jetzt updaten?", "现在更新吗？") \
   X(INSTALL,       "Install", "Instalar", "Instalar", "Installer", "Installieren", "安装") \
   X(CHECK_FAILED,  "Couldn't check", "Não deu para verificar", "No se pudo buscar", "Échec de vérification", "Prüfung fehlgeschlagen", "检查失败") \
+  X(DIAGNOSTICS,   "Diagnostics", "Diagnóstico", "Diagnóstico", "Diagnostic", "Diagnose", "诊断") \
+  X(DIAG_CRASHES,  "Crashes: %u", "Travamentos: %u", "Bloqueos: %u", "Plantages : %u", "Abstürze: %u", "崩溃：%u") \
+  X(DIAG_SYNCS,    "Syncs: %u ok, %u failed", "Sincronias: %u ok, %u falhas", "Sincros: %u ok, %u fallos", "Synchros : %u ok, %u échecs", "Syncs: %u ok, %u Fehler", "同步：成功 %u，失败 %u") \
+  X(DIAG_UPDATES,  "Failed updates: %u", "Atualizações com falha: %u", "Actualizaciones fallidas: %u", "Mises à jour ratées : %u", "Fehlgeschl. Updates: %u", "更新失败：%u") \
+  X(DIAG_BATTERY,  "Battery per day: %s", "Bateria por dia: %s", "Batería por día: %s", "Batterie par jour : %s", "Akku pro Tag: %s", "每日耗电：%s") \
+  X(SHARE,         "Share reports", "Enviar relatórios", "Enviar informes", "Envoyer rapports", "Berichte senden", "发送报告") \
+  X(SHARE_ASK,     "Help improve?", "Ajudar a melhorar?", "¿Ayudar a mejorar?", "Aider à améliorer ?", "Mithelfen?", "帮助改进？") \
+  X(SHARE_WHAT,    "Anonymous daily report", "Relatório anônimo diário", "Informe anónimo diario", "1 rapport anonyme/jour", "Anonymer Tagesbericht", "每日匿名报告") \
+  X(SHARE_WITHOUT, "No Wi-Fi or calendar data", "Nada de Wi-Fi ou agenda", "Nada de Wi-Fi ni agenda", "Rien du Wi-Fi ni agenda", "Ohne WLAN & Kalender", "不含 Wi-Fi 和日历数据") \
+  X(YES,           "Yes", "Sim", "Sí", "Oui", "Ja", "是") \
+  X(NO,            "No", "Não", "No", "Non", "Nein", "否") \
   X(UPDATE_FAILED, "Update failed", "Falha na atualização", "Falló la actualización", "Échec de mise à jour", "Update fehlgeschlagen", "更新失败") \
   X(MOOD_NORMAL,   "Hi!", "Oi!", "¡Hola!", "Salut !", "Hallo!", "你好！") \
   X(MOOD_HAPPY,    "Free time!", "Tempo livre!", "¡Tiempo libre!", "Temps libre !", "Freie Zeit!", "有空啦！") \

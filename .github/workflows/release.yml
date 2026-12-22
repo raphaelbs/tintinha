@@ -72,6 +72,8 @@ jobs:
         if: steps.ver.outputs.skip != 'true'
         env:
           FW_VERSION: ${{ steps.ver.outputs.version }}
+          # A public write-only key. Forks don't report here.
+          TELEMETRY_KEY: ${{ github.repository == 'raphaelbs/tintinha' && 'phc_uG6M6vU64SMwPecGzZH2yFr9gi9g5xc3uPDEzcgaCn5U' || '' }}
           PLATFORMIO_BUILD_DIR: ${{ runner.temp }}/build
           PLATFORMIO_LIBDEPS_DIR: ${{ runner.temp }}/libdeps
         run: |

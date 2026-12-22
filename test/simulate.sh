@@ -10,10 +10,10 @@ g++ -std=c++17 -Iinclude src/reminders.cpp test/reminders.cpp -o "$tmp/reminders
 "$tmp/reminders"
 gcc -O1 -fdata-sections -c "$fonts/u8g2_fonts.c" -o "$tmp/fonts.o"
 gcc -c lib/qrcodegen/qrcodegen.c -o "$tmp/qr.o"
-g++ -std=gnu++17 -O1 -ffunction-sections -fdata-sections -Wl,--gc-sections -DARDUINO=108 \
+g++ -std=gnu++17 -O1 -ffunction-sections -fdata-sections -Wl,--gc-sections -DARDUINO=108 '-DTELEMETRY_KEY="phc_simulated"' \
   -Itest/sim -I"$tmp" -Iinclude -Ilib/qrcodegen -I"$gfx" -I"$fonts" -I"$deps/ArduinoJson/src" \
   "$gfx/Adafruit_GFX.cpp" "$fonts/U8g2_for_Adafruit_GFX.cpp" "$tmp/fonts.o" "$tmp/qr.o" \
-  src/{main,menu,ui,reminders,i18n,holidays,audio,ota,weather,portal}.cpp test/sim/scenarios.cpp -o "$tmp/simulate"
+  src/{main,menu,ui,reminders,i18n,holidays,audio,ota,weather,portal,telemetry}.cpp test/sim/scenarios.cpp -o "$tmp/simulate"
 if [[ $# -eq 0 ]]; then
   timeout 30 "$tmp/simulate"
 else

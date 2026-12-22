@@ -38,7 +38,7 @@ bool otaIsNewer(const char *latest) {
   return versionNumber(latest) > versionNumber(FW_VERSION);
 }
 
-static bool onProbation() {
+bool otaOnProbation() {
   esp_ota_img_states_t s;
   return esp_ota_get_state_partition(esp_ota_get_running_partition(), &s) == ESP_OK && s == ESP_OTA_IMG_PENDING_VERIFY;
 }
@@ -51,7 +51,7 @@ void otaBootCheck() {
   const String pending = p.getString("pending", "");
   if (pending.length()) {
     if (versionNumber(pending.c_str()) == versionNumber(FW_VERSION)) {
-      if (onProbation()) {
+      if (otaOnProbation()) {
         p.end();
         return;
       }
@@ -59,6 +59,7 @@ void otaBootCheck() {
     } else {
       LOG("update to %s failed, back on %s\n", pending.c_str(), FW_VERSION);
       p.putString("bad", pending);
+      telemetry::note(telemetry::Stat::UpdateRolledBack);
     }
     p.remove("pending");
   }
@@ -66,7 +67,7 @@ void otaBootCheck() {
 }
 
 void otaMarkGood() {
-  if (!onProbation() || esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) return;
+  if (!otaOnProbation() || esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) return;
   LOG("firmware %s marked good\n", FW_VERSION);
   otaBootCheck();  // no longer on probation: clears "pending"
 }
@@ -142,6 +143,7 @@ bool otaInstall(const char *version, void (*progress)(int pct)) {
   esp_err_t err = esp_https_ota_begin(&oc, &h);
   if (err != ESP_OK) {
     LOG("update: begin failed (%s)\n", esp_err_to_name(err));
+    telemetry::note(telemetry::Stat::UpdateFailed);
     return false;
   }
   int shown = -1;
@@ -161,6 +163,7 @@ bool otaInstall(const char *version, void (*progress)(int pct)) {
   }
   if (err != ESP_OK) {
     LOG("update failed (%s)\n", esp_err_to_name(err));
+    telemetry::note(telemetry::Stat::UpdateFailed);
     return false;
   }
   Preferences p;

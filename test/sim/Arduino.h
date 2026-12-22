@@ -78,7 +78,9 @@ struct Device {
   String form;
   int submitStatus = 0;
   std::vector<String> weatherRequests;
-  std::map<std::string, std::vector<uint8_t>> flash;
+  // The question about sharing reports is already answered with a no.
+  std::map<std::string, std::vector<uint8_t>> flash{{"share", {0}}};
+  int resetReason = 0;
   std::vector<Press> presses;
   std::vector<int> tones;
   std::vector<int16_t> samples;  // one channel from the latest playback

@@ -22,3 +22,9 @@ if old != text:
     with open(path, "w") as f:
         f.write(text)
 print("Firmware version", version)
+
+# Public write-only key for the opt-in reports. Only the official release workflow
+# sets it, so local builds and forks have no way to send anything.
+key = os.environ.get("TELEMETRY_KEY")
+if key:
+    env.Append(CPPDEFINES=[("TELEMETRY_KEY", env.StringifyMacro(key))])

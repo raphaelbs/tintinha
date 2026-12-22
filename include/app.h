@@ -6,6 +6,7 @@
 #include "i18n.h"
 #include "reminders.h"
 #include "weather.h"
+#include "telemetry.h"
 
 #define LOG(...) Serial.printf(__VA_ARGS__)
 
@@ -141,10 +142,12 @@ void otaMarkGood();
 bool otaLatest(char *out, size_t n, int timeoutMs = 10000);  // needs Wi-Fi
 bool otaIsNewer(const char *latest);
 bool otaIsBad(const char *version);    // installed before and rolled back
+bool otaOnProbation();                 // new firmware that a crash would still undo
 bool otaInstall(const char *version, void (*progress)(int pct));  // restarts on success
 void drawUpdating(const char *version, int pct);  // ui.cpp
 void drawBatteryChart();
 void batteryLife(char *out, size_t n, int pct);
+float batteryDrain(int pct);  // percent per day on battery, 0 = not measured yet
 
 // ---------------------------------------------------------------- core (main.cpp)
 bool eventAlerts(const Event &e);
@@ -173,6 +176,7 @@ struct Confirmation {
   const char *extra = nullptr;
   Str accept = S_OK;
   bool keepWifi = false;
+  Str refuse = S_CANCEL;
 };
 enum class Answer { Confirm, Cancel, Timeout };
 

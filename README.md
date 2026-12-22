@@ -89,6 +89,8 @@ Weather is off by default. When you enable it, [IPWhois](https://ipwhois.io/docu
 
 [Open-Meteo](https://open-meteo.com/en/docs) supplies hourly forecasts for the city's rounded coordinates. City search uses [GeoNames](https://www.geonames.org/) through [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api). The badge keeps your Wi-Fi name, password and calendar out of these requests. [How location, caching and attribution work](SETUP.md#weather-and-time-of-day).
 
+**Can I help without writing code?** Tintinha asks once if she may send an anonymous daily report with crashes, failed syncs and battery use. Nothing is sent unless you press **Yes**. [See every field](SETUP.md#anonymous-reports).
+
 ## A drop with every tap
 
 <p align="center">

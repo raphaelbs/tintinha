@@ -14,6 +14,11 @@ struct Ota {
   bool complete = true;
   bool probation = false;  // the running image hasn't been marked valid yet
   int received = 0;
+  // Reports never leave the test. Keep each body and its headers.
+  std::vector<String> reports;
+  std::map<String, String> headers;
+  String body;
+  int reportCode = 200;
 };
 inline Ota ota;
 struct Restart {};
@@ -22,7 +27,7 @@ struct Restart {};
 using esp_err_t = int;
 constexpr int ESP_OK = 0, ESP_FAIL = -1, ESP_ERR_HTTPS_OTA_IN_PROGRESS = 1;
 constexpr int HTTP_METHOD_HEAD = 1, HTTP_EVENT_ON_HEADER = 2;
-constexpr int HTTP_METHOD_GET = 3, HTTP_EVENT_ON_DATA = 4;
+constexpr int HTTP_METHOD_GET = 3, HTTP_EVENT_ON_DATA = 4, HTTP_METHOD_POST = 5;
 inline const char *esp_err_to_name(int) { return "error"; }
 inline void esp_crt_bundle_attach() {}
 struct esp_http_client_event_t {
@@ -42,7 +47,15 @@ struct esp_http_client_config_t {
 };
 using esp_http_client_handle_t = const esp_http_client_config_t *;
 inline esp_http_client_handle_t esp_http_client_init(esp_http_client_handle_t c) { return c; }
+inline void esp_http_client_set_header(esp_http_client_handle_t, const char *k, const char *v) { sim::ota.headers[k] = v; }
+inline void esp_http_client_set_post_field(esp_http_client_handle_t, const char *p, int n) { sim::ota.body = String(p, n); }
 inline int esp_http_client_perform(esp_http_client_handle_t c) {
+  if (c->method == HTTP_METHOD_POST) {
+    assert(c->disable_auto_redirect && c->crt_bundle_attach && c->timeout_ms <= 5000);
+    assert(sim::board.wifiActive && !strcmp(c->url, "https://us.i.posthog.com/i/v1/analytics/events"));
+    sim::ota.reports.push_back(sim::ota.body);
+    return sim::ota.reportCode ? ESP_OK : ESP_FAIL;
+  }
   if (c->method == HTTP_METHOD_GET) {
     assert(c->disable_auto_redirect && c->crt_bundle_attach && c->timeout_ms <= 5000);
     auto &d = sim::board;
@@ -74,6 +87,7 @@ inline int esp_http_client_perform(esp_http_client_handle_t c) {
   return reply.code ? ESP_OK : ESP_FAIL;
 }
 inline int esp_http_client_get_status_code(esp_http_client_handle_t c) {
+  if (c->method == HTTP_METHOD_POST) return sim::ota.reportCode;
   return c->method == HTTP_METHOD_GET ? sim::board.weatherCode : sim::ota.replies[c->url].code;
 }
 inline void esp_http_client_cleanup(esp_http_client_handle_t) {}

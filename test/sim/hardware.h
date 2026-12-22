@@ -37,6 +37,14 @@ inline void rtc_gpio_pulldown_dis(int) {}
 inline void gpio_wakeup_enable(int, int) {}
 inline void gpio_wakeup_disable(int) {}
 
+enum esp_reset_reason_t { ESP_RST_UNKNOWN, ESP_RST_POWERON, ESP_RST_EXT, ESP_RST_SW, ESP_RST_PANIC,
+                          ESP_RST_INT_WDT, ESP_RST_TASK_WDT, ESP_RST_WDT, ESP_RST_DEEPSLEEP, ESP_RST_BROWNOUT };
+inline esp_reset_reason_t esp_reset_reason() { return (esp_reset_reason_t)sim::board.resetReason; }
+inline void esp_fill_random(void *p, size_t n) {
+  static uint32_t seed = 1;
+  for (auto b = static_cast<uint8_t *>(p); n--;) *b++ = (seed = seed * 1103515245 + 12345) >> 16;
+}
+
 // Keep the real RTC driver's BCD conversions and alarm writes in the test.
 inline struct Bus {
   uint8_t address, reg, data[256]{};

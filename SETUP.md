@@ -129,6 +129,8 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 | Updates → Automatic | Allow a daily automatic installation after a background sync. Battery and meeting conditions apply. |
 | Updates → Check now | Look for a newer firmware right away and offer to install it |
 | Updates → Version | The firmware running now |
+| Updates → Diagnostics | Crashes, syncs, failed updates and battery use since the last report, or since power was lost |
+| Updates → Share reports | Send those numbers once a day. See [Anonymous reports](#anonymous-reports). |
 | Info | Highlight to see the firmware version. Open to check the battery, last and next sync, meeting counts and last error. |
 | Battery | Chart of the charge over the last days, with time on the cable marked. A point is saved only when the badge wakes up anyway (syncs, meetings, buttons), so it costs no extra battery. The history starts over if the battery runs completely flat. |
 | Exit | Return to the status screen |
@@ -220,7 +222,7 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 ## How it saves battery
 
 - The **PCF85063 clock** wakes the badge for meeting boundaries, reminders and optional countdown updates. A visible timeline schedules a display update every five minutes. Earlier wakes also position the timeline at the current minute. These wakes use Wi-Fi only if a sync is also due.
-- **Background sync** uses Wi-Fi every 30 minutes by default, outside inactive hours on weekdays. Optional weather requests use the same connection. Explicit actions such as changing the city or checking for updates can turn on Wi-Fi immediately.
+- **Background sync** uses Wi-Fi every 30 minutes by default, outside inactive hours on weekdays. Optional weather requests and [anonymous reports](#anonymous-reports) use the same connection. Explicit actions such as changing the city or checking for updates can turn on Wi-Fi immediately.
 - **Fast reconnect:** it remembers the Wi-Fi access point and channel, so reconnecting skips the network scan.
 - **Screen:** it redraws only when what it shows actually changes. The panel and the audio chip have their power cut during sleep.
 
@@ -260,6 +262,27 @@ Changes limited to Markdown, `docs/`, `relay/`, `.gitignore`, `.agents/`, `.impe
 On the badge, the new firmware goes into the spare half of the flash. It only becomes permanent once it has started, drawn the screen and gone to sleep. If it crashes before that, the badge goes back to the previous version by itself and won't try that release again. Settings, networks, meeting choices, the battery scale and the battery chart all survive an update.
 
 Builds you flash over USB are versioned `<last release>+dev` and won't be replaced by that same release.
+
+### Anonymous reports
+
+The first time you open the menu after a calendar sync, Tintinha asks **Help improve?** Press **BOOT** on **Yes** to share one small report a day. **No**, holding **BOOT** or waiting ten seconds all mean no, and the question doesn't come back. Change your mind under **Updates → Share reports**. Badges updated from older firmware get the same question and send nothing until someone answers yes.
+
+A report holds the firmware version and these numbers since the last one. **Updates → Diagnostics** shows a summary of them, even when sharing is off.
+
+| Field | Meaning |
+| --- | --- |
+| `version` | Firmware version |
+| `panic`, `watchdog`, `brownout` | Restarts caused by a crash, a hang or low voltage |
+| `sync_ok` | Successful calendar syncs |
+| `sync_wifi`, `sync_dns`, `sync_tls`, `sync_http`, `sync_relay`, `sync_data` | Failed syncs by category, never the error text |
+| `update_failed`, `update_rolled_back` | Updates that didn't install, or crashed and were undone |
+| `battery_per_day` | Battery use as a range, such as `2-5%`. Left out until measured. |
+
+It never includes your Wi-Fi, calendar, city, time zone, language, settings or hardware address. Each report gets new random IDs that the badge doesn't keep, so reports can't be linked to each other. The time is cut to the day.
+
+Reports go to [PostHog](https://posthog.com/) in the United States. As with any website, PostHog sees your public IP when the badge connects. The badge asks it not to look up your location. The [code that builds the report](src/telemetry.cpp) is short enough to read.
+
+The report uses the calendar's connection after a background sync, or after a **BOOT** tap when sync is **Manual**. It waits for alerts, and a failed report never affects the calendar. Local builds, forks and the simulators have no way to send one.
 
 ### Testing before a push
 

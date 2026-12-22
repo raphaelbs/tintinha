@@ -14,10 +14,10 @@ printf '#define FW_VERSION "%s"\n' "$version" >"$tmp/fw_version.h"
 
 emcc -O2 -fdata-sections -c "$fonts/u8g2_fonts.c" -o "$tmp/fonts.o"
 emcc -Os -c lib/qrcodegen/qrcodegen.c -o "$tmp/qr.o"
-em++ -std=gnu++17 -O2 -fexceptions -DARDUINO=108 -ffunction-sections -fdata-sections \
+em++ -std=gnu++17 -O2 -fexceptions -DARDUINO=108 '-DTELEMETRY_KEY="phc_simulated"' -ffunction-sections -fdata-sections \
   -Itest/sim -I"$tmp" -Iinclude -Ilib/qrcodegen -I"$gfx" -I"$fonts" -I"$deps/ArduinoJson/src" \
   "$gfx/Adafruit_GFX.cpp" "$fonts/U8g2_for_Adafruit_GFX.cpp" "$tmp/fonts.o" "$tmp/qr.o" \
-  src/{main,menu,ui,reminders,i18n,holidays,audio,ota,weather,portal}.cpp web/bridge.cpp \
+  src/{main,menu,ui,reminders,i18n,holidays,audio,ota,weather,portal,telemetry}.cpp web/bridge.cpp \
   --no-entry -sENVIRONMENT=worker -sMODULARIZE -sEXPORT_ES6 -sALLOW_MEMORY_GROWTH \
   -sSTACK_SIZE=524288 -sASYNCIFY -sASYNCIFY_STACK_SIZE=131072 -sEXPORTED_RUNTIME_METHODS=ccall \
   -o "$out/firmware.mjs"
