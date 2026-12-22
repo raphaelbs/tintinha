@@ -80,7 +80,7 @@ async function checkCase(page) {
   for (const [id, y] of [['boot', 45.7], ['power', 56.2]]) {
     const button = await page.locator('#' + id).boundingBox();
     const label = await page.locator('#' + id + ' span').boundingBox();
-    const cap = { x: shell.x + shell.width * 49 / 54, y: shell.y + shell.height * y / 72 };
+    const cap = { x: shell.x + shell.width * 47.6 / 54, y: shell.y + shell.height * y / 72 };
     assert(button.height >= 44 && button.width >= 44 && label.x > cap.x);
     assert(label.x + label.width <= page.viewportSize().width);
     for (const point of [cap, { x: label.x + label.width / 2, y: label.y + label.height / 2 }]) {
@@ -295,6 +295,108 @@ await preset('night');
   await p.close();
 }
 
+// Every screen needs something to show, and both labels must follow it.
+async function visit(browser, url) {
+  const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const check = await observe(p, url);
+  await p.click('#ideal');
+  const jobs = async (bip, pop) => {
+    await p.waitForFunction(want => ['boot', 'power'].map(id =>
+      document.querySelector(`#${id} b`).textContent).join() === want, bip + ',' + pop);
+  };
+  const press = async (keys, bip, pop) => {
+    for (const key of keys) {
+      const n = await p.evaluate(() => log.frames.length);
+      await p.keyboard.press(key.toLowerCase(), { delay: key < 'a' ? 780 : 60 });
+      await p.waitForFunction(n => log.frames.length > n, n);
+    }
+    if (bip) await jobs(bip, pop);
+  };
+  const preset = async value => {
+    const n = await p.evaluate(() => log.sleeps.length);
+    await p.selectOption('#preset', value);
+    await p.waitForFunction(n => log.sleeps.length > n && !document.querySelector('.awake'), n);
+  };
+  // The left axis exists only in the chart, never beside "Collecting data".
+  const chart = async () => {
+    const bits = await pixels(p);
+    for (let y = 30; y <= 138; y++) if (!(bits[y * 25 + 3] & 2)) return false;
+    return true;
+  };
+  await jobs('Sync', 'Menu');
+  assert.equal(await p.getAttribute('#boot', 'aria-label'), 'Bip: Sync. Hold: USB mode');
+  await press('p', 'Open', 'Down');
+  await press('b', 'Select', 'Down');      // Meetings
+  await press('P', 'Back', 'Down');        // hold wraps to the last row
+  await press('b', 'Open', 'Down');
+  await press('P', 'Exit', 'Down');
+  await press('P', 'Open', 'Down');        // Battery
+  await press('b', 'Back', 'Back');
+  await p.waitForTimeout(500);
+  assert(await chart(), 'Battery should open on a chart');
+  await press('p', 'Open', 'Down');
+  await press('B', 'Sync', 'Menu');
+  // A checksum mismatch would have reset the log to a single point.
+  assert(await p.evaluate(() => log.sleeps.at(-1).history) > 40);
+  for (const name of ['charging', 'battery', 'holiday']) {
+    await preset(name);
+    await press('pPPb', 'Back', 'Back');
+    await p.waitForTimeout(500);
+    assert(await chart(), name + ' battery chart');
+  }
+  await preset('meeting');
+  await jobs('End call', 'Menu');
+  await press('b', 'OK', 'Down');
+  await press('p', 'Cancel', 'Down');
+  await press('b', 'End call', 'Menu');
+  await preset('upgrade');
+  await p.keyboard.press('b', { delay: 60 });
+  await jobs('Wait', 'Menu');
+  await jobs('Install', 'Down');
+  await check();
+  console.log('PASS live button names, battery history in several scenarios and confirmations');
+
+  await preset('morning');
+  await press('ppbb', 'Cancel', 'Down');   // Forget network? defaults to Cancel
+  await press('p', 'Forget', 'Down');
+  await press('pb', 'Select', 'Down');
+  await press('ppb', 'Cancel', 'Cancel');  // Add network, QR code
+  assert.match(await p.textContent('#notice'), /No need to scan/);
+  await press('b', 'Select', 'Down');
+  await press('b', 'Cancel', 'Cancel');
+  await jobs('Wait', 'Wait');              // the fictional phone answered
+  await jobs('Back', 'Back');
+  await check();
+  console.log('PASS network prompts, QR explanation, going back and the fictional phone');
+
+  await preset('morning');
+  await press('pbb');                      // ignore the first meeting
+  await press('B');
+  await press('B', 'Sync', 'Menu');
+  const ignored = await pixels(p);
+  await preset('morning');
+  assert(!ignored.equals(await pixels(p)), 'A preset restores its meetings');
+  await p.click('#device-tab');
+  await p.locator('#battery').press('Home');
+  await jobs('Check', 'Check');
+  await p.click('#charging');
+  await jobs('Sync', 'Menu');              // the cable revives an empty badge
+  await p.waitForSelector('[data-state="sleep"]');
+  await p.keyboard.press('p', { delay: 60 });  // P works from a focused switch
+  await jobs('Open', 'Down');
+  await preset('free');
+  await p.keyboard.press('b', { delay: 1300 });
+  await jobs('Wait', 'Wait');
+  await p.waitForFunction(() => /ignores both buttons/.test(document.querySelector('#notice').textContent));
+  await preset('meeting');
+  await jobs('End call', 'Menu');
+  await press('ppppbpb');                  // Updates > Check now
+  await p.waitForFunction(() => document.querySelector('#sync').textContent === 'Connection closed');
+  await check();
+  await p.close();
+  console.log('PASS ignored meeting reset, empty battery on the cable, USB mode and connection status');
+}
+
 async function mobile(browser, url) {
   const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const check = await observe(p, url);
@@ -340,7 +442,7 @@ async function mobile(browser, url) {
   }
   const browser = await chromium.launch({ executablePath: process.env.BROWSER });
   try {
-    await Promise.all([run(browser, url), mobile(browser, url)]);
+    await Promise.all([run(browser, url), visit(browser, url), mobile(browser, url)]);
   } finally {
     await browser.close();
   }

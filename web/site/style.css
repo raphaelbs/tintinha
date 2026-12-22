@@ -117,7 +117,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(418px, 36vw, 5
 .bench { display: grid; place-items: center; position: relative; container: bench / size; }
 /* The CAD render spans 54 × 72 mm. Its 27 mm square starts at (11.25, 26). */
 .device {
-  --rail: 116px;
+  --rail: 92px;
   --label: 94px;
   width: min(565px, calc(100% - var(--rail)), 75cqh);
   margin-inline-end: var(--rail);
@@ -144,8 +144,8 @@ canvas { width: 100%; height: auto; aspect-ratio: 1; display: block; image-rende
 /* Each hit area starts on the cap and extends through the adjacent label. */
 .keypad button {
   position: absolute;
-  left: 85%;
-  width: calc(15% + var(--rail));
+  left: 83%;
+  width: calc(17% + var(--rail));
   height: clamp(44px, 14%, 68px);
   translate: 0 -50%;
   padding: 0;
@@ -160,22 +160,24 @@ canvas { width: 100%; height: auto; aspect-ratio: 1; display: block; image-rende
 }
 #boot { top: min(63.47222%, calc(70.764% - 23px)); }
 #power { top: max(78.05556%, calc(70.764% + 23px)); }
-.keypad button::before { content: ""; flex: 1; margin-left: 12cqw; height: 2px; background: #718eaa; }
+.keypad button::before { content: ""; flex: 1; margin-left: 8.5cqw; height: 2px; background: #718eaa; }
 .keypad span {
   width: var(--label);
   height: 42px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
   border-radius: 11px;
-  font-size: .86rem;
-  font-weight: 800;
+  font-size: .9rem;
   line-height: 1;
   background: #fff;
   box-shadow: 0 2px 5px #41638826;
 }
-.keypad svg { width: 17px; height: 17px; stroke-width: 2.4; }
+.keypad b { font-weight: 750; white-space: nowrap; }
+.keypad small { display: flex; gap: 5px; font-size: .74rem; font-weight: 620; color: var(--muted); }
+.keypad .dots { font-style: normal; letter-spacing: 1px; color: #b8420c; }
+.keypad .pressed :is(small, .dots) { color: inherit; }
 .keypad .pressed span { background: var(--accent); transform: translateX(-3px); }
 .keypad .pressed::before { background: var(--ink); }
 
@@ -192,12 +194,12 @@ canvas { width: 100%; height: auto; aspect-ratio: 1; display: block; image-rende
 .device:has(#power.pressed)::after { clip-path: inset(50% 0 0); }
 .device:has(#power.pressed):has(#boot.pressed)::after { clip-path: none; }
 @container bench (width < 500px) {
-  .device { --rail: 83px; --label: 69px; }
-  .keypad svg { display: none; }
+  .device { --rail: 70px; --label: 69px; }
 }
 @container bench (width < 400px) {
-  .device { --rail: 62px; --label: 56px; }
-  .keypad span { height: 38px; font-size: .78rem; }
+  .device { --rail: 52px; --label: 56px; }
+  .keypad span { height: 40px; font-size: .78rem; }
+  .keypad small { font-size: .7rem; }
 }
 .foot { justify-content: space-between; gap: 14px; color: #40576c; font-size: .86rem; font-weight: 610; }
 .foot a { color: var(--blue); font-size: inherit; gap: 3px; }
@@ -238,7 +240,6 @@ kbd { display: inline-grid; place-items: center; width: 25px; height: 25px; colo
 .zoomed .keypad { width: min(100%, 340px); display: flex; justify-content: space-between; margin-top: 16px; }
 .zoomed .keypad button { position: static; translate: none; width: 47%; height: 44px; }
 .zoomed .keypad span { width: 100%; min-height: 44px; font-size: .88rem; }
-.zoomed .keypad svg { display: block; }
 .zoomed .keypad .pressed span { transform: translateY(2px); }
 /* The scenario editor follows the stage on small screens. */
 aside { min-height: calc(100dvh - var(--header)); padding: 34px 0; }

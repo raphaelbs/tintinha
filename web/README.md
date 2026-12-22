@@ -2,24 +2,24 @@
 
 [Open the simulator](https://raphaelbs.github.io/tintinha/) on a phone or a computer. The clock starts paused at **09:45** on a Monday. The two calls are fictional. You can try the badge without setting up Wi-Fi, a Google account or a calendar.
 
-The simulator uses the [Gotinha Direta R2 case](../docs/case/). Tap the upper orange button (BOOT, one dot) or the lower one (POWER, two dots). The lines and labels beside the buttons respond to the same taps and long presses. Enlarge the display for a closer look. Both keys stay available.
+The simulator uses the [Gotinha Direta R2 case](../docs/case/). Tap the upper orange button (**Bip**, one dot) or the lower one (**Pop**, two dots). On the board they are BOOT and PWR. Their jobs change with the screen, so each label shows what a tap does right now, from **Sync** and **Menu** to **Select** and **Down**. The lines and labels respond to the same taps and long presses. Enlarge the display for a closer look. Both keys stay available.
 
 ## Try a few minutes on the badge
 
 1. Turn on sound, choose **60×** and press **Play**. At 09:50 the ten-minute reminder should sound. The clock speeds up between RTC alarms and runs in real time while the badge is awake. Use **+1m**, **+15m** or **+1h** to jump straight to a later state. A jump can skip alerts.
-2. Choose **Overlapping calls**. Tap **BOOT** twice to finish one call early. Tintinha keeps her headphones on for the other call.
-3. Choose **Sleeping** and tap **BOOT**. Watch the calendar appear in the hammock. In **Late-night reminder**, switch off Wi-Fi in **Device** and advance five minutes to hear the cached alert.
-4. Choose **Firmware update** and tap **BOOT**. The update uses a fictional version and returns to the original simulator after a mock restart. Nothing is downloaded or flashed.
-5. Tap **POWER**, then tap it five more times in quick succession. From **Meetings**, five taps land on **Battery**. Open **Frames** and step backward through the last motion.
+2. Choose **Overlapping calls**. Tap **Bip** twice to finish one call early. Tintinha keeps her headphones on for the other call.
+3. Choose **Sleeping** and tap **Bip**. Watch the calendar appear in the hammock. In **Late-night reminder**, switch off Wi-Fi in **Device** and advance five minutes to hear the cached alert.
+4. Choose **Firmware update** and tap **Bip**. The update uses a fictional version and returns to the original simulator after a mock restart. Nothing is downloaded or flashed.
+5. Tap **Pop**, then tap it five more times in quick succession. From **Meetings**, five taps land on **Battery**. Open **Frames** and step backward through the last motion.
 
 | Input | Status screen | Menu |
 | --- | --- | --- |
-| Tap POWER or press **P** | Open menu | Move down |
-| Hold POWER or **P** | Open menu on release | Move up |
-| Tap BOOT or press **B** | Sync when free or ask to end a meeting | Select |
-| Hold BOOT or **B** | Enter the 60-second USB screen | Go back |
+| Tap Pop or press **P** | Open menu | Move down |
+| Hold Pop or **P** | Open menu on release | Move up |
+| Tap Bip or press **B** | Sync when free or ask to end a meeting | Select |
+| Hold Bip or **B** | Enter the 60-second USB screen | Go back |
 
-Tap the clock to set the date and time. The demonstration uses the same local civil time in every browser. Edit a meeting under **Agenda** to change its start and duration or delete it. You can add up to 48 meetings. **Device** controls the weather, time of day, battery, charging, connectivity, calendar errors and update offers. The status screen rounds battery levels to the nearest 5%. The badge's language determines its holiday calendar.
+Tap the clock to set the date and time. The demonstration uses the same local civil time in every browser. Edit a meeting under **Agenda** to change its start and duration or delete it. You can add up to 48 meetings. **Device** controls the weather, time of day, battery, charging, connectivity, calendar errors and update offers. Each scenario starts with two made-up days of battery history that end at the selected charge, so **Battery** and **Info** have something to show. The remaining time shown there is not a measurement of a real badge. The status screen rounds battery levels to the nearest 5%. The badge's language determines its holiday calendar.
 
 The demo starts with weather, animation and two reminders enabled and automatic installation off. Audio is muted until you turn it on. The [physical badge defaults](../SETUP.md) differ. Exit the menu to save badge settings in this browser. A fresh preset replaces the calendar and clears early finishes. Reloading starts the morning again. **Reset** also clears the saved settings.
 

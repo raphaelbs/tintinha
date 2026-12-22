@@ -31,7 +31,12 @@ EM_JS(void, sendAudio, (const uint8_t *data, int n), {
 });
 EM_JS(void, notify, (const char *json), { const s = JSON.parse(UTF8ToString(json)); if (s.type === "sleep") Module.hw.report(s); else postMessage(s); });
 
+// Things a visitor cannot tell from the screen alone. The site explains them.
+static bool seed = false, synced = false, connecting = false, usbMode = false, phone = false;
+
 namespace sim::web {
+void forgetKeys();  // keys.cpp
+void postKeys(const char *json) { notify(json); }
 static uint32_t pending = 0;
 uint32_t now() { return currentTime(); }
 bool pressed(int pin) {
@@ -41,6 +46,15 @@ bool pressed(int pin) {
 void wait(uint32_t ms, bool light) {
   // Group one-millisecond BUSY samples. Yield to the worker frequently
   // enough for the real firmware to debounce taps during a display scan.
+  if (phone != board.hotspot) {
+    phone = board.hotspot;
+    if (phone) notify(R"({"type":"phone"})");
+  }
+  // Only the maintenance loop waits in whole seconds, and only after BOOT.
+  if (!usbMode && ms == 1000 && board.wake == 1ULL << PIN_BTN_BOOT) {
+    usbMode = true;
+    notify(R"({"type":"usb"})");
+  }
   pending += ms;
   board.ms += ms;
   if (pending < 6 && !light) return;
@@ -59,7 +73,6 @@ void audio(const uint8_t *data, size_t n) { sendAudio(data, n); }
 // These names, the city and the entire HTTP transport live in this worker.
 // The menu still uses the firmware's network list, QR and confirmation paths.
 static std::vector<WifiNet> nets{{"Quintal", ""}, {"Studio", ""}};
-static bool seed = false;
 void loadNetworks() {}
 int netCount() { return nets.size(); }
 const WifiNet &netAt(int index) { return nets.at(index); }
@@ -77,10 +90,14 @@ void addNet(const char *ssid, const char *) {
   nets.emplace_back();
   strlcpy(nets.back().ssid, ssid, sizeof nets.back().ssid);
 }
-const char *calendarUrl() { return "https://example.invalid/?demo=1"; }
+const char *calendarUrl() {
+  synced = !seed;  // weather and update checks never ask for it
+  return "https://example.invalid/?demo=1";
+}
 void setCalendarUrl(const char *) {}
 bool connectWifi() {
   if (!seed) {
+    connecting = true;
     notify(R"({"type":"connecting"})");
     delay(1450);
   }
@@ -90,7 +107,11 @@ bool connectWifi() {
   if (!board.wifiActive) setErr("%s", tr(netCount() ? S_E_NONE_NEAR : S_E_NO_WIFI));
   return board.wifiActive;
 }
-void wifiOff() { board.wifiActive = false; }
+void wifiOff() {
+  board.wifiActive = false;
+  if (connecting) notify(R"({"type":"disconnected"})");
+  connecting = false;
+}
 
 static uint32_t nextAlarm() {
   if (!(board.wakeSources & (1ULL << PIN_RTC_INT))) return 0;
@@ -119,6 +140,8 @@ static void report(bool installed) {
   d["next"] = nextAlarm();
   d["installed"] = installed;
   d["connections"] = board.connections;
+  d["synced"] = synced;
+  d["history"] = hist.n;
   d["error"] = st.lastErr;
   d["weather"] = bool(cfg.weatherEnabled);
   d["motion"] = cfg.motion == Motion::On;
@@ -187,8 +210,10 @@ static void forecast(JsonVariantConst scene) {
   serializeJson(data, static_cast<std::string &>(board.forecast));
 }
 
-static int adcFor(int pct) {
-  if (pct <= 0) return 1630;  // below the real low-voltage cutoff
+static int adcFor(int pct, bool charging) {
+  // Zero sits below the real low-voltage cutoff. The charger lifts the cell
+  // above it again, otherwise plugging in could never leave "Charge me".
+  if (pct <= 0) return charging ? 1675 : 1630;
   int lo = 1700, hi = 2075;
   while (lo < hi) {
     const int mid = (lo + hi) / 2;
@@ -196,6 +221,41 @@ static int adcFor(int pct) {
     else hi = mid;
   }
   return lo;
+}
+
+// A new visitor would only ever see "Collecting data". Give the badge two
+// fictional days that end at the charge in the scenario: about 1.2% an hour
+// while awake, less overnight, and 15% an hour on the cable. setup() has just
+// validated the log and added the current point, so extend that one backward.
+static void seedBattery() {
+  if (hist.magic == 0 || uiBattPct < 0) return;
+  constexpr int HOURS = 48;
+  static_assert(HOURS < MAX_BATT_POINTS);
+  const uint32_t now = board.now();
+  float level = uiBattPct;
+  bool cable = uiCharging, current = !cable;  // current = the discharge still running
+  hist.p[HOURS] = {now, int8_t(uiBattPct), uint8_t(cable)};
+  for (int i = HOURS - 1; i >= 0; --i) {
+    const uint32_t t = now - (HOURS - i) * 3600;
+    const int hour = t / 3600 % 24;
+    if (cable) level = max(level - 15, min(level, 20.0f));
+    else level = min(level + (hour >= 7 && hour < 23 ? 1.2f : 0.25f), 100.0f);
+    hist.p[i] = {t, int8_t(lroundf(level)), uint8_t(cable)};
+    if (current) {
+      st.battRefT = t;
+      st.battRefPct = hist.p[i].pct;
+    }
+    if (cable ? level <= 20 : level >= 100) {
+      cable = !cable;
+      current = false;
+    }
+  }
+  hist.n = HOURS + 1;
+  // Same checksum as histSum() in main.cpp. The next wake discards the log if
+  // they ever differ, which web/test.cjs would notice.
+  hist.sum = hist.magic ^ hist.n;
+  const auto *bytes = reinterpret_cast<const uint8_t *>(hist.p);
+  for (size_t i = 0; i < sizeof hist.p; ++i) hist.sum = hist.sum * 31 + bytes[i];
 }
 
 // Each entry is one wake. A scenario load seeds a cached calendar even
@@ -209,6 +269,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   seed = pin < 0;
   if (seed) {
     st = {};
+    sim::web::forgetKeys();
     if (scene["weather"].is<bool>())
       board.flash["cfg"][offsetof(Settings, weatherEnabled)] = scene["weather"].as<bool>();
     board.events.clear();
@@ -221,6 +282,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   if (seed && cfg.weatherEnabled) weather::refresh(board.now(), weather::Request::Refresh);
   board.ms = board.timer = 0;
   sim::web::pending = 0;
+  synced = connecting = usbMode = phone = board.hotspot = false;
   board.wakeSources = 0;
   board.wake = pin < 0 ? 0 : 1ULL << pin;
   board.frames.clear();
@@ -232,7 +294,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   board.fullRefreshes = 0;
   board.netDrive.fill(0);
   board.usb = scene["charging"] | false;
-  board.adc = adcFor(scene["battery"] | 75);
+  board.adc = adcFor(scene["battery"] | 75, board.usb);
   board.fullRefreshMs = seed ? 0 : 460;
   board.online = scene["wifi"] | true;
   board.calendarCode = seed || !(scene["fail"] | false) ? 200 : 503;
@@ -245,6 +307,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   try {
     setup();
   } catch (const sim::Sleep &) {
+    if (seed) seedBattery();
     report(false);
   } catch (const sim::Restart &) {
     // A simulated installation never fetches a binary or replaces this module.

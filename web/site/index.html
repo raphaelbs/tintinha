@@ -40,14 +40,14 @@
             </div>
           </div>
           <div class="keypad">
-            <button id="boot" aria-keyshortcuts="b" aria-label="Boot" title="Sync or select · Hold to go back"><span><svg aria-hidden="true"><use href="icons.svg#sync"/></svg>BOOT</span></button>
-            <button id="power" aria-keyshortcuts="p ArrowDown" aria-label="Power" title="Menu or down · Hold to move up"><span><svg aria-hidden="true"><use href="icons.svg#power"/></svg>POWER</span></button>
+            <button id="boot" aria-keyshortcuts="b" aria-label="Bip"><span><small>Bip<i class="dots" aria-hidden="true">•</i></small><b>…</b></span></button>
+            <button id="power" aria-keyshortcuts="p ArrowDown" aria-label="Pop"><span><small>Pop<i class="dots" aria-hidden="true">••</i></small><b>…</b></span></button>
           </div>
         </div>
         <div id="notice" role="status" hidden></div>
       </div>
       <div class="foot">
-        <div class="hints"><span><kbd>P</kbd> Menu / Down</span><span><kbd>B</kbd> Sync / Select</span></div>
+        <div class="hints"><span><kbd>B</kbd> Bip<output id="boot-hold"></output></span><span><kbd>P</kbd> Pop<output id="power-hold"></output></span></div>
         <a href="https://github.com/raphaelbs/tintinha/tree/main/docs/case" target="_blank" rel="noopener">Print this case<svg aria-hidden="true"><use href="icons.svg#external"/></svg></a>
         <span class="version">Firmware <output id="version">…</output></span>
       </div>
@@ -133,7 +133,7 @@
         <label class="switch">Wi-Fi connected<input type="checkbox" id="wifi" checked></label>
         <label class="switch">Fail calendar sync<input type="checkbox" id="fail"></label>
         <label class="switch">Offer an update<input type="checkbox" id="update"></label>
-        <p>Tap BOOT while free to test sync. Wi-Fi, calendar and update requests stay in your browser.</p>
+        <p>Tap Bip while free to test sync. Wi-Fi, calendar and update requests stay in your browser.</p>
         <output id="sync" aria-live="polite"></output>
       </section>
       <section id="frames" role="tabpanel" aria-labelledby="frames-tab" hidden>
@@ -183,10 +183,10 @@
   </dialog>
   <dialog id="help-dialog" aria-labelledby="help-heading">
     <h2 id="help-heading">Badge controls</h2>
-    <p>Tap either orange button or its label. BOOT has one dot, POWER has two. You can also use the keyboard.</p>
-    <h3><kbd>P</kbd> POWER</h3>
+    <p>Tap either orange button or its label. Bip has one dot, Pop has two. Their jobs change with the screen, so each label shows what a tap does now. You can also use the keyboard.</p>
+    <h3><kbd>P</kbd> Pop</h3>
     <p>Open the menu or move down. Hold to move up.</p>
-    <h3><kbd>B</kbd> BOOT</h3>
+    <h3><kbd>B</kbd> Bip</h3>
     <p>Sync and check for updates, or finish a meeting. In the menu, tap to select and hold to go back.</p>
     <p>The clock speeds up between alarms and runs at real speed while the badge is awake.</p>
     <p>Badge settings are saved in this browser when you leave the menu. The calendar and all connections are simulated.</p>

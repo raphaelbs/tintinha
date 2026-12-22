@@ -4,17 +4,17 @@ const $ = id => document.getElementById(id);
 const device = document.querySelector('.device');
 const storageKey = 'tintinha.settings.1';
 const down = new Map();
-let worker, storage, timer, audio, gain, audioStart = 0, sound = false;
+let worker, storage, timer, audio, gain, audioStart = 0, sound = false, usb = false, lastChime = -Infinity;
 
 export function icon(el, name) {
   el.querySelector('use').setAttribute('href', 'icons.svg#' + name);
 }
 
-export function notice(text) {
+export function notice(text, ms = 3300) {
   clearTimeout(timer);
   $('notice').hidden = false;
   $('notice').textContent = text;
-  timer = setTimeout(() => { $('notice').hidden = true; }, 3300);
+  timer = setTimeout(() => { $('notice').hidden = true; }, ms);
 }
 
 export function resetSettings() {
@@ -22,10 +22,26 @@ export function resetSettings() {
   try { localStorage.removeItem(storageKey); } catch { /* Private browsing. */ }
 }
 
-// A preset is a fresh fictional calendar. Ending a call should survive a
-// sync, but it must be possible to replay that scenario without a factory reset.
+// A preset is a fresh fictional calendar. Ending or ignoring a call should
+// survive a sync, but it must be possible to replay that scenario without a
+// factory reset.
 export function resetOccurrences() {
-  if (storage) delete storage.ended;
+  if (!storage) return;
+  delete storage.ended;
+  delete storage.choices;
+}
+
+// The buttons keep their names while their jobs follow the badge's screen.
+const names = { boot: 'Bip', power: 'Pop' };
+function label(key, tap, hold) {
+  $(key).querySelector('b').textContent = tap;
+  $(key + '-hold').textContent = hold ? ' · hold: ' + hold : '';
+  $(key).title = hold ? 'Hold: ' + hold : '';
+  $(key).setAttribute('aria-label', `${names[key]}: ${tap}` + (hold ? `. Hold: ${hold}` : ''));
+}
+
+function explainUsb() {
+  notice('USB mode ignores both buttons for 60 seconds. Pick another scenario to leave now.', 6000);
 }
 
 export function send(message) {
@@ -39,6 +55,7 @@ export function load(scene, epoch, onSleep) {
   $('notice').hidden = true;
   worker?.terminate();
   down.clear();
+  usb = false;
   device.querySelectorAll('.pressed').forEach(key => key.classList.remove('pressed'));
   clearFrames();
   stopSound();
@@ -64,20 +81,37 @@ export function load(scene, epoch, onSleep) {
         break;
       case 'audio':
         playSound(data.mono);
+        // Chunks of one chime arrive back to back. Explain a silent one once.
+        if (!sound && performance.now() - lastChime > 700) notice('The badge is chiming. Turn on sound to hear it.');
+        lastChime = performance.now();
+        break;
+      case 'keys':
+        for (const key of ['boot', 'power']) label(key, ...data[key]);
+        break;
+      case 'phone':
+        notice('No need to scan. A fictional phone answers in a few seconds.', 5000);
+        break;
+      case 'usb':
+        usb = true;
+        explainUsb();
         break;
       case 'connecting':
         $('sync').textContent = 'Connecting…';
         break;
+      case 'disconnected':
+        $('sync').textContent = 'Connection closed';
+        break;
       case 'sleep':
         device.classList.remove('awake');
         device.dataset.state = 'sleep';
+        usb = false;
         $('version').textContent = 'v' + data.version;
         storage = data.storage;
         try { localStorage.setItem(storageKey, JSON.stringify(storage)); } catch {
           notice('Browser storage is off. Changes will last until you reload.');
         }
         if (data.installed) notice('Simulated update complete. The demo keeps its original firmware.');
-        if (data.connections && $('sync').textContent === 'Connecting…') {
+        if (data.synced) {
           const message = data.error ? 'Sync failed · ' + data.error : 'Sync complete';
           if (data.error) notice(message);
           $('sync').textContent = message;
@@ -137,6 +171,7 @@ function press(key, source) {
   live();
   down.set(key, source);
   $(key).classList.add('pressed');
+  if (usb) explainUsb();
   send({ type: 'key', key, down: true });
 }
 
@@ -166,11 +201,13 @@ for (const key of ['power', 'boot']) {
   };
 }
 
+// A checkbox or slider has no use for P or B, so they keep driving the badge.
+const typing = 'select,textarea,[contenteditable],input:not([type=checkbox],[type=range])';
 const shortcuts = { p: 'power', b: 'boot', arrowdown: 'power' };
 addEventListener('keydown', event => {
   if (event.key === 'Escape' && document.body.classList.contains('zoomed')) zoom(false);
   if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]') ||
-      event.target.closest('input,select,textarea,[contenteditable]')) return;
+      event.target.closest(typing) || (event.key === 'ArrowDown' && event.target.closest('input'))) return;
   const key = shortcuts[event.key.toLowerCase()];
   if (key) {
     event.preventDefault();

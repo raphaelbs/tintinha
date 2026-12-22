@@ -14,7 +14,7 @@ const event = (k, t, hour, minute, duration) => {
 export function scenario(name) {
   let time = '09:45';
   let events = [event(11, 'Product review', 10, 0, 15), event(12, 'Design sync', 10, 30, 15)];
-  let tip = 'Tap POWER to open the menu. Tap BOOT to sync, or press Play to let the clock run.';
+  let tip = 'Tap Pop to open the menu. Tap Bip to sync, or press Play to let the clock run.';
   const device = { wifi: true, fail: false, update: false, battery: 65, charging: false, sky: 0, temperature: 25 };
   switch (name) {
     case 'free':
@@ -24,7 +24,7 @@ export function scenario(name) {
       break;
     case 'meeting':
       time = '10:05';
-      tip = 'Tap BOOT to finish early. POWER moves the selection and BOOT confirms.';
+      tip = 'Tap Bip to finish early. Pop moves the selection and Bip confirms.';
       break;
     case 'reminder':
       time = '09:50';
@@ -38,14 +38,14 @@ export function scenario(name) {
     case 'overlap':
       time = '10:20';
       events = [event(31, 'Planning', 10, 0, 30), event(32, 'Team review', 10, 15, 45)];
-      tip = 'End the first meeting with BOOT. The second one is still in progress.';
+      tip = 'End the first meeting with Bip. The second one is still in progress.';
       break;
     case 'night':
       time = '23:15';
       events = [];
       device.sky = 3;
       device.temperature = 19;
-      tip = 'Tap BOOT to wake Tintinha for a sleepy calendar check.';
+      tip = 'Tap Bip to wake Tintinha for a sleepy calendar check.';
       break;
     case 'late':
       time = '23:15';
@@ -75,11 +75,11 @@ export function scenario(name) {
       break;
     case 'offline':
       device.wifi = false;
-      tip = 'Tap BOOT to test a failed connection. Cached meetings stay on the badge.';
+      tip = 'Tap Bip to test a failed connection. Cached meetings stay on the badge.';
       break;
     case 'upgrade':
       device.update = true;
-      tip = 'Tap BOOT to check for a fictional update. Install or cancel with the same two buttons.';
+      tip = 'Tap Bip to check for a fictional update. Install or cancel with the same two buttons.';
       break;
   }
   const date = name === 'holiday' ? '2026-12-25' : name === 'friday' ? '2026-12-18' : '2026-12-21';

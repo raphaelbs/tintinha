@@ -166,7 +166,7 @@ The white editor puts the time, playback controls and meeting list together. The
 **Key Characteristics**
 
 - A square pixel display inside a taller case.
-- One dot on BOOT above two dots on POWER, matching the printed keys.
+- One dot on Bip (BOOT) above two dots on Pop (PWR), matching the printed keys.
 - Tabular numerals and thin dividers in the editor.
 
 ## Colors
@@ -205,11 +205,11 @@ Keep editor rows flat. Use a small shadow for stage tools (`0 2px 5px #41638814`
 
 ## Shapes
 
-The 3∶4 case render represents a 54 × 72 mm projection. Align the square canvas with the 27 mm opening at (11.25, 26) mm. BOOT and POWER sit 45.7 and 56.2 mm down from the top. Form controls have a 1px border and 10px corners. Use 12px corners on the tool group and 8px on its segments.
+The 3∶4 case render represents a 54 × 72 mm projection. Align the square canvas with the 27 mm opening at (11.25, 26) mm. Bip and Pop sit 45.7 and 56.2 mm down from the top. Form controls have a 1px border and 10px corners. Use 12px corners on the tool group and 8px on its segments.
 
 ## Components
 
-**Badge keys.** Connect each cap to its uppercase label with a line. The continuous touch target covers all three and is at least 44px tall. Hide the icons on narrow benches. Pressing a key swaps in the corresponding recessed cap and moves its label toward the shell. With motion enabled the press takes 30ms and the release takes 100ms. Reduced motion skips the transitions and the simulated refresh flash.
+**Badge keys.** Connect each cap to its label with a line. The label pairs the fixed name and its dots with the job a tap has on the current screen. The continuous touch target covers all three and is at least 44px tall. Pressing a key swaps in the corresponding recessed cap and moves its label toward the shell. With motion enabled the press takes 30ms and the release takes 100ms. Reduced motion skips the transitions and the simulated refresh flash.
 
 **Display tools.** Fill the selected E-paper or Ideal segment with ink. Keep sound and zoom as separate square buttons with accessible names.
 

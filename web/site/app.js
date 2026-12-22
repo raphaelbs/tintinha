@@ -207,6 +207,12 @@ for (const field of all('.switch input')) field.onchange = () => {
   }
 };
 
+// After a mouse or touch choice, hand P and B back to the badge. Someone
+// browsing the options with the keyboard keeps their place.
+for (const field of all('.scene select, #sky')) field.addEventListener('change', () => {
+  if (!field.matches(':focus-visible')) field.blur();
+});
+
 const tabs = [...all('[role=tab]')];
 function selectTab(active) {
   if (active.id !== 'frames-tab') live();

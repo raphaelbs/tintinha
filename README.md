@@ -21,7 +21,7 @@ The badge downloads your schedule over Wi-Fi, then uses its own clock for remind
 
 ## Get started
 
-- **Just curious?** [Open the simulator](https://raphaelbs.github.io/tintinha/). It's 09:45 and a 15-minute call starts at 10:00. Turn on sound, choose **60×** and press **Play** to hear the reminders. Try **POWER** and **BOOT** with a tap, a click or the **P** and **B** keys. The demo uses a fictional calendar and runs entirely in your browser.
+- **Just curious?** [Open the simulator](https://raphaelbs.github.io/tintinha/). It's 09:45 and a 15-minute call starts at 10:00. Turn on sound, choose **60×** and press **Play** to hear the reminders. Try **Bip** and **Pop** with a tap, a click or the **B** and **P** keys. The demo uses a fictional calendar and runs entirely in your browser.
 - **Building your first badge?** The [setup guide](SETUP.md) walks you through the [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), the [Google Apps Script relay](relay/Code.gs) and Wi-Fi setup from your phone.
 - **Already running v1.2.1 or later?** Open **Updates → Check now** from the main menu and choose **Install**. On v1.2.1 through v1.7.0, look under **Settings → Updates**. After the restart, press **PWR** and highlight **Info** to see the installed version.
 - **Sharing your workspace?** Turn off **Settings → Screen & sound → Show titles** to hide meeting names on the status and confirmation screens.
@@ -48,6 +48,8 @@ These are time lapses from the firmware simulator. On the badge, the timeline ad
 Try the **Sleeping** scenario and tap **BOOT**. Tintinha peeks at the calendar under a crescent moon. The best she can manage is **…?** before drifting back to sleep.
 
 ## Two buttons
+
+The simulator calls them **Bip** (**BOOT** on the board, one dot on the case) and **Pop** (**PWR**, two dots), and shows what each one does on the current screen.
 
 | Button | On the status screen | In a menu |
 | --- | --- | --- |

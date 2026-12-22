@@ -18,6 +18,10 @@ struct WebServer {
   explicit WebServer(int) {}
   std::function<void()> get, post;
   int step = 0;
+#ifdef __EMSCRIPTEN__
+  const uint32_t opened = sim::board.ms;
+  bool posted = false;
+#endif
   void on(const char *path, int method, std::function<void()> handler) {
     if (method == HTTP_GET && !strcmp(path, "/")) get = handler;
     if (method == HTTP_POST && !strcmp(path, "/save")) post = handler;
@@ -29,7 +33,12 @@ struct WebServer {
     assert(sim::board.hotspot);
     if (++step == 1) get();
 #ifdef __EMSCRIPTEN__
-    if (step == 55) post();  // a fictional phone submits the form
+    // Leave time to see the QR code or go back before a fictional phone
+    // submits the form.
+    if (!posted && sim::board.ms - opened > 5000) {
+      posted = true;
+      post();
+    }
 #else
     if (step == 2 && !sim::board.cityQuery.isEmpty()) post();
 #endif
