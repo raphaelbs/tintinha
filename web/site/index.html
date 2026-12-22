@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e3effa">
+  <title>Tintinha · E-paper badge simulator</title>
+  <meta name="description" content="Try Tintinha, a tiny e-paper meeting companion. Play with a fictional calendar, tap the buttons and see the real badge firmware in your browser.">
+  <link rel="icon" href="drop.svg">
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="drop.svg" width="35" height="35" alt="">Tintinha<span>Simulator</span></h1>
+    <nav aria-label="Resources">
+      <button id="help" aria-label="Badge controls" title="Button controls and keyboard shortcuts"><svg aria-hidden="true"><use href="icons.svg#keyboard"/></svg><span>Controls</span></button>
+      <a href="https://github.com/raphaelbs/tintinha" target="_blank" rel="noopener">GitHub<svg aria-hidden="true"><use href="icons.svg#external"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="stage" aria-label="Interactive badge">
+      <div class="tools">
+        <div class="mode" role="group" aria-label="Display model">
+          <button id="paper" aria-pressed="true" title="Approximate ink and refresh timing">E-paper</button>
+          <button id="ideal" aria-pressed="false" title="Exact black and white framebuffer">Ideal</button>
+        </div>
+        <button class="icon" id="sound" aria-label="Sound" title="Turn sound on" aria-pressed="false"><svg aria-hidden="true"><use href="icons.svg#mute"/></svg></button>
+        <button class="icon" id="zoom" title="Enlarge display" aria-label="Enlarge display" aria-pressed="false"><svg aria-hidden="true"><use href="icons.svg#enlarge"/></svg></button>
+      </div>
+      <div class="bench">
+        <div class="device">
+          <div class="face">
+            <div class="mark"><img src="drop.svg" alt="">Tintinha</div>
+            <div class="led" aria-hidden="true"></div>
+          </div>
+          <div class="bezel">
+            <div class="screen">
+              <canvas width="200" height="200" aria-label="Tintinha's 200 by 200 pixel display" role="img">Tintinha needs a browser that supports WebAssembly and Canvas.</canvas>
+              <div id="loading" role="status">Waking up…</div>
+              <noscript>Enable JavaScript to start the badge.</noscript>
+            </div>
+          </div>
+          <div class="keypad">
+            <button id="power" aria-keyshortcuts="p ArrowDown" aria-label="Power" title="Menu or down · Hold to move up"><svg aria-hidden="true"><use href="icons.svg#power"/></svg>POWER</button>
+            <div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <button id="boot" aria-keyshortcuts="b" aria-label="Boot" title="Sync or select · Hold to go back"><svg aria-hidden="true"><use href="icons.svg#sync"/></svg>BOOT</button>
+          </div>
+        </div>
+        <div id="notice" role="status" hidden></div>
+      </div>
+      <div class="foot">
+        <div class="hints"><span><kbd>P</kbd> Menu / Down</span><span><kbd>B</kbd> Sync / Select</span></div>
+        <span class="version">Firmware <output id="version">…</output></span>
+      </div>
+    </section>
+
+    <aside aria-label="Scenario controls">
+      <div class="scene">
+        <h2>Scenario</h2>
+        <div class="row">
+          <label class="select preset"><svg aria-hidden="true"><use href="icons.svg#sun"/></svg>
+            <select id="preset" aria-label="Scenario">
+              <option value="morning">Morning meetings</option>
+              <option value="free">Free afternoon</option>
+              <option value="meeting">In a meeting</option>
+              <option value="reminder">10-minute reminder</option>
+              <option value="consecutive">Back-to-back calls</option>
+              <option value="overlap">Overlapping calls</option>
+              <option value="night">Sleeping</option>
+              <option value="late">Late-night reminder</option>
+              <option value="friday">Friday afternoon</option>
+              <option value="holiday">Christmas Day</option>
+              <option value="battery">Low battery</option>
+              <option value="charging">Charging</option>
+              <option value="offline">Wi-Fi offline</option>
+              <option value="upgrade">Firmware update</option>
+              <option value="custom" disabled>Custom scenario</option>
+            </select><svg aria-hidden="true"><use href="icons.svg#chevron"/></svg>
+          </label>
+          <button class="icon" id="reset" title="Reset scenario and badge settings" aria-label="Reset scenario and badge settings"><svg aria-hidden="true"><use href="icons.svg#reset"/></svg></button>
+        </div>
+        <button id="clock" aria-label="Edit date and time" title="Edit date and time">
+          <time id="time">09:45</time>
+          <span id="date"></span><svg aria-hidden="true"><use href="icons.svg#edit"/></svg>
+        </button>
+        <div class="row playback" role="group" aria-label="Virtual clock">
+          <button id="play" class="primary icon" title="Play" aria-label="Play"><svg aria-hidden="true"><use href="icons.svg#play"/></svg></button>
+          <label class="select">
+            <select id="speed" aria-label="Clock speed">
+              <option value="1">1×</option><option value="15">15×</option>
+              <option value="60">60×</option><option value="300">300×</option>
+            </select><svg aria-hidden="true"><use href="icons.svg#chevron"/></svg>
+          </label>
+          <button data-jump="1">+1m</button>
+          <button data-jump="15">+15m</button>
+          <button data-jump="60">+1h</button>
+        </div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Scenario options">
+        <button id="agenda-tab" role="tab" aria-selected="true" aria-controls="agenda"><svg aria-hidden="true"><use href="icons.svg#agenda"/></svg>Agenda</button>
+        <button id="device-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="device"><svg aria-hidden="true"><use href="icons.svg#device"/></svg>Device</button>
+        <button id="frames-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="frames"><svg aria-hidden="true"><use href="icons.svg#frames"/></svg>Frames</button>
+      </div>
+      <section id="agenda" role="tabpanel" aria-labelledby="agenda-tab">
+        <div class="line">
+          <h3>Meetings</h3>
+          <button id="add"><svg aria-hidden="true"><use href="icons.svg#plus"/></svg>Add meeting</button>
+        </div>
+        <ul id="meetings"></ul>
+        <p id="tip"></p>
+      </section>
+      <section id="device" role="tabpanel" aria-labelledby="device-tab" hidden>
+        <h3>Weather</h3>
+        <div class="row climate">
+          <label class="select">
+            <select id="sky" aria-label="Weather">
+              <option value="0">Clear</option><option value="2">Partly cloudy</option>
+              <option value="3">Cloudy</option><option value="45">Fog</option>
+              <option value="51">Drizzle</option><option value="61">Rain</option>
+              <option value="95">Thunderstorm</option><option value="71">Snow</option>
+              <option value="-1">Wind</option><option value="off">Off</option>
+            </select><svg aria-hidden="true"><use href="icons.svg#chevron"/></svg>
+          </label>
+          <label class="degrees"><input type="number" id="temperature" aria-label="Degrees Celsius" min="-50" max="60" step="1" value="25">°C</label>
+        </div>
+        <div class="row periods" role="group" aria-label="Time of day">
+          <button data-hour="9">Morning</button>
+          <button data-hour="14">Afternoon</button>
+          <button data-hour="20">Night</button>
+        </div>
+        <label class="line" for="battery">Battery <output id="percent" for="battery">65%</output></label>
+        <input type="range" id="battery" min="0" max="100" value="65">
+        <label class="switch">Charging<input type="checkbox" id="charging"></label>
+        <label class="switch">Wi-Fi connected<input type="checkbox" id="wifi" checked></label>
+        <label class="switch">Fail calendar sync<input type="checkbox" id="fail"></label>
+        <label class="switch">Offer an update<input type="checkbox" id="update"></label>
+        <p>Tap BOOT while free to test sync. Wi-Fi, calendar and update requests stay in your browser.</p>
+        <output id="sync" aria-live="polite"></output>
+      </section>
+      <section id="frames" role="tabpanel" aria-labelledby="frames-tab" hidden>
+        <div class="line"><h3>Frame inspector</h3><button id="live">Live</button></div>
+        <div class="row scrub">
+          <button class="icon" id="previous" title="Previous frame" aria-label="Previous frame"><svg aria-hidden="true"><use href="icons.svg#prev"/></svg></button>
+          <input type="range" id="scrubber" min="1" max="1" value="1" aria-label="Captured frame">
+          <button class="icon" id="next" title="Next frame" aria-label="Next frame"><svg aria-hidden="true"><use href="icons.svg#next"/></svg></button>
+        </div>
+        <div class="line"><output id="counter"></output><output id="phase"></output></div>
+        <p id="scan"></p>
+        <label class="line" for="ghost">Ghosting <output for="ghost" id="strength"></output></label>
+        <input type="range" id="ghost" min="0" max="100" step="1" value="28">
+        <p>E-paper estimates how ink settles across scans. Switch to Ideal to see the exact drawing for the same frame.</p>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="clock-dialog" aria-labelledby="clock-heading">
+    <form id="clock-form">
+      <h2 id="clock-heading">Date and time</h2>
+      <label>Date<input type="date" id="new-date" min="2025-01-01" max="2035-12-31" required></label>
+      <label>Time<input type="time" id="new-time" required></label>
+      <div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Set time</button></div>
+    </form>
+  </dialog>
+  <dialog id="editor" aria-labelledby="editor-heading">
+    <form id="event-form">
+      <h2 id="editor-heading">Add meeting</h2>
+      <label>Title<input type="text" id="title" autocomplete="off" maxlength="40" required pattern=".*\S.*"></label>
+      <label>Date<input type="date" id="event-date" min="2025-01-01" max="2035-12-31" required></label>
+      <div class="row">
+        <label>Starts at<input type="time" id="start" required></label>
+        <label>Minutes<input type="number" id="duration" min="1" max="1440" required></label>
+      </div>
+      <div class="row durations">
+        <button type="button" data-min="15">15 min</button>
+        <button type="button" data-min="30">30 min</button>
+        <button type="button" data-min="60">1 hour</button>
+      </div>
+      <div class="actions">
+        <button type="button" id="delete" aria-label="Delete meeting" title="Delete meeting" class="icon"><svg aria-hidden="true"><use href="icons.svg#delete"/></svg></button>
+        <button type="button" data-close>Cancel</button>
+        <button class="primary">Save meeting</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="help-dialog" aria-labelledby="help-heading">
+    <h2 id="help-heading">Badge controls</h2>
+    <p>Tap the buttons on the badge or use your keyboard.</p>
+    <h3><kbd>P</kbd> POWER</h3>
+    <p>Open the menu or move down. Hold to move up.</p>
+    <h3><kbd>B</kbd> BOOT</h3>
+    <p>Sync and check for updates, or finish a meeting. In the menu, tap to select and hold to go back.</p>
+    <p>The clock speeds up between alarms and runs at real speed while the badge is awake.</p>
+    <p>Badge settings are saved in this browser when you leave the menu. The calendar and all connections are simulated.</p>
+    <div class="actions"><button class="primary" data-close>Got it</button></div>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-heading">
+    <h2 id="reset-heading">Reset the simulator?</h2>
+    <p>This restores morning meetings and clears the badge settings saved in this browser.</p>
+    <div class="actions"><button data-close>Cancel</button><button id="confirm-reset" class="primary">Reset</button></div>
+  </dialog>
+</body>
+</html>

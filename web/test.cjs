@@ -1,0 +1,313 @@
+// Usage: node web/test.cjs [site directory or Pages URL] [English host captures]
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+
+const site = process.argv[2] || '.pio/pages';
+const reference = process.argv[3];
+const server = http.createServer((req, res) => {
+  const file = req.url === '/tintinha/' ? 'index.html' : req.url.slice('/tintinha/'.length);
+  const mime = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css',
+    html: 'text/html', wasm: 'application/wasm', svg: 'image/svg+xml', woff2: 'font/woff2' };
+  const type = mime[path.extname(file).slice(1)];
+  if (!req.url.startsWith('/tintinha/') || !/^(fonts\/)?[\w.-]+$/.test(file) || !type) {
+    return res.writeHead(404).end();
+  }
+  fs.readFile(path.join(site, file), (error, buf) => {
+    if (error) return res.writeHead(404).end();
+    res.writeHead(200, { 'Content-Type': type }).end(buf);
+  });
+});
+
+async function observe(page, url) {
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+  page.on('request', req => {
+    if (!req.url().startsWith(url) && !req.url().startsWith('blob:')) errors.push(req.url());
+  });
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(response.url());
+    if (response.url().endsWith('.wasm') && !response.headers()['content-type'].includes('application/wasm')) {
+      errors.push('Wrong WebAssembly MIME type');
+    }
+  });
+  page.setDefaultTimeout(12500);
+  // Observe the public worker protocol without adding a testing API to the site.
+  await page.addInitScript(() => {
+    window.log = { frames: [], audio: [], sleeps: [], failures: [], starts: 0 };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      log.starts++;
+      return start.apply(this, args);
+    };
+    window.Worker = class extends Worker {
+      constructor(...args) {
+        super(...args);
+        this.addEventListener('message', ({ data }) => {
+          if (data.type === 'sleep') log.sleeps.push(data);
+          if (data.type === 'audio') log.audio.push(data.mono);
+          if (data.type === 'frame') {
+            log.frames.push({ kind: data.kind, bits: data.bits });
+            if (data.mismatch) log.failures.push(data.mismatch);
+          }
+          if (data.type === 'error') log.failures.push(data.detail);
+        });
+      }
+    };
+  });
+  await page.goto(url);
+  await page.waitForSelector('[data-state="sleep"]');
+  return async () => {
+    assert.deepEqual(await page.evaluate(() => log.failures), []);
+    assert.deepEqual(errors, []);
+  };
+}
+
+async function pixels(page) {
+  return Buffer.from(await page.evaluate(() => {
+    const c = document.querySelector('canvas');
+    const raw = c.getContext('2d').getImageData(0, 0, 200, 200).data;
+    const bytes = new Uint8Array(5000);
+    for (let i = 0; i < 40000; i++) {
+      const value = raw[i * 4];
+      if (value !== 0 && value !== 255) throw Error('Non-binary pixel in Ideal mode');
+      if (!value) bytes[i >> 3] |= 128 >> (i & 7);
+    }
+    return Array.from(bytes);
+  }));
+}
+
+async function compare(page, name) {
+  if (!reference) return;
+  const expected = fs.readFileSync(path.join(reference, name + '.pbm')).subarray(-5000);
+  assert((await pixels(page)).equals(expected), name + ' differs from the native simulator');
+}
+
+async function run(browser, url) {
+  const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const check = await observe(p, url);
+  const click = selector => p.locator(selector).click();
+  const afterSleep = async action => {
+    const n = await p.evaluate(() => log.sleeps.length);
+    await action();
+    await p.waitForFunction(n => log.sleeps.length > n, n);
+    return p.evaluate(() => log.sleeps.at(-1));
+  };
+  const preset = value => afterSleep(() => p.selectOption('#preset', value));
+  const hold = key => p.keyboard.press(key, { delay: 780 });
+  const frame = () => p.evaluate(() => log.frames.length);
+  const waitForDraw = async action => {
+    const before = await frame();
+    await action();
+    await p.waitForFunction(n => log.frames.length > n, before);
+  };
+
+  const version = await p.textContent('#version');
+  if (process.env.FW_VERSION) assert.equal(version, 'v' + process.env.FW_VERSION);
+  assert.match(version, /^v\d+\.\d+\.\d+/);
+  assert.equal(await p.textContent('#time'), '09:45');
+  await click('#ideal');
+  const initial = await pixels(p);
+  await compare(p, 'browser-morning');
+  assert.deepEqual(await p.evaluate(() => [log.sleeps[0].events, log.sleeps[0].next]), [2, 1797846600]);
+  console.log('PASS', version, 'morning, two short meetings, 09:50 alarm');
+
+  await waitForDraw(() => click('#power'));
+  for (let i = 0; i < 5; i++) await click('#power');
+  await p.waitForFunction(() => log.frames.filter(f => f.kind === 3).length === 5);
+  await compare(p, 'drop3d-main-5');
+  await click('#frames-tab');
+  await click('#previous');
+  assert.equal(await p.textContent('#phase'), 'Short drive');
+  const frozen = await p.getAttribute('canvas', 'data-frame');
+  await click('#paper');
+  const picture = () => p.evaluate(() => document.querySelector('canvas').toDataURL());
+  const paper = await picture();
+  await p.locator('#ghost').press('End');
+  assert.notEqual(await picture(), paper);
+  assert.equal(await p.getAttribute('canvas', 'data-frame'), frozen);
+  await click('#next');
+  await click('#ideal');
+  await compare(p, 'drop3d-main-5');
+  await click('#live');
+  await hold('p');
+  await p.waitForFunction(() => log.frames.filter(f => f.kind === 3).length === 6);
+  await compare(p, 'drop3d-main-4');
+  await afterSleep(() => hold('b'));
+  assert((await pixels(p)).equals(initial));
+  console.log('PASS mouse burst, long keys, HOLD, frame stepping, ink slider, return to status');
+
+  await click('#sound');
+  await p.selectOption('#speed', '300');
+  await click('#play');
+  await p.waitForFunction(() => log.audio.length > 0);
+  await click('#play');
+  await p.waitForSelector('[data-state="sleep"]');
+  await compare(p, 'browser-reminder');
+  const audio = Buffer.from(await p.evaluate(() => log.audio.flatMap(chunk => [...new Uint8Array(chunk.buffer)])));
+  assert.equal(audio.length, 75520 * 2);
+  assert(await p.evaluate(() => log.starts > 0));
+  if (reference) assert(audio.equals(fs.readFileSync(path.join(reference, 'browser-reminder.wav')).subarray(44)));
+  assert.equal(await p.evaluate(() => log.sleeps.at(-1).connections), 0);
+  await click('#sound');
+  console.log('PASS accelerated RTC, offline reminder, 75,520 audio samples and Web Audio');
+
+  await click('#agenda-tab');
+  await preset('free');
+  await click('#add');
+  await p.fill('#title', 'A <fictional> call');
+  await click('[data-min="30"]');
+  await click('#event-form .primary');
+  await p.waitForSelector('[data-state="sleep"]');
+  assert.equal(await p.textContent('.meeting strong'), 'A <fictional> call');
+  await click('.meeting');
+  await click('[data-min="15"]');
+  await afterSleep(() => click('#event-form .primary'));
+  assert.match(await p.textContent('.meeting small'), /15 min/);
+  await click('.meeting');
+  assert.equal((await afterSleep(() => click('#delete'))).events, 0);
+  await click('#clock');
+  await p.fill('#new-date', '2027-01-01');
+  await p.fill('#new-time', '12:14');
+  await afterSleep(() => click('#clock-form .primary'));
+  await afterSleep(() => click('[data-jump="1"]'));
+  assert.equal(await p.textContent('#time'), '12:15');
+  await check();
+  console.log('PASS add, edit, delete, holiday date and time controls');
+await preset('night');
+  const asleep = await pixels(p);
+  await waitForDraw(() => click('#boot'));
+  const sleepy = await pixels(p);
+  assert(!asleep.equals(sleepy));
+  await p.waitForSelector('[data-state="sleep"]');
+  assert((await pixels(p)).equals(asleep));
+  assert.deepEqual(await p.evaluate(() => log.frames.slice(-2).map(f => f.kind)), [1, 1]);
+  await preset('late');
+  await click('#device-tab');
+  await click('#wifi');
+  for (let i = 0; i < 4; i++) await afterSleep(() => click('[data-jump="1"]'));
+  const before = await p.evaluate(() => log.audio.length);
+  const alarm = await afterSleep(() => click('[data-jump="1"]'));
+  assert.equal(alarm.connections, 0);
+  assert((await p.evaluate(() => log.audio.length)) > before);
+  assert((await afterSleep(() => click('#boot'))).error);
+  await click('#wifi');
+  await click('#fail');
+  assert.equal((await afterSleep(() => click('#boot'))).error, 'HTTP 503');
+  await check();
+  console.log('PASS sleepy BOOT round trip, offline night alert, Wi-Fi and relay failures');
+
+  await preset('free');
+  await afterSleep(() => p.selectOption('#sky', '61'));
+  const afternoon = await pixels(p);
+  await afterSleep(() => click('[data-hour="20"]'));
+  assert(!(await pixels(p)).equals(afternoon));
+  assert.equal((await afterSleep(() => p.locator('#battery').press('Home'))).battery, 0);
+  assert.equal((await afterSleep(() => p.locator('#battery').press('End'))).battery, 100);
+  await afterSleep(() => click('#charging'));
+  assert.equal((await preset('consecutive')).events, 3);
+  await preset('holiday');
+  await preset('overlap');
+  await waitForDraw(() => click('#boot'));
+  const finished = await afterSleep(() => click('#boot'));
+  assert.equal(finished.events, 1);
+  await check();
+  console.log('PASS weather, time of day, power, Christmas and ending one overlapping meeting');
+
+  await preset('upgrade');
+  const offer = async () => {
+    await click('#boot');
+    await p.waitForFunction(() => document.querySelector('#sync').textContent === 'Connecting…');
+    // The prompt is the first new drawing after the radio starts.
+    await p.waitForFunction(n => log.frames.length > n, await frame());
+  };
+  await offer();
+  const prompt = await pixels(p);
+  await waitForDraw(() => click('#power'));
+  assert(!prompt.equals(await pixels(p)));
+  assert.equal((await afterSleep(() => click('#boot'))).installed, false);
+  await offer();
+  assert(prompt.equals(await pixels(p)));
+  assert.equal((await afterSleep(() => click('#boot'))).installed, true);
+  await p.waitForFunction(() => !log.sleeps.at(-1).installed);
+  assert.equal(await p.isChecked('#update'), false);
+  assert.equal(await p.textContent('#version'), version);
+  await check();
+  console.log('PASS offer, cancel, offer again, install and restart without an OTA download');
+  // Drive the actual badge menus, then let a fresh worker restore NVS.
+  await preset('morning');
+  await waitForDraw(() => click('#power'));
+  const down = async count => {
+    const target = await p.evaluate(() => log.frames.filter(f => f.kind === 3).length) + count;
+    while (count--) await p.keyboard.press('p');
+    await p.waitForFunction(n => log.frames.filter(f => f.kind === 3).length >= n, target);
+  };
+  await down(2);
+  await waitForDraw(() => p.keyboard.press('b'));  // Settings
+  await down(4);
+  await waitForDraw(() => p.keyboard.press('b'));  // Screen & sound
+  for (let i = 0; i < 3; i++) await waitForDraw(() => p.keyboard.press('p'));
+  await waitForDraw(() => p.keyboard.press('b'));  // English -> Portuguese
+  await waitForDraw(() => hold('b'));
+  await waitForDraw(() => hold('b'));
+  assert.equal((await afterSleep(() => hold('b'))).language, 1);
+  await check();
+  await p.reload();
+  await p.waitForSelector('[data-state="sleep"]');
+  assert.equal(await p.evaluate(() => log.sleeps.at(-1).language), 1);
+  assert.equal(await p.textContent('#agenda-tab'), 'Agenda');
+  await click('#reset');
+  assert.equal((await afterSleep(() => click('#confirm-reset'))).language, 0);
+  await check();
+  console.log('PASS keyboard settings, persisted badge language and reset to English');
+  await p.close();
+}
+
+async function mobile(browser, url) {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const check = await observe(p, url);
+  const width = () => p.evaluate(() => document.querySelector('canvas').getBoundingClientRect().width);
+  const original = await width();
+  await p.tap('#zoom');
+  assert(await width() > original);
+  await p.tap('#zoom');
+  await p.tap('#power');
+  await p.waitForFunction(() => log.frames.length === 2);
+  await p.tap('#power');
+  await p.waitForFunction(() => log.frames.at(-1).kind === 3);
+  await p.tap('#frames-tab');
+  await p.tap('#previous');
+  await p.waitForFunction(() => document.querySelector('canvas').dataset.refresh === 'Short drive');
+  const box = await p.locator('canvas').boundingBox();
+  assert(box.y >= 0 && box.y + box.height < 844);
+  await p.tap('#live');
+  await p.tap('#agenda-tab');
+  await p.tap('#add');
+  await p.fill('#title', 'W'.repeat(40));
+  await p.tap('#event-form .primary');
+  await p.waitForSelector('[data-state="sleep"]');
+  for (const [width, height] of [[320, 670], [768, 1024], [844, 390], [1024, 768], [1440, 900]]) {
+    await p.setViewportSize({ width, height });
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+  await check();
+  await p.close();
+  console.log('PASS touch, mobile frame inspection, zoom and responsive layout');
+}
+
+(async () => {
+  let url = site;
+  if (!/^https?:/.test(url)) {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    url = 'http://127.0.0.1:' + server.address().port + '/tintinha/';
+  }
+  const browser = await chromium.launch({ executablePath: process.env.BROWSER });
+  try {
+    await Promise.all([run(browser, url), mobile(browser, url)]);
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());

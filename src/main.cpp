@@ -2,7 +2,7 @@
 //
 // Every wake is short: read the time from the PCF85063, sync the calendar over
 // Wi-Fi only when due, redraw only if the screen content changed, then deep
-// sleep until the next reminder, meeting start/end (RTC alarm) or sync.
+// sleep until the next timeline tick, reminder, meeting boundary or sync.
 //
 // Buttons while asleep:  BOOT = end the current meeting or sync if free
 //                        Hold BOOT ~1 s to stay awake for flashing
@@ -34,6 +34,7 @@ static uint32_t histSum() {
   return s;
 }
 Settings cfg;
+InactiveHours inactive;
 static PCF85063 rtc;
 static bool rtcOk = false;
 
@@ -66,6 +67,17 @@ static void loadSettings() {
   cfg.legacyTheme = Settings{}.legacyTheme;
   if (cfg.batteryDisplay >= BatteryDisplay::Count) cfg.batteryDisplay = Settings{}.batteryDisplay;
   if (cfg.weatherEnabled != 1) cfg.weatherEnabled = 0;
+  inactive = {};
+  InactiveHours saved;
+  if (prefs.getBytesLength("inactive") == sizeof saved &&
+      prefs.getBytes("inactive", &saved, sizeof saved) == sizeof saved &&
+      saved.from < 1440 && saved.until < 1440) {
+    inactive = saved;
+  } else if ((cfg.workStart != Settings{}.workStart || cfg.workEnd != Settings{}.workEnd) &&
+             cfg.workStart >= 6 && cfg.workStart <= 11 && cfg.workEnd >= 16 && cfg.workEnd <= 22) {
+    // An old custom active window becomes its complementary sleep interval.
+    inactive = {uint16_t(cfg.workEnd * 60), uint16_t(cfg.workStart * 60)};
+  }
   nChoices = prefs.getBytes("choices", choices, sizeof choices) / sizeof(Choice);
   prefs.end();
 }
@@ -73,6 +85,7 @@ static void loadSettings() {
 void saveSettings() {
   prefs.begin("badge", false);
   prefs.putBytes("cfg", &cfg, sizeof cfg);
+  prefs.putBytes("inactive", &inactive, sizeof inactive);
   prefs.putBytes("choices", choices, nChoices * sizeof(Choice));
   prefs.end();
 }
@@ -171,20 +184,20 @@ static bool isWorkday(int32_t localDay) {
   return cfg.weekends || (wd != 0 && wd != 6);
 }
 
-static bool inWorkHours(uint32_t now) {
-  const uint32_t local = toLocal(now);
-  const int h = local % 86400 / 3600;
-  return isWorkday(local / 86400) && h >= cfg.workStart && h < cfg.workEnd;
-}
-
-static uint32_t nextWorkStart(uint32_t now) {
-  const uint32_t local = toLocal(now);
-  for (int k = 0; k < 8; k++) {
-    const int32_t day = local / 86400 + k;
-    const uint32_t start = day * 86400u + cfg.workStart * 3600u;
-    if (isWorkday(day) && start > local) return start - st.tz * 60;
+// Earliest permitted calendar sync at or after a UTC timestamp. A daytime
+// nap has two active windows. An overnight interval can end on a weekend.
+static uint32_t nextSyncWindow(uint32_t utc) {
+  uint32_t local = toLocal(utc);
+  for (int k = 0; k < 8; ++k) {
+    const uint32_t day = local / 86400;
+    const unsigned minute = local % 86400 / 60;
+    if (isWorkday(day)) {
+      if (!inactive.contains(minute)) return local - st.tz * 60;
+      if (minute < inactive.until) return day * 86400 + inactive.until * 60 - st.tz * 60;
+    }
+    local = (day + 1) * 86400;
   }
-  return now + 12 * 3600;
+  return utc + 86400;
 }
 
 uint32_t rtcNow() {
@@ -385,6 +398,14 @@ static bool fetchCalendar(uint32_t &serverNow) {
     return false;
   }
   st.tz = doc["tz"] | 0;
+  // The relay returns current and future events only. Retain the last hour
+  // in spare slots, never displacing a newly downloaded meeting. Copy back
+  // to front in place to avoid a second calendar on the ESP32 stack.
+  int history = MAX_EVENTS;
+  for (int i = st.n - 1; i >= 0; --i) {
+    const Event &e = st.ev[i];
+    if (e.e <= serverNow && serverNow - e.e < AGENDA_HISTORY_S) st.ev[--history] = e;
+  }
   st.n = 0;
   for (JsonObject o : doc["ev"].as<JsonArray>()) {
     if (st.n >= MAX_EVENTS) break;
@@ -397,18 +418,38 @@ static bool fetchCalendar(uint32_t &serverNow) {
     strlcpy(ev.t, o["t"] | "", sizeof ev.t);
     utf8Trim(ev.t);  // never end in half a character
   }
+  // Merge in start order so a sync does not change the drawing order
+  // (or its hash) just because a meeting moved into history.
+  for (int i = max<int>(history, st.n); i < MAX_EVENTS; ++i) {
+    const Event past = st.ev[i];  // insertion may overwrite this slot
+    int j = 0;
+    while (j < st.n && (st.ev[j].k != past.k || st.ev[j].s != past.s)) ++j;
+    if (j < st.n) continue;
+    while (j > 0 && st.ev[j - 1].s > past.s) {
+      st.ev[j] = st.ev[j - 1];
+      --j;
+    }
+    st.ev[j] = past;
+    ++st.n;
+  }
   filterEndedMeetings();
   LOG("%d events, tz %d\n", st.n, st.tz);
   return true;
 }
 
 static void scheduleNextSync(uint32_t now, bool ok) {
-  if (ok) {
-    // Manual: no timed syncs. Tap BOOT while free to refresh.
-    st.nextSyncAt = cfg.syncMin == 0 ? UINT32_MAX : inWorkHours(now) ? now + cfg.syncMin * 60u : nextWorkStart(now);
-  } else {
-    st.nextSyncAt = cfg.syncMin == 0 ? UINT32_MAX
-                                     : now + min<uint32_t>(RETRY_BASE_S << min<int>(st.fails - 1, 5), RETRY_MAX_S);
+  if (!cfg.syncMin) {
+    st.nextSyncAt = UINT32_MAX;
+    return;
+  }
+  const uint32_t delay = ok ? cfg.syncMin * 60u
+                            : min<uint32_t>(RETRY_BASE_S << min<int>(st.fails - 1, 5), RETRY_MAX_S);
+  // An explicit BOOT sync can happen at any time. Once we have a clock and
+  // calendar, scheduled retries also respect the inactive window.
+  if (!st.lastSyncOk || !now) st.nextSyncAt = now + delay;
+  else {
+    const uint32_t active = nextSyncWindow(now);
+    st.nextSyncAt = active > now ? active : nextSyncWindow(now + delay);
   }
 }
 
@@ -553,13 +594,13 @@ static int meetingsInARow(const Event &e) {
 static Mood petMood(const View &v) {
   const uint32_t local = toLocal(v.now);
   if (v.cur) return meetingsInARow(*v.cur) >= 3 ? Mood::Tired : Mood::Focus;
+  if (!v.reminders.start && v.duringRest()) return Mood::Sleep;
   if (v.stale) return Mood::Sick;
   if (v.battPct >= 0 && v.battPct < 20 && !uiCharging) return Mood::Hungry;
   if (v.battPct >= 0 && v.battPct < 90 && uiCharging) return Mood::Eating;
   if (v.holiday.name) return Mood::Holiday;
-  if (!inWorkHours(v.now)) return Mood::Sleep;
   if ((local / 86400 + 4) % 7 == 5 && local % 86400 >= 16 * 3600) return Mood::Party;  // Friday afternoon
-  if (!v.next || v.next->s >= v.now + 2 * 3600) return Mood::Happy;                    // 2 h+ free ahead
+  if (!v.featured() || v.next->s >= v.now + 2 * 3600) return Mood::Happy;
   return Mood::Normal;
 }
 
@@ -568,7 +609,8 @@ static View buildView(uint32_t now, int battPct, float vbat) {
   View v = calendarView(now);
   v.battPct = battPct;
   v.lowBatt = battPct >= 0 && vbat < LOW_BATT_V;
-  v.stale = cfg.syncMin != 0 && st.lastSyncOk && now - st.lastSyncOk > STALE_AFTER_MIN * 60u;  // manual: old is expected
+  v.stale = cfg.syncMin && st.lastSyncOk && now > st.lastSyncOk + STALE_AFTER_MIN * 60u &&
+            (st.fails || nextSyncWindow(now) == now);  // scheduled pauses are intentional
   v.conditions = weather::at(now);
   if (cfg.weatherEnabled) v.period = weather::period(toLocal(now) % 86400 / 3600, v.conditions);
   holidayOn(toLocal(now) / 86400, v.holiday);
@@ -578,21 +620,31 @@ static View buildView(uint32_t now, int battPct, float vbat) {
 
 enum class StatusChange { Idle, BootTap, SyncStart, SyncEnd };
 
+static const View *shownView(const View &v, uint32_t hash, float vbat, View &previous) {
+  if (!st.shownHash) return nullptr;
+  if (hash == st.shownHash) return &v;
+  if (v.now < 86400 || st.shownMinute >= 1440 || st.shownSecond >= 60) return nullptr;
+  // The last frame can be several minutes old. Its event list, temperature
+  // or battery may have changed since then. Never guess at the old pixels.
+  uint32_t at = v.now - v.now % 86400 + st.shownMinute * 60 + st.shownSecond;
+  if (at > v.now) at -= 86400;
+  previous = buildView(at, v.battPct, vbat);
+  return viewHash(previous) == st.shownHash ? &previous : nullptr;
+}
+
+static void remember(const View &v, uint32_t hash) {
+  st.shownHash = hash;
+  st.shownMinute = v.now / 60 % 1440;
+  st.shownSecond = v.now % 60;
+}
+
 static void showStatus(const View &v, float vbat, StatusChange change) {
   const uint32_t h = viewHash(v);
-  const bool syncing = change == StatusChange::SyncStart;
-  const View *from = h == st.shownHash ? &v : nullptr;
+  const bool syncing = change == StatusChange::SyncStart || change == StatusChange::BootTap;
   View previous{};
-  // Reconstruct the preceding weather, minute or reminder. Only drive the changed
-  // pixels if the old view still matches what the panel actually shows.
-  uint32_t changedAt = v.reminders.latestAt;
-  if (cfg.countdown && v.reminders.start) changedAt = v.reminders.nextMinuteAt(v.now) - 60;
-  if (cfg.weatherEnabled) changedAt = max(changedAt, v.now - v.now % 3600);
-  if (!from && st.shownHash && changedAt > st.lastSyncOk) {
-    previous = buildView(changedAt - 1, v.battPct, vbat);
-    if (viewHash(previous) == st.shownHash) from = &previous;
-  }
-  if (change == StatusChange::BootTap) {
+  const View *from = shownView(v, h, vbat, previous);
+  // The sleepy scene is a full illustration, not an icon animation.
+  if (change == StatusChange::BootTap && !v.duringRest()) {
     renderSyncStart(from, v);
   } else if (from) {
     if (from != &v || change != StatusChange::Idle)
@@ -602,7 +654,7 @@ static void showStatus(const View &v, float vbat, StatusChange change) {
     render(v);
     uiSyncing = false;
   }
-  st.shownHash = h;
+  remember(v, h);
 }
 
 // Called only after the wake press has been released. A timeout or cancel
@@ -619,7 +671,8 @@ static bool askToEndMeeting(uint32_t &now, int battPct, float vbat) {
   View prompt{Screen::Confirm};
   prompt.dialog = &question;
   prompt.battPct = battPct;
-  const View *shown = viewHash(before) == st.shownHash ? &before : nullptr;
+  View previous{};
+  const View *shown = shownView(before, viewHash(before), vbat, previous);
   const bool confirmed = askConfirmation(prompt, shown, false, target.e) == Answer::Confirm;
   const uint32_t after = rtcNow();
   if (after) now = after;
@@ -627,7 +680,7 @@ static bool askToEndMeeting(uint32_t &now, int battPct, float vbat) {
 
   const View result = buildView(now, battPct, vbat);
   renderSwap(prompt, false, result, false);
-  st.shownHash = viewHash(result);
+  remember(result, viewHash(result));
   return true;
 }
 
@@ -762,9 +815,12 @@ void setup() {
     }
   }
 
+  if (st.lastSyncOk && rtcOk && now >= st.nextSyncAt && cfg.syncMin) {
+    st.nextSyncAt = nextSyncWindow(now);
+  }
   const bool syncDue = bootSync || wake == Wake::PowerOn || !rtcOk ||
                        st.lastSyncOk == 0 || now >= st.nextSyncAt;
-  bool markShown = false;  // the panel shows the current view with "Syncing..."
+  bool markShown = false;  // the panel shows the sync indicator
   if (syncDue) {
     const View before = buildView(now, battPct, vbat);
     // A cached reminder shouldn't have to wait for Wi-Fi or an Apps Script cold start.
@@ -823,30 +879,37 @@ void setup() {
   wakeAt = min(wakeAt, weather::nextChange(now));
   // Fall back to local hours if the user opted in but the estimate expired.
   const uint32_t today = toLocal(now) / 86400 * 86400 - st.tz * 60;
-  auto nextHour = [&](uint32_t hour) {
-    uint32_t t = today + hour * 3600;
+  auto nextLocal = [&](uint32_t minute) {
+    uint32_t t = today + minute * 60;
     if (t <= now) t += 86400;
     wakeAt = min(wakeAt, t);
   };
-  nextHour(cfg.workStart);
-  nextHour(cfg.workEnd);
-  nextHour(16);
-  nextHour(24);  // holiday and "Tomorrow" labels change at local midnight
-  if (cfg.weatherEnabled) {
-    nextHour(12);
-    if (!v.conditions.known()) { nextHour(5); nextHour(18); }
+  if (inactive.from != inactive.until) {
+    nextLocal(inactive.from);
+    nextLocal(inactive.until);
   }
-  if (v.next && v.next->s > now + 7200) wakeAt = min(wakeAt, v.next->s - 7200);
+  nextLocal(16 * 60);
+  nextLocal(0);  // today's agenda and holiday change at local midnight
+  if (cfg.weatherEnabled) {
+    nextLocal(12 * 60);
+    if (!v.conditions.known()) { nextLocal(5 * 60); nextLocal(18 * 60); }
+  }
+  if (v.next && !*dayLabel(v.next->s, now)) {
+    if (v.next->s > now + AGENDA_AHEAD_S) wakeAt = min(wakeAt, v.next->s - AGENDA_AHEAD_S);
+    if (v.next->s > now + 7200) wakeAt = min(wakeAt, v.next->s - 7200);
+  }
+  // Only a visible timeline needs periodic movement. Any earlier wake also
+  // positions it at the current minute, without changing the radio schedule.
+  if ((v.screen == Screen::Busy || v.screen == Screen::Free) && v.featured())
+    wakeAt = min(wakeAt, now - now % AGENDA_TICK_S + AGENDA_TICK_S);
   wakeAt = min(wakeAt, now + 86400);  // at least daily (manual sync has no timed wake)
-  wakeAt = max(wakeAt, now + 15);
+  if (wakeAt <= now) wakeAt = now + 15;
   // A countdown tick only refreshes the display. Radio and audio remain
   // scheduled independently. Allow for drawing or playing a longer tone.
   uint32_t next = v.reminders.nextAt;
   if (cfg.countdown) next = min(next, v.reminders.nextMinuteAt(now));
-  if (next < wakeAt) {
-    wakeAt = next;
-    if (wakeAt < now + 15) wakeAt = max(wakeAt, rtcNow() + 1);
-  }
+  wakeAt = min(next, wakeAt);
+  if (wakeAt < now + 15) wakeAt = max(wakeAt, rtcNow() + 1);
   sleepUntil(now, wakeAt, false);
 }
 

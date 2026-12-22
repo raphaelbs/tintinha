@@ -2,6 +2,8 @@
 
 ## Determine what would ship
 
+Check the [changed paths and simulator workflow](pages.md) before determining a release number. Host tests and browser changes can ship independently. When the ESP32 source also changes, test the same native captures against the WebAssembly build using the planned version.
+
 From a checkout with full history and tags, use `git describe --tags --abbrev=0 --match 'v[0-9]*'` and inspect `git log --format='%s%n%b' <tag>..HEAD`. Include planned commit messages. The workflow scans **every subject and body** in that range, including commits that were individually skipped by path filters.
 
 | First matching rule | Result |
@@ -52,6 +54,7 @@ On success compare the printed tree with `git rev-parse 'HEAD^{tree}'` once comm
 ## Preserve existing badges
 
 - Check `loadSettings` in `src/main.cpp` against `Settings` in `include/app.h`. It reads the saved byte prefix over defaults. Preserve offsets, enum IDs and the version byte when appending compatible fields. An older binary may reject a longer blob on rollback. Exercise short, malformed and current settings, save and reboot.
+- For the v1.8 transition, keep the 26-byte settings blob and store `InactiveHours` in the separate `inactive` key. Verify custom work hours convert to their complement, the old default becomes 23:00–07:00, equal times disable the pause and offline alarms still run. The retained status timestamp uses three former padding bytes before `State::ev`. Compare `st` and `hist` addresses in the new and old ESP32 ELFs.
 - Keep `State` and the saved battery history layout compatible. Investigate a size assertion before changing it.
 - Include the binary PBMs in `art/quintal` in the snapshot. Both builds generate `quintal_data.h` in their own build directories. Check `motionUpgrade` for legacy IDs, animation preferences and hidden titles. Keep bytes 12 and 23 compatible with older releases.
 - In `test/sim/scenarios.cpp` use `menuAndUpgrade`, `tones` and `batterySettings` for earlier settings. `weatherTest::schedule` in `test/sim/weather_cases.h` checks the v1.5.0 prefix and weather opt-in. `otaRename` covers the old path, a failed download and rollback bookkeeping. `menuUpdate` drives the main menu to a simulated restart. Check `test/sim/update_cases.h` for the BOOT dialog, cancellation, rollback, alert precedence and the automatic path.

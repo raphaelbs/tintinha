@@ -145,6 +145,21 @@ static void setRow(Row &r, const char *text, const char *value = "", int8_t chec
 }
 
 // ---------------------------------------------------------------- meetings
+// The calendar cache also contains recent history for the timeline.
+// Only current and future meetings belong in the list and its counts.
+static uint8_t meetingCount(uint8_t &alerting) {
+  const uint32_t now = rtcNow();
+  uint8_t count = 0;
+  alerting = 0;
+  for (int i = 0; i < st.n; ++i) {
+    const Event &e = st.ev[i];
+    if (now && e.e <= now) continue;
+    ++count;
+    alerting += eventAlerts(e);
+  }
+  return count;
+}
+
 // Checked = this meeting switches the badge to "In a meeting".
 // Recurring meetings share one choice for the whole series.
 static bool meetingsMenu() {
@@ -203,24 +218,68 @@ static void syncValue(char *b, size_t n) {
   else snprintf(b, n, tr(S_MINUTES), cfg.syncMin);
 }
 
+static void clockValue(char *out, size_t n, uint16_t minute) {
+  snprintf(out, n, "%02u:%02u", unsigned(minute / 60), unsigned(minute % 60));
+}
+
+// Match the reminder editor. A single button can reach any minute of the
+// day without cycling through the entire night.
+static bool editClock(Str label, uint16_t &minute) {
+  constexpr int steps[] = {60, -60, 15, -15, 1, -1};
+  constexpr int n = sizeof steps / sizeof steps[0];
+  static Row rows[n + 1];
+  for (int i = 0; i < n; ++i) {
+    char text[24];
+    text[0] = steps[i] > 0 ? '+' : '-';
+    if (abs(steps[i]) == 60) snprintf(text + 1, sizeof text - 1, "1 %s", tr(S_HOUR_UNIT));
+    else snprintf(text + 1, sizeof text - 1, tr(S_MINUTES), abs(steps[i]));
+    setRow(rows[i], text);
+  }
+  setRow(rows[n], tr(S_BACK));
+  int cursor = 0;
+  for (;;) {
+    char title[48], value[8];
+    clockValue(value, sizeof value, minute);
+    snprintf(title, sizeof title, "%s %s", tr(label), value);
+    drawList(title, rows, n + 1, cursor, false);
+    const Key k = waitKey();
+    if (k == Key::None) return true;
+    if (k == Key::Back || (k == Key::Select && cursor == n)) return false;
+    if (k == Key::Select) minute = (minute + steps[cursor] + 1440) % 1440;
+    move(cursor, k, n + 1);
+  }
+}
+
+static bool inactiveSettings() {
+  return settingsGroup(S_INACTIVE, [](Row *rows) {
+    char value[8];
+    clockValue(value, sizeof value, inactive.from);
+    setRow(rows[0], tr(S_BEDTIME), value);
+    clockValue(value, sizeof value, inactive.until);
+    setRow(rows[1], tr(S_WAKE_TIME), value);
+    return 2;
+  }, [](int c) {
+    return c ? editClock(S_WAKE_TIME, inactive.until) : editClock(S_BEDTIME, inactive.from);
+  });
+}
+
 // When the calendar syncs by itself. Manual = tap BOOT while free.
 static bool syncSettings() {
   return settingsGroup(S_GROUP_SYNC, [](Row *rows) {
-    char b[24];
+    char b[24], from[8], until[8];
     syncValue(b, sizeof b);
     setRow(rows[0], tr(S_SYNC_EVERY), b);
-    snprintf(b, sizeof b, "%d:00", cfg.workStart);
-    setRow(rows[1], tr(S_WORK_STARTS), b);
-    snprintf(b, sizeof b, "%d:00", cfg.workEnd);
-    setRow(rows[2], tr(S_WORK_ENDS), b);
-    setRow(rows[3], tr(S_WEEKENDS), tr(cfg.weekends ? S_SYNC : S_OFF));
-    return 4;
+    clockValue(from, sizeof from, inactive.from);
+    clockValue(until, sizeof until, inactive.until);
+    snprintf(b, sizeof b, "%s-%s", from, until);
+    setRow(rows[1], tr(S_INACTIVE), inactive.from == inactive.until ? tr(S_OFF) : b);
+    setRow(rows[2], tr(S_WEEKENDS), tr(cfg.weekends ? S_SYNC : S_OFF));
+    return 3;
   }, [](int c) {
     switch (c) {
       case 0: cfg.syncMin = cfg.syncMin == 15 ? 30 : cfg.syncMin == 30 ? 60 : cfg.syncMin == 60 ? 0 : 15; break;
-      case 1: cfg.workStart = cfg.workStart >= 11 ? 6 : cfg.workStart + 1; break;
-      case 2: cfg.workEnd = cfg.workEnd >= 22 ? 16 : cfg.workEnd + 1; break;
-      case 3: cfg.weekends = !cfg.weekends; break;
+      case 1: return inactiveSettings();
+      case 2: cfg.weekends = !cfg.weekends; break;
     }
     return false;
   });
@@ -652,9 +711,9 @@ static bool infoScreen() {
   fmtTime(st.nextSyncAt, t, sizeof t);
   if (cfg.syncMin == 0) snprintf(l[2], sizeof l[2], tr(S_NEXT_SYNC), tr(S_MANUAL), "");
   else snprintf(l[2], sizeof l[2], tr(S_NEXT_SYNC), weekday(st.nextSyncAt), t);
-  int alerting = 0;
-  for (int i = 0; i < st.n; i++) alerting += eventAlerts(st.ev[i]);
-  snprintf(l[3], sizeof l[3], tr(S_MEETINGS_FMT), st.n, alerting);
+  uint8_t alerting;
+  const uint8_t total = meetingCount(alerting);
+  snprintf(l[3], sizeof l[3], tr(S_MEETINGS_FMT), total, alerting);
   snprintf(l[4], sizeof l[4], "%s", st.lastErr[0] ? st.lastErr : tr(S_NO_ERRORS));
   float full, empty;
   batteryCalInfo(full, empty);
@@ -675,15 +734,16 @@ void runMenu() {
   waitRelease();  // ignore the press that woke us
   epdOn();
   const Settings before = cfg;
+  const InactiveHours previous = inactive;
   const String version = String("v") + fwVersion();
   dirty = false;
   int cursor = 0, step = 0;
   bool full = true;
   for (;;) {
-    int alerting = 0;
-    for (int i = 0; i < st.n; i++) alerting += eventAlerts(st.ev[i]);
+    uint8_t alerting;
+    const uint8_t total = meetingCount(alerting);
     char count[12];
-    snprintf(count, sizeof count, "%d/%d", alerting, st.n);
+    snprintf(count, sizeof count, "%d/%d", alerting, total);
     char pct[12] = "";
     if (uiBattPct >= 0) snprintf(pct, sizeof pct, "%d%%", uiBattPct);
     const MenuItem items[] = {
@@ -716,9 +776,10 @@ void runMenu() {
     saveSettings();
     LOG("settings saved\n");
   }
-  // Schedule or work-hour changes: re-plan from a fresh sync right away.
-  if (before.syncMin != cfg.syncMin || before.workStart != cfg.workStart ||
-      before.workEnd != cfg.workEnd || before.weekends != cfg.weekends) st.nextSyncAt = 0;
+  // The main loop will check the new window before connecting.
+  if (before.syncMin != cfg.syncMin || previous.from != inactive.from ||
+      previous.until != inactive.until || before.weekends != cfg.weekends)
+    st.nextSyncAt = cfg.syncMin ? 0 : UINT32_MAX;
   closeMenuDisplay();
   input = {};
 }

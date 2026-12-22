@@ -1,10 +1,11 @@
 # Quintal
 
-Tintinha uses these 108 monochrome illustrations. The badge draws the speech bubble, battery, calendar, weather reading and country flag separately, so they can follow the user's settings.
+Tintinha uses these 109 monochrome illustrations. The badge draws the speech bubble, battery, meeting details, weather reading and country flag separately, so they can follow the user's settings.
 
 | Files | Use |
 | --- | --- |
 | `idle`, `happy`, `friday`, `sleep`, `focused`, `tired`, `sick`, `hungry`, `charging` | Everyday moods |
+| `sleep_sync` | Manual sync during sleep. The calendar in Tintinha's hand is part of the drawing. The speech bubble stays separate. |
 | `holiday_*` | Eleven costumes. The white field of `holiday_flag` takes the flag for the selected language. |
 | `morning_*`, `afternoon_*`, `night_*` with optional `happy_` or `sleep_` prefix | Nine weather conditions per period and mood, 81 drawings in all |
 | `breakfast`, `*_unknown` | Seven extra scenes for missing forecasts. The swing and hammock supply the other two. |
@@ -15,4 +16,4 @@ Tintinha uses these 108 monochrome illustrations. The badge draws the speech bub
 2. Run the [firmware build and simulator](../../SETUP.md#testing-before-a-push). [The packer](../../tools/quintal.py) generates flash-resident bitmap data for both builds. The device never reads a filesystem or decodes a PNG.
 3. Inspect the resulting `quintal-*.pbm` screens at 200 × 200. Check the speech bubble on the left and the meeting title below. If the flag template changes, check the 58 × 40 field at offset (58, 10) in all six languages.
 
-[Scene selection](../../src/quintal.h) follows the calendar mood, period and forecast. [The display code](../../src/ui.cpp) places the artwork above the status text. The illustrations began as generated black-and-white drawings and were converted to the display's one-bit format.
+[Scene selection](../../src/quintal.h) follows the calendar mood, period and forecast. [The display code](../../src/status.h) places the artwork above the status text. The illustrations began as generated black-and-white drawings and were converted to the display's one-bit format.

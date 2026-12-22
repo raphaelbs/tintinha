@@ -13,18 +13,21 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
 #define I18N_STRINGS(X) \
   /* status screens */ \
   X(FREE,          "Free", "Livre", "Libre", "Libre", "Frei", "空闲") \
-  X(NEXT_SHORT,    "Next", "Depois", "Luego", "Ensuite", "Danach", "之后") \
-  X(NO_MEETINGS,   "No meetings", "Nenhuma reunião", "Sin reuniones", "Aucune réunion", "Keine Termine", "暂无会议") \
-  X(BUSY_1,        "IN A", "EM", "EN", "EN", "IM", "") \
-  X(BUSY_2,        "MEETING", "REUNIÃO", "REUNIÓN", "RÉUNION", "MEETING", "会议中") \
+  X(FREE_UNTIL,    "Free until", "Livre até", "Libre hasta", "Libre avant", "Frei bis", "空闲至") \
+  X(BUSY,          "In a meeting", "Em reunião", "En reunión", "En réunion", "Im Meeting", "会议中") \
+  X(END_AT,        "until", "até", "hasta", "fin", "bis", "至") \
+  X(TIME_RANGE,    "%s to %s", "%s às %s", "%s a %s", "%s à %s", "%s bis %s", "%s 至 %s") \
+  X(MIN_UNIT,      "min", "min", "min", "min", "Min.", "分钟") \
+  X(HOUR_UNIT,     "h", "h", "h", "h", "h", "时") \
   X(MEETING_OVER,  "Meeting over?", "A reunião acabou?", "¿Terminó la reunión?", "Réunion terminée ?", "Termin beendet?", "会议结束了吗？") \
   X(OK,            "OK", "OK", "OK", "OK", "OK", "确定") \
   X(CANCEL,        "Cancel", "Cancelar", "Cancelar", "Annuler", "Abbrechen", "取消") \
-  X(UNTIL,         "until %s", "até %s", "hasta %s", "jusqu'à %s", "bis %s", "至 %s") \
   X(NO_TITLE,      "(no title)", "(sem título)", "(sin título)", "(sans titre)", "(ohne Titel)", "（无标题）") \
-  X(OFFLINE_SINCE, "! offline since %s", "! sem conexão desde %s", "! sin conexión desde %s", "! hors ligne depuis %s", "! offline seit %s", "! 自 %s 起离线") \
-  X(LOW_BATT,      "! low battery", "! bateria fraca", "! batería baja", "! batterie faible", "! Akku schwach", "! 电量低") \
+  X(OFFLINE,       "Offline", "Sem rede", "Sin red", "Hors ligne", "Offline", "离线") \
+  X(LOW_BATT,      "Low", "Fraca", "Baja", "Faible", "Niedrig", "电量低") \
   X(SYNCING,       "Syncing...", "Sincronizando", "Sincronizando", "Synchro...", "Sync läuft", "同步中...") \
+  X(SYNC_FIRST,    "Just a", "Só um", "¡Ya", "J'y", "Gleich", "稍等") \
+  X(SYNC_LAST,     "drop!", "pingo!", "voy!", "vais !", "da!", "一下！") \
   X(TOMORROW,      "Tomorrow", "Amanhã", "Mañana", "Demain", "Morgen", "明天") \
   X(CANT_SYNC,     "Can't sync", "Sem sincronia", "Sin sincronizar", "Synchro échouée", "Sync fehlgeschlagen", "无法同步") \
   X(PRESS_BOOT,    "Press BOOT to retry.", "Aperte BOOT para tentar de novo.", "Pulsa BOOT para reintentar.", "Appuie sur BOOT pour réessayer.", "BOOT drücken: neuer Versuch.", "按 BOOT 重试。") \
@@ -119,8 +122,9 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(MOOD_EATING,   "Yum!", "Nham!", "¡Ñam!", "Miam !", "Lecker!", "好吃！") \
   X(MOOD_HOLIDAY,  "Day off!", "Feriado!", "¡Festivo!", "Jour férié !", "Feiertag!", "放假啦！") \
   X(SYNC_EVERY,    "Sync every", "Sincronizar", "Sincronizar", "Synchro", "Sync alle", "同步间隔") \
-  X(WORK_STARTS,   "Work starts", "Início do dia", "Inicio jornada", "Début journée", "Arbeitsbeginn", "上班时间") \
-  X(WORK_ENDS,     "Work ends", "Fim do dia", "Fin jornada", "Fin journée", "Arbeitsende", "下班时间") \
+  X(INACTIVE,      "Inactive hours", "Horário inativo", "Horas inactivas", "Heures creuses", "Ruhezeit", "休息时段") \
+  X(BEDTIME,       "Sleep", "Dormir", "Dormir", "Coucher", "Schlaf", "入睡") \
+  X(WAKE_TIME,     "Wake up", "Acordar", "Despertar", "Réveil", "Wecken", "起床") \
   X(WEEKENDS,      "Weekends", "Fins de semana", "Fines de semana", "Week-ends", "Wochenende", "周末") \
   X(SYNC,          "Sync", "Sincroniza", "Sincroniza", "Synchro", "Sync", "同步") \
   X(ON,            "On", "Ligado", "Sí", "Oui", "An", "开") \

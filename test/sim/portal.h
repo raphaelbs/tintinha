@@ -28,9 +28,17 @@ struct WebServer {
   void handleClient() {
     assert(sim::board.hotspot);
     if (++step == 1) get();
+#ifdef __EMSCRIPTEN__
+    if (step == 55) post();  // a fictional phone submits the form
+#else
     if (step == 2 && !sim::board.cityQuery.isEmpty()) post();
+#endif
   }
   String arg(const char *key) {
+#ifdef __EMSCRIPTEN__
+    if (!strcmp(key, "s")) return "Guest garden";
+    if (!strcmp(key, "p") || !strcmp(key, "c")) return "";
+#endif
     assert(!strcmp(key, "q"));
     return sim::board.cityQuery;
   }

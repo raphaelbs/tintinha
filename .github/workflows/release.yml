@@ -9,7 +9,16 @@ name: Release
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**", "relay/**", ".gitignore"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "relay/**"
+      - ".gitignore"
+      - ".agents/**"
+      - ".impeccable/**"
+      - "web/**"
+      - "test/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:

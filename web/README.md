@@ -1,0 +1,64 @@
+# Tintinha in the browser
+
+[Open the simulator](https://raphaelbs.github.io/tintinha/) on a phone or a computer. The clock starts paused at **09:45** on a Monday. The two calls are fictional. You can try the badge without setting up Wi-Fi, a Google account or a calendar.
+
+## Try a few minutes on the badge
+
+1. Turn on sound, choose **60×** and press **Play**. At 09:50 the ten-minute reminder should sound. The clock speeds up between RTC alarms and runs in real time while the badge is awake. Use **+1m**, **+15m** or **+1h** to jump straight to a later state. A jump can skip alerts.
+2. Choose **Overlapping calls**. Tap **BOOT** twice to finish one call early. Tintinha keeps her headphones on for the other call.
+3. Choose **Sleeping** and tap **BOOT**. Watch the calendar appear in the hammock. In **Late-night reminder**, switch off Wi-Fi in **Device** and advance five minutes to hear the cached alert.
+4. Choose **Firmware update** and tap **BOOT**. The update uses a fictional version and returns to the original simulator after a mock restart. Nothing is downloaded or flashed.
+5. Tap **POWER**, then tap it five more times in quick succession. From **Meetings**, five taps land on **Battery**. Open **Frames** and step backward through the last motion.
+
+| Input | Status screen | Menu |
+| --- | --- | --- |
+| Tap POWER or press **P** | Open menu | Move down |
+| Hold POWER or **P** | Open menu on release | Move up |
+| Tap BOOT or press **B** | Sync when free or ask to end a meeting | Select |
+| Hold BOOT or **B** | Enter the 60-second USB screen | Go back |
+
+Tap the clock to set the date and time. The demonstration uses the same local civil time in every browser. Edit a meeting under **Agenda** to change its start and duration or delete it. You can add up to 48 meetings. **Device** controls the weather, time of day, battery, charging, connectivity, calendar errors and update offers. The status screen rounds battery levels to the nearest 5%. The badge's language determines its holiday calendar.
+
+The demo starts with weather, animation and two reminders enabled and automatic installation off. Audio is muted until you turn it on. The [physical badge defaults](../SETUP.md) differ. Exit the menu to save badge settings in this browser. A fresh preset replaces the calendar and clears early finishes. Reloading starts the morning again. **Reset** also clears the saved settings.
+
+## What the simulator runs
+
+[build.sh](build.sh) compiles the firmware and its Arduino display and font libraries to WebAssembly with [Emscripten](https://emscripten.org/). The [worker](site/worker.js) calls the actual `setup()` for each wake. [Asyncify](https://emscripten.org/docs/porting/asyncify.html) lets C++ pause for button edges, panel waits and sleep without blocking the page. The original code chooses which meetings to show, schedules alarms, draws every pixel, handles menus and generates the 32 kHz audio.
+
+[bridge.cpp](bridge.cpp) and the [shared test peripherals](../test/sim/) provide the RTC, GPIO, flash, battery, I²S output and network fixtures. A fictional phone submits the QR setup forms locally. Wi-Fi networks, city lookup, weather, calendar and update responses are simulated. The browser loads the site assets, including fonts, from the same origin. No credentials are needed. The browser build excludes `src/networks.cpp` and its optional secrets file.
+
+### Inspect a transition
+
+The canvas is always 200 × 200. The expand button magnifies it. **Frames** keeps the most recent 200 refreshes. Drag the slider or step with the arrow buttons to hold a frame. **Go live**, a badge press or another tab returns to the latest image.
+
+- **Ideal** shows the original one-bit GFX buffer. Each bit is white when set.
+- **E-paper** uses the simulated controller's eight drive steps per pixel, a short full-refresh flash and an adjustable residual image. The slider changes the estimate for the same recorded scan. At zero, the drive levels can still be gray before the final hold.
+- **Full refresh** resets residual ink. **Partial refresh** drives changed pixels. **Short drive** records one animation scan. **Hold** ends the burst after settling. The timing model budgets 460 ms for a full refresh after startup, 92 ms for a partial refresh and 26 ms per short scan. Reduced motion suppresses the simulated flash.
+
+The inspector checks the mask-derived target against the firmware drawing. For a reproducible failure, record the scenario, time, firmware version, settings, button sequence and first affected scan. Check the [native pulse replay](../SETUP.md#testing-before-a-push) as well. Optical retention, contrast, real button latency, volume and battery life require measurements on a physical badge.
+
+## Build and test locally
+
+Use Bash, Python 3, PlatformIO, GCC, G++, Node.js 22 and an activated [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) at version 7.0.5. Run from a clone with its release tags. The commands below use the same version for both simulations and keep dependencies and outputs under `.pio`.
+
+```bash
+export PLATFORMIO_LIBDEPS_DIR="$PWD/.pio/libdeps"
+export PLATFORMIO_BUILD_DIR="$PWD/.pio/build"
+export FW_VERSION="$(git describe --tags --abbrev=0 --match 'v[0-9]*' | sed 's/^v//')+dev"
+pio run -e epaper154
+bash test/simulate.sh .pio/screens-en en
+bash web/build.sh .pio/pages
+npm install --prefix .pio/browser --no-save --ignore-scripts playwright@1.64.1
+export NODE_PATH="$PWD/.pio/browser/node_modules"
+.pio/browser/node_modules/.bin/playwright install chromium
+node web/test.cjs .pio/pages .pio/screens-en
+python3 -m http.server 8000 --bind 127.0.0.1 --directory .pio/pages
+```
+
+Open [localhost](http://127.0.0.1:8000/). Serving the folder over HTTP lets the worker load the WebAssembly module. Set `BROWSER` to a compatible Chromium executable to reuse an existing browser. The [Playwright test](test.cjs) serves the compiled site at a project subpath, exercises mouse, keyboard and touch, compares complete 200 × 200 drawings and reminder samples with the English native captures, and checks for unexpected requests. Supply a live site URL with a trailing slash instead of the folder to verify a deployment. Match `FW_VERSION` and native captures to the published tag first.
+
+## Publication
+
+[Simulator](../.github/workflows/pages.yml) runs for changes to the browser code, simulation tests or its workflow on `main`, and after a successful [Release](../.github/workflows/release.yml). It compares firmware inputs with the latest reachable release tag. A mixed push waits for the new tag. The deployment job publishes only the static site after the browser checks pass. Changes confined to the simulator do not ship firmware.
+
+The site bundles [Figtree](https://fontsource.org/fonts/figtree) and [Tiny5](https://fontsource.org/fonts/tiny5) under their respective [Figtree](site/fonts/figtree-OFL.txt) and [Tiny5](site/fonts/tiny5-OFL.txt) SIL Open Font Licenses. The badge artwork comes from [Quintal](../art/quintal/README.md).

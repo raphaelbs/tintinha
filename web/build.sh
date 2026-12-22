@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Build a self-contained static site. All paths in the site are relative.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out=${1:-.pio/pages}
+mkdir -p "$out"
+out=$(realpath "$out")
+tmp=$(mktemp -d)
+trap 'rm -r -- "$tmp"' EXIT
+source test/sim/prepare.sh
+version=${FW_VERSION:-$(git describe --tags --abbrev=0 --match 'v[0-9]*' | sed 's/^v//')}
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][.0-9A-Za-z-]+)?$ ]]
+printf '#define FW_VERSION "%s"\n' "$version" >"$tmp/fw_version.h"
+
+emcc -O2 -fdata-sections -c "$fonts/u8g2_fonts.c" -o "$tmp/fonts.o"
+emcc -Os -c lib/qrcodegen/qrcodegen.c -o "$tmp/qr.o"
+em++ -std=gnu++17 -O2 -fexceptions -DARDUINO=108 -ffunction-sections -fdata-sections \
+  -Itest/sim -I"$tmp" -Iinclude -Ilib/qrcodegen -I"$gfx" -I"$fonts" -I"$deps/ArduinoJson/src" \
+  "$gfx/Adafruit_GFX.cpp" "$fonts/U8g2_for_Adafruit_GFX.cpp" "$tmp/fonts.o" "$tmp/qr.o" \
+  src/{main,menu,ui,reminders,i18n,holidays,audio,ota,weather,portal}.cpp web/bridge.cpp \
+  --no-entry -sENVIRONMENT=worker -sMODULARIZE -sEXPORT_ES6 -sALLOW_MEMORY_GROWTH \
+  -sSTACK_SIZE=524288 -sASYNCIFY -sASYNCIFY_STACK_SIZE=131072 -sEXPORTED_RUNTIME_METHODS=ccall \
+  -o "$out/firmware.mjs"
+cp -r web/site/. "$out/"
+echo "Tintinha v$version ready in $out"

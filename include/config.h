@@ -2,6 +2,9 @@
 #include <stdint.h>
 // ---- Fixed behaviour (user-facing options live in the on-device menu) ----
 constexpr int FETCH_HOURS = 168;         // one week ahead
+constexpr uint32_t AGENDA_AHEAD_S = 4 * 3600;
+constexpr uint32_t AGENDA_HISTORY_S = 3600;
+constexpr uint32_t AGENDA_TICK_S = 5 * 60;  // display only, while the timeline is visible
 constexpr int STALE_AFTER_MIN = 120;     // show an "offline" note after this long without a sync
 constexpr int RETRY_BASE_S = 120;        // failed sync: retry after 2, 4, 8... min
 constexpr int RETRY_MAX_S = 3600;

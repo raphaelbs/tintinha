@@ -13,10 +13,14 @@ inline void esp_sleep_enable_timer_wakeup(uint64_t us) { sim::board.timer = us /
 inline void esp_sleep_enable_ext1_wakeup(uint64_t mask, int) { sim::board.wakeSources = mask; }
 inline void esp_light_sleep_start() {
   assert(!sim::board.wifiActive);
+#ifdef __EMSCRIPTEN__
+  sim::web::wait(sim::board.timer, true);
+#else
   uint32_t wait = sim::board.timer;
   for (auto p : sim::board.presses)
     if (p.at > millis()) wait = min(wait, p.at - millis());
   delay(wait);
+#endif
 }
 [[noreturn]] inline void esp_deep_sleep_start() { throw sim::Sleep{}; }
 inline void esp_sleep_pd_config(int, int) {}
@@ -93,6 +97,9 @@ struct I2SClass {
   void setPins(int, int, int, int, int) {}
   bool begin(int, int, int, int) { sim::board.samples.clear(); return true; }
   void write(uint8_t *buf, size_t n) {
+#ifdef __EMSCRIPTEN__
+    sim::web::audio(buf, n);
+#endif
     if (!frames) sim::board.toneTimes.push_back(sim::board.now());
     const int elapsed = frames / 32;
     for (size_t i = 0; i < n; i += 4) {
@@ -147,10 +154,11 @@ struct HTTPClient {
   void setFollowRedirects(int) {}
   void setTimeout(int) {}
   bool begin(WiFiClientSecure &, const String &) { return true; }
-  int GET() { return HTTP_CODE_OK; }
+  int GET() { return sim::board.calendarCode; }
   void end() {}
   String getString() {
-    return "{\"now\":" + std::to_string(sim::board.now() - 1) + ",\"tz\":-180,\"ev\":" + sim::board.events + "}";
+    return "{\"now\":" + std::to_string(sim::board.now() - 1) + ",\"tz\":" +
+           std::to_string(sim::board.timezone) + ",\"ev\":" + sim::board.events + "}";
   }
 };
 inline struct SpiBus { void begin(int, int, int, int) {} void end() {} } SPI;

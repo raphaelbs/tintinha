@@ -1,6 +1,6 @@
 ---
 name: tintinha-animations
-description: Design and test Tintinha's 200 × 200 e-paper animations and screen transitions. Use for Gota 3D, BOOT sync, confirmation dialogs, partial refresh, missed taps, overlapping labels, flashes, ghosting or residual ink (rastro).
+description: Design and test Tintinha's 200 × 200 e-paper animations and screen transitions. Use for Gota 3D, the timeline, sleepy BOOT sync, the WebAssembly simulator, frame inspection, confirmation dialogs, missed taps, flashes, ghosting or residual ink (rastro).
 ---
 
 # Tintinha e-paper animations
@@ -13,7 +13,9 @@ Work from the firmware's drawing functions. A simulator frame represents a reque
 | --- | --- | --- |
 | Menu or Settings click | `pollMenuPress` and `waitKey` in `src/menu.cpp`, `drawCarousel` and `animateTransition` in `src/ui.cpp` | A short PWR advances, a hold reverses. BOOT selects, a hold goes back. Preserve the input order, wraparound and the motion preference. |
 | Vertical drop | `verticalCarousel`, `dropTile`, `dropCaption` and `src/menu_icons.h` | The incoming icon descends and splashes on landing. Reverse travel skips the impact. Keep the battery fixed at top right. Only the selected Info item shows the firmware version. Settings shares a line with its dots. The main carousel has no title. |
-| Manual sync from sleep | `showStatus` in `src/main.cpp`, `renderSyncStart` and `syncPose` | A short BOOT while free gives feedback before Wi-Fi. Keep the reminder time visible and preserve a PWR tap during sync. |
+| Manual sync while free | `showStatus` in `src/main.cpp`, `renderSyncStart` and `syncPose` in `src/ui.cpp`, `speechBubble` in `src/status.h` | A short BOOT gives feedback before Wi-Fi. Sync temporarily owns the speech bubble. Restore any active reminder afterwards. Keep the icon clear of translated text and preserve a PWR tap during sync. |
+| Sync during inactive hours | `sleepySync`, `sleep_sync.pbm`, `agendaTest::sleepyBoot` | Keep the calendar in the illustration and the **...?** bubble separate. Test both animation settings and both Wi-Fi outcomes. A stable scene uses two partial refreshes with no short pulse burst. Preserve the moon in cloudy night art. |
+| Timeline movement | `shownView` in `src/main.cpp`, `drawTimeline` in `src/status.h` and `blocks` in `src/timeline.h` | Compare against the minute last drawn on the panel. Use the same visible blocks in the drawing and hash. Check the four-hour boundary, local midnight, and a BOOT tap or dialog that crosses a tick. |
 | Confirmation or return from a dialog | `askConfirmation` in `src/menu.cpp`, `showPrompt` and `drawPrompt` in `src/ui.cpp` | Reuse the same two choices. PWR changes only the selection rows. Restore from the last displayed choice, including Cancel and timeout. Check both the live menu buffer and a wake from sleep. |
 | Ordinary status or selection change | `viewHash`, `renderSwap` and `present` | Reconstruct the previous image only when its hash matches. Include new pixel-affecting state in the hash. Use a full repaint if the previous image is unknown. |
 
@@ -49,3 +51,9 @@ printf 'Replay saved in %s/motion.html\n' "$screens"
 Append `en` to the simulation command for English captures. Inspect the 200 × 200 PBMs at integer zoom. For example, `drop3d-main-3-next-0.pbm` through `-next-4.pbm` lead to `drop3d-main-3.pbm`. The index identifies the **destination**. Inspect reverse frames as well. The corresponding BOOT sequences start with `boot-` and `boot-countdown-`.
 
 Extend the affected scenario in `test/sim/scenarios.cpp`. Use `checkFiveDrops` for the outlines, `checkTurn` for direction and stationary regions, `motionSettings` for slow displays and `rapidMenuTaps` for five taps to Battery or six to Exit. For sleep and dialog transitions see `bootFeedback`, `powerDuringSync`, `endMenu` and `test/sim/update_cases.h`. Give `wake` a fourth argument naming the sequence to include its animated steps in the replay.
+
+For timeline changes, run `test/sim/agenda_cases.h` through the same simulator. Check a 15-minute meeting, a clipped block and a sync that drops past events from the relay response. Keep the final BOOT pose identical to a clean render in all six languages. [Rebuild README images](../../../SETUP.md#testing-before-a-push) from the captured frames. The GIFs compress elapsed time and omit the settling pulses.
+
+## Browser inspection
+
+Use [the simulator guide](references/simulator.md) to reproduce an interaction in the browser, compare the exact drawing with the estimated ink and verify the result against the native harness. The public build follows the released firmware. Use a local build to investigate unpublished changes.

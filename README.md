@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
+  <a href="https://raphaelbs.github.io/tintinha/"><strong>Try Tintinha in your browser</strong></a> ·
   <a href="SETUP.md">Build your badge</a> ·
-  <a href="https://github.com/raphaelbs/tintinha/releases/latest">Latest firmware</a> ·
-  <a href="SETUP.md#testing-before-a-push">Run the simulator</a>
+  <a href="https://github.com/raphaelbs/tintinha/releases/latest">Latest firmware</a>
 </p>
 
 Tintinha is a desk sign for Google Calendar. Put the 1.54-inch e-paper badge on your desk or by your door. People walking by can see when you'll be free, and you can hear a reminder before your next call. By the third meeting in a row, even the flower on Tintinha's desk starts to droop.
@@ -20,9 +20,31 @@ The badge downloads your schedule over Wi-Fi, then uses its own clock for remind
 
 ## Get started
 
+- **Just curious?** [Open the simulator](https://raphaelbs.github.io/tintinha/). It's 09:45 and a 15-minute call starts at 10:00. Turn on sound, choose **60×** and press **Play** to hear the reminders. Try **POWER** and **BOOT** with a tap, a click or the **P** and **B** keys. The demo uses a fictional calendar and runs entirely in your browser.
 - **Building your first badge?** The [setup guide](SETUP.md) walks you through the [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), the [Google Apps Script relay](relay/Code.gs) and Wi-Fi setup from your phone.
 - **Already running v1.2.1 or later?** Open **Updates → Check now** from the main menu and choose **Install**. On v1.2.1 through v1.7.0, look under **Settings → Updates**. After the restart, press **PWR** and highlight **Info** to see the installed version.
 - **Sharing your workspace?** Turn off **Settings → Screen & sound → Show titles** to hide meeting names on the status and confirmation screens.
+
+## The next four hours
+
+For a meeting at **20:30**, Tintinha simply says **Free** until **16:30**. Then the title, duration and timeline appear together. A tiny drop marks **now**, with the past hour to its left and four hours ahead. The timeline stays on screen during the call.
+
+<p align="center">
+  <img src="docs/timeline.gif" width="360" alt="At 16:30 an arrow appears on the right. The 20:30 call comes into view and moves toward the drop as afternoon turns to night.">
+  <img src="docs/meetings.gif" width="360" alt="Two short calls at 10:00 and 10:30. Tintinha counts down, puts on headphones for each meeting and returns to Free at 10:45.">
+</p>
+
+Watch the evening call move toward the drop, then follow two **15-minute meetings** on a rainy morning. The solid block matches the title. Outlines mark other meetings and the dotted blocks show recent ones. Each small tick is 15 minutes. When the last meeting ends, **Free** returns. Tomorrow's schedule waits until midnight.
+
+These are time lapses from the firmware simulator. On the badge, the timeline advances every five minutes, or every minute during a countdown. Its clock handles those changes without a Wi-Fi connection.
+
+**When do you sleep?** Set **Settings → Sync → Inactive hours** to your usual bedtime and wake-up time. Tintinha naps and pauses background sync from **23:00 to 07:00** by default. Meetings and reminders already on the badge still work. [Adjust the schedule](SETUP.md#inactive-hours).
+
+<p align="center">
+  <img src="docs/sleep-sync.gif" width="300" alt="Tintinha opens one sleepy eye, checks a calendar in her hammock, then falls back asleep beside the bird.">
+</p>
+
+Try the **Sleeping** scenario and tap **BOOT**. Tintinha peeks at the calendar under a crescent moon. The best she can manage is **…?** before drifting back to sleep.
 
 ## Two buttons
 
@@ -39,9 +61,9 @@ Reminders are off by default. Open **Settings → Reminders → Count** and tap 
 
 | Time | What happens |
 | --- | --- |
-| 09:50 | The **Drops** chime plays. A bell, **10 min** and **10:00** appear above the drawing. |
+| 09:50 | The **Drops** chime plays. A bell and **10 min** appear in Tintinha's speech bubble. **Free until 10:00** stays beside her. |
 | 09:51–09:58 | The countdown changes silently each minute, without turning on Wi-Fi. |
-| 09:59 | The bell fills in and the last reminder plays. |
+| 09:59 | The bubble reads **1 min** and the last reminder plays. |
 | 10:00 | The **Call** chime plays. Tintinha puts on her headphones and shows when the meeting ends. |
 
 To save battery, turn off **Settings → Reminders → Countdown**. You'll see the reminder number, such as **1/2**, alongside the start time. Use **Meetings** to choose which calendar events should change your status and trigger alerts.
@@ -86,11 +108,11 @@ Turn on **Settings → Screen & sound → Animations** to see the drop land and 
 
 <p align="center">
   <img src="docs/sincronizar.gif" width="30%" alt="A drop turns into sync arrows after a tap of BOOT">
-  <img src="docs/sincronizar-lembrete.gif" width="30%" alt="The sync arrows replace the bell while the countdown stays visible">
+  <img src="docs/sincronizar-lembrete.gif" width="30%" alt="Just a drop! temporarily replaces the countdown in Tintinha's speech bubble">
   <img src="docs/bateria.gif" width="30%" alt="The battery setting cycles through Both, Percentage and Icon">
 </p>
 
-Tap **BOOT** while free. A drop turns into arrows before Wi-Fi connects. During a reminder, only the bell changes, leaving the countdown and meeting time visible.
+Tap **BOOT** while free. Tintinha says **Just a drop!** and a drop turns into arrows before Wi-Fi connects. The bubble shows one message at a time. If a reminder is active, the countdown returns after sync.
 
 Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage** or **Icon**. The readout changes immediately.
 
@@ -120,12 +142,14 @@ Open **Settings → Ringtones** and choose **Reminders** or **Start**. Browse th
   <img src="docs/natal.png" width="30%" alt="Tintinha wearing a Santa hat on Christmas Day">
 </p>
 
-Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holidays she dresses for the occasion, based on the selected language. Outside working hours she takes a nap. [Meet all her moods](SETUP.md#tintinha).
+Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holidays she dresses for the occasion, based on the selected language. During inactive hours she takes a nap. [Meet all her moods](SETUP.md#tintinha).
 
 </details>
 
 ## Before a release
 
-The [simulator](test/simulate.sh) runs the firmware with a fictional calendar, simulated buttons and a 200 × 200 display. It produced every screen on this page. Run it with a capture directory and open `motion.html` to step through each pulse, including the settling phase after a drop lands. The [release workflow](.github/workflows/release.yml) builds the ESP32 firmware and runs the tests before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi).
+The [browser simulator](https://raphaelbs.github.io/tintinha/) runs the badge's C++ through WebAssembly. Edit calls in **Agenda** or change weather, power and connectivity in **Device**. In **Frames**, step through an animation. Switch between **Ideal** for the original drawing and **E-paper** for an estimate of ink settling and ghosting. The browser uses simulated Wi-Fi, city searches and updates. [How it works and how to build it](web/README.md).
+
+The [native simulator](test/simulate.sh) produced every badge screen on this page. [Run it locally](SETUP.md#testing-before-a-push) and open `motion.html` to compare the drawing and both display masks through the final hold. The [release workflow](.github/workflows/release.yml) builds and tests the ESP32 firmware before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi). The [Simulator workflow](.github/workflows/pages.yml) checks the browser's pixels and audio against the native run before updating GitHub Pages.
 
 Two Codex skills live in this repository. Use [`$tintinha-animations`](.agents/skills/tintinha-animations/SKILL.md) to design a transition or trace residual ink on the display. Use [`$tintinha-ota`](.agents/skills/tintinha-ota/SKILL.md) to simulate an upgrade from an older badge and verify the published firmware.

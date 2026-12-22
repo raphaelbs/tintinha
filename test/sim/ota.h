@@ -12,6 +12,7 @@ struct Ota {
   String download;
   bool downloadOnline = false;
   bool complete = true;
+  int received = 0;
 };
 inline Ota ota;
 struct Restart {};
@@ -90,9 +91,18 @@ inline int esp_https_ota_begin(esp_https_ota_handle_t cfg, esp_https_ota_handle_
   *out = cfg;
   return ESP_OK;
 }
-inline int esp_https_ota_perform(esp_https_ota_handle_t) { return ESP_OK; }
-inline int esp_https_ota_get_image_size(esp_https_ota_handle_t) { return 1; }
-inline int esp_https_ota_get_image_len_read(esp_https_ota_handle_t) { return 1; }
+inline int esp_https_ota_perform(esp_https_ota_handle_t) {
+#ifdef __EMSCRIPTEN__
+  if (sim::ota.received < 100) {
+    delay(180);
+    sim::ota.received += 25;
+    return ESP_ERR_HTTPS_OTA_IN_PROGRESS;
+  }
+#endif
+  return ESP_OK;
+}
+inline int esp_https_ota_get_image_size(esp_https_ota_handle_t) { return 100; }
+inline int esp_https_ota_get_image_len_read(esp_https_ota_handle_t) { return sim::ota.received; }
 inline bool esp_https_ota_is_complete_data_received(esp_https_ota_handle_t) { return sim::ota.complete; }
 inline int esp_https_ota_finish(esp_https_ota_handle_t) { return ESP_OK; }
 inline void esp_https_ota_abort(esp_https_ota_handle_t) {}

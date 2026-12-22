@@ -7,6 +7,7 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <string>
@@ -48,6 +49,16 @@ struct Print {
 };
 
 namespace sim {
+#ifdef __EMSCRIPTEN__
+// Live key edges and a scenario clock independent of display and button timing.
+namespace web {
+uint32_t now();
+void wait(uint32_t ms, bool light = false);
+bool pressed(int pin);
+void frame(int kind, const uint8_t *drawing, const uint8_t *level = nullptr);
+void audio(const uint8_t *data, size_t bytes);
+}
+#endif
 struct Press { int pin; uint32_t at, duration = 80; };
 using Frame = std::array<uint8_t, 5000>;
 struct Device {
@@ -60,6 +71,7 @@ struct Device {
   int interruptPin = -1;
   void (*fallingEdge)() = nullptr;
   String events = "[]";
+  int timezone = -180, calendarCode = 200;
   int network = -1, weatherCode = 200;
   String ipLocation, cityQuery, cityResults, forecast;
   bool hotspot = false;
@@ -78,7 +90,13 @@ struct Device {
   std::vector<size_t> holds;
   uint32_t scanMs = 0, fullRefreshMs = 0;
   std::vector<uint32_t> toneTimes;
-  uint32_t now() const { return epoch + ms / 1000; }
+  uint32_t now() const {
+#ifdef __EMSCRIPTEN__
+    return web::now();
+#else
+    return epoch + ms / 1000;
+#endif
+  }
 };
 inline Device board;
 struct Sleep {};
@@ -91,17 +109,25 @@ struct Sleep {};
 constexpr int LOW = 0, HIGH = 1, FALLING = 2, OUTPUT = 1, INPUT_PULLUP = 2, ADC_11db = 0;
 inline uint32_t millis() { return sim::board.ms; }
 inline void delay(uint32_t ms) {
+#ifdef __EMSCRIPTEN__
+  sim::web::wait(ms);
+#else
   auto &d = sim::board;
   if (d.fallingEdge)
     for (auto p : d.presses)
       if (p.pin == d.interruptPin && p.at > d.ms && p.at - d.ms <= ms) d.fallingEdge();
   d.ms += ms;
+#endif
 }
 inline void delayMicroseconds(int) {}
 inline int digitalRead(int pin) {
+#ifdef __EMSCRIPTEN__
+  return sim::web::pressed(pin) ? LOW : HIGH;
+#else
   for (auto p : sim::board.presses)
     if (pin == p.pin && millis() - p.at < p.duration) return LOW;
   return HIGH;
+#endif
 }
 inline void pinMode(int, int) {}
 inline void digitalWrite(int, int) {}
@@ -123,5 +149,11 @@ inline struct SerialPort {
   void flush() {}
   void printf(const char *, ...) {}
   bool isPlugged() { return sim::board.usb; }
+#ifdef __EMSCRIPTEN__
+  // The browser console is always attached. Do not stall GPIO sampling
+  // for 1.5 s waiting for a USB log reader on every simulated POWER wake.
+  operator bool() { return true; }
+#else
   operator bool() { return isPlugged(); }
+#endif
 } Serial;

@@ -46,9 +46,10 @@ constexpr int reminderFrames = (2300 + 60) * 32, meetingFrames = (3460 + 60) * 3
 static const char *output;
 static Lang sampleLanguage = LANG_PT;
 
-static String meeting(int offset, uint32_t key = 3141592653u, int duration = 1800) {
+static String meeting(int offset, uint32_t key = 3141592653u, int duration = 1800,
+                      const char *title = nullptr) {
   char json[200];
-  const char *title = sampleLanguage == LANG_EN ? "Product review" : "Reunião de produto";
+  if (!title) title = sampleLanguage == LANG_EN ? "Product review" : "Reunião de produto";
   snprintf(json, sizeof json, R"({"s":%u,"e":%u,"k":%u,"g":2,"t":"%s"})",
            start + offset, start + offset + duration, key, title);
   return json;
@@ -93,6 +94,7 @@ static void wake(uint32_t time, int pin = alarm, std::vector<Press> presses = {}
   board.tones.clear();
   board.toneTimes.clear();
   cfg = Settings{};  // the firmware reloads NVS on every wake
+  inactive = {};
   if (pin < 0) st = {};
   try {
     setup();
@@ -119,6 +121,7 @@ static void init(const String &events, int count = 2) {
   sim::ota = {};
   board.events = events;
   cfg = Settings{};
+  inactive = {};
   cfg.lang = sampleLanguage;
   cfg.syncMin = 0;
   cfg.reminders.count = count;
@@ -272,7 +275,7 @@ static void checkDropExit() {
 }
 
 static void dropGhosting() {
-  init("[" + meeting(0) + "]");
+  init("[" + meeting(5 * 3600) + "]");
   cfg.motion = Motion::On;
   saveSettings();
   const Frame sleeping = board.panel;
@@ -517,7 +520,7 @@ static void menuAndUpgrade() {
   board.flash["cfg"].resize(13);
   wake(start - 1100);
   assert(!cfg.reminders.count && cfg.lang == sampleLanguage && cfg.legacyTheme == 1);
-  expectAlarm(start);
+  expectAlarm(start - 900);
 
   std::vector<Press> buttons = {{pwr, 0}};
   uint32_t t = 1700;
@@ -542,7 +545,7 @@ static void menuAndUpgrade() {
   capture("ajustes", board.frames.at(3));
   capture("settings", board.frames.at(8));
   capture("editor", board.frames.at(10));
-  expectAlarm(start - 600);
+  expectAlarm(start - 900);
   wake(start - 605, pwr, {{pwr, 0}, {boot, 9000, 700}});  // still in the menu at 09:50
   assert(cfg.reminders.count == 2 && cfg.reminders.minutes[0] == 10 && cfg.reminders.minutes[1] == 1);
   assert(board.tones == std::vector<int>{reminderFrames} && board.connections == 1);
@@ -552,15 +555,15 @@ static void menuAndUpgrade() {
 
 // The actual width of the power readout varies by font, charge and cable.
 // Its left edge is the first contrasting pixel in the right half of a plain header.
-static void checkPower(const Frame &plain, const Frame &actual) {
+static void checkPower(const Frame &plain, const Frame &actual, int rows = 20, int offset = 0) {
   int left = 200;
-  for (int y = 0; y < 20; y++)
+  for (int y = 0; y < rows; y++)
     for (int x = 100; x < left; x++)
       if (lit(plain, x, y) != lit(plain, 0, 0)) left = x;
   assert(left > 100 && left < 200);
-  for (int y = 0; y < 20; y++)
+  for (int y = 0; y < rows; y++)
     for (int x = left - 4; x < 200; x++)
-      assert(lit(plain, x, y) == lit(actual, x, y));
+      assert(lit(plain, x, y) == lit(actual, x, y + offset));
 }
 
 static Frame header(const char *title) {
@@ -686,7 +689,7 @@ static void menuVersion() {
 }
 
 static void batterySettings() {
-  init("[" + meeting(0) + "]");
+  init("[" + meeting(5 * 3600) + "]");
   static_assert(offsetof(Settings, batteryDisplay) == 24);  // v1.4.0
   auto &saved = board.flash.at("cfg");
   saved.resize(24);
@@ -714,9 +717,9 @@ static void batterySettings() {
     // The row and every subsequent screen pick up the new readout immediately.
     const auto &selected = board.frames.at(14);
     assert(memcmp(board.frames.at(13).data(), selected.data(), 500));
-    checkPower(board.panel, selected);
-    checkPower(board.panel, board.frames.at(15));
-    checkPower(board.panel, board.frames.at(16));
+    checkPower(board.panel, selected, 13, 3);
+    checkPower(board.panel, board.frames.at(15), 13, 3);
+    checkPower(board.panel, board.frames.at(16), 13, 3);
     assert(board.connections == 1);
     const auto suffix = std::to_string((int)mode);
     capture("battery-" + suffix, selected);
@@ -724,7 +727,7 @@ static void batterySettings() {
     capture("battery-settings-" + suffix, board.frames.at(15));
     capture("battery-sleep-" + suffix, board.panel);
     bool outline = true;
-    for (int x = 177; x < 193; ++x) outline &= !lit(board.panel, x, 6) && !lit(board.panel, x, 14);
+    for (int x = 177; x < 193; ++x) outline &= !lit(board.panel, x, 3) && !lit(board.panel, x, 11);
     assert(outline == (mode != BatteryDisplay::Percent));
     if (mode == BatteryDisplay::Icon)
       for (int y = 0; y < 20; ++y)
@@ -756,6 +759,23 @@ static void batterySettings() {
   puts("PASS  battery selection, v1.4.0 migration, invalid data, save, reboot, 5%, 100% and USB");
 }
 
+// While the timeline is visible, returning from a dialog in another
+// minute advances the scale. Everything above the pin must stay put.
+static bool sameAboveTimeline(const Frame &a, const Frame &b) {
+  return !memcmp(a.data(), b.data(), 164 * 25);
+}
+
+static void checkBubbleChange(const Frame &a, const Frame &b, bool tick = false, int top = 5) {
+  bool changed = false;
+  for (int y = 0; y < (tick ? 164 : 200); ++y)
+    for (int x = 0; x < 200; ++x) {
+      if (lit(a, x, y) == lit(b, x, y)) continue;
+      assert(x >= 3 && x <= 74 && y >= top && y <= top + 40);
+      changed = true;
+    }
+  assert(changed);
+}
+
 static void bootFeedback() {
   for (auto mode : {BatteryDisplay::Both, BatteryDisplay::Percent, BatteryDisplay::Icon}) {
     init("[" + meeting(0) + "]");
@@ -778,11 +798,11 @@ static void bootFeedback() {
       assert(board.panel == sleeping && atWifiStart != sleeping);
       for (int i = 0; i < 13; ++i) {
         const auto &frame = board.scans.at(i);
-        assert(!memcmp(&frame[500], &sleeping[500], 4500));
-        if (reminder) {
-          for (int y = 0; y < 20; y++)
-            assert(!memcmp(&frame[25 * y + 3], &sleeping[25 * y + 3], 22));
-        } else checkPower(sleeping, frame);
+        checkBubbleChange(sleeping, frame);
+        for (int y = 5; y < 46; ++y)
+          for (int x = 3; x <= 74; ++x)
+            if (x < 7 || x > 27 || y < 7 || y > 26)
+              assert(lit(frame, x, y) == lit(atWifiStart, x, y));
         if (i < 6) {
           assert(frame != (i ? board.scans.at(i - 1) : sleeping));
           capture(name + "-" + std::to_string(i), frame);
@@ -830,7 +850,7 @@ static void powerDuringSync() {
     wake(start - 1100 + press / 10, boot, {{boot, 0}, {pwr, press}, {boot, 2200, 700}});
     assert(board.frames.size() == 5 && board.holds.size() == 1);
     checkDropExit();
-    assert(board.frames[0] == atWifiStart && board.frames[1] != sleeping && board.panel == sleeping);
+    assert(board.frames[0] == atWifiStart && board.frames[1] != sleeping && sameAboveTimeline(board.panel, sleeping));
     assert(board.fullRefreshes == 2 && board.ms < 4000);
   }
   // PWR consumed by a reminder must not open the menu after sync.
@@ -842,8 +862,11 @@ static void powerDuringSync() {
 
 static void reminders() {
   init("[" + meeting(0) + "]");
-  expectAlarm(start - 600);
+  expectAlarm(start - 900);
   board.online = false;
+  wake(start - 899);
+  assert(board.tones.empty() && board.connections == 1 && !board.fullRefreshes);
+  expectAlarm(start - 600);
   auto free = board.panel;
   wake(start - 599);
   assert(board.tones == std::vector<int>{reminderFrames});
@@ -856,7 +879,7 @@ static void reminders() {
     const auto before = board.panel;
     wake(start - mins * 60 + 1);
     assert(board.tones.empty() && board.frames.size() == 1 && board.panel != before && !board.fullRefreshes);
-    assert(!memcmp(&board.panel[500], &before[500], 4500));
+    checkBubbleChange(before, board.panel, true);
     expectAlarm(start - (mins - 1) * 60);
     capture("minute-" + std::to_string(mins), board.panel);
   }
@@ -865,12 +888,11 @@ static void reminders() {
   expectAlarm(start);
   capture("one-minute", board.panel);
   assert(free != early && early != board.panel);
-  // Reminder steps change the top 20 rows only.
-  for (size_t i = 500; i < free.size(); i++)
-    assert(free[i] == early[i] && early[i] == board.panel[i]);
+  checkBubbleChange(free, early, true);
+  checkBubbleChange(early, board.panel, true);
   wake(start + 1);
   assert(board.tones == std::vector<int>{meetingFrames});
-  expectAlarm(start + 1800);
+  expectAlarm(start + 300);
   wake(start + 15);
   assert(board.tones.empty() && board.connections == 1);
   puts("PASS  09:50 and 09:59 reminders, 10:00 start, no duplicates or extra Wi-Fi");
@@ -892,8 +914,9 @@ static void countdownOptions() {
   assert(board.tones.empty() && board.frames.size() == 1 && !cfg.countdown);
   expectAlarm(start - 600);
   capture("steps", board.panel);
-  wake(start - 839);
-  assert(board.frames.empty() && board.tones.empty() && board.connections == 1);
+  const auto step = board.panel;
+  wake(start - 839);  // unscheduled wake in the same step
+  assert(sameAboveTimeline(step, board.panel) && board.tones.empty() && board.connections == 1);
   expectAlarm(start - 600);
   cfg.reminders.sound = true;
   saveSettings();
@@ -903,7 +926,7 @@ static void countdownOptions() {
   puts("PASS  all five reminders, scrolling, silent step display and no minute wakes when disabled");
 }
 
-static void reminderBar() {
+static void reminderBalloon() {
   init("[" + meeting(0) + "]", 1);
   cfg.reminders.minutes[0] = 60;
   const struct { BatteryDisplay mode; int pct; } power[] = {
@@ -925,24 +948,28 @@ static void reminderBar() {
       uiSyncing = true;
       render(v);
       uiSyncing = false;
-      checkPower(normal, board.panel);
+      const auto syncing = board.panel;
+      checkBubbleChange(normal, syncing);
       if (mode == BatteryDisplay::Both && pct == 100)
         capture("sync-" + std::to_string(lang), board.panel);
       v.reminders.consider(cfg.reminders, v.now, start);
       render(v);
       const auto reminder = board.panel;
-      assert(normal != reminder && !memcmp(&normal[500], &reminder[500], 4500));
+      checkBubbleChange(normal, reminder);
       if (mode == BatteryDisplay::Both)
         capture("bar-" + std::to_string(lang) + "-" + std::to_string(pct), reminder);
       uiSyncing = true;
       render(v);
       uiSyncing = false;
-      assert(board.panel != reminder);
-      // Sync arrows replace only the bell. Power and the rest of the
-      // countdown stay in place, even when the charging bolt is present.
-      checkPower(normal, reminder);
-      for (int y = 0; y < 20; y++)
-        assert(!memcmp(&board.panel[25 * y + 3], &reminder[25 * y + 3], 22));
+      // A single balloon, with BOOT taking precedence over the countdown.
+      assert(board.panel == syncing && board.panel != reminder);
+      checkPower(normal, reminder, 13);
+      cfg.motion = Motion::On;
+      render(v);
+      renderSyncStart(&v, v);
+      assert(board.panel == syncing);
+      renderSwap(v, true, v, false);
+      assert(board.panel == reminder);
     }
   }
   puts("PASS  60-minute badge across six languages, charging, USB and sync");
@@ -1037,6 +1064,7 @@ static void previewControls(Chime kind) {
 static void earlyFinish() {
   init("[" + meeting(0) + "," + meeting(5400) + "]");
   wake(start + 1);
+  wake(start + 300);
   auto busy = board.panel;
   capture("busy", busy);
   const auto choices = board.flash["choices"];
@@ -1061,7 +1089,7 @@ static void earlyFinish() {
   assert(board.frames.front() == prompt && board.panel != busy && board.panel != prompt);
   assert(board.connections == 1 && board.tones.empty() && st.n == 1 && st.ev[0].s == start + 5400);
   assert(board.flash["choices"] == choices && board.flash["cfg"] == settings);
-  expectAlarm(start + 4800);
+  expectAlarm(start + 600);
   const auto available = board.panel;
   capture("available", available);
 
@@ -1069,7 +1097,7 @@ static void earlyFinish() {
   wake(start + 400, boot, {{boot, 0}});  // outside a meeting, BOOT still syncs
   assert(board.connections == 2 && board.panel == available && st.n == 1);
   wake(start + 420, -1);  // cold reboot and fresh calendar, same occurrence still returned
-  assert(st.n == 1 && board.panel == available);
+  assert(st.n == 1 && sameAboveTimeline(board.panel, available));
   wake(start + 4801);
   assert(board.tones == std::vector<int>{reminderFrames});
   wake(start + 5401);
@@ -1105,8 +1133,8 @@ static void quintalScenes() {
     render(v);
     capture("quintal-" + name, board.panel);
     // No permanent top band. The small power readout is on the right.
-    for (int y = 0; y < 20; ++y)
-      for (int x = 0; x < 125; ++x) assert(lit(board.panel, x, y));
+    for (int y = 0; y < 5; ++y)
+      for (int x = 0; x < 76; ++x) assert(lit(board.panel, x, y));
     Frame picture{};
     for (int y = 24; y < 140; ++y) memcpy(&picture[25 * y + 10], &board.panel[25 * y + 10], 14);
     for (const auto &other : pictures) assert(picture != other);
@@ -1174,17 +1202,18 @@ static void weatherScenes() {
                                      (uint8_t)(p != 2)} : Conditions{};
         render(v);
         if (!k) plain = board.panel;
-        assert(!memcmp(board.panel.data(), plain.data(), 500));
-        assert(!memcmp(&board.panel[145 * 25], &plain[145 * 25], 55 * 25));
+        assert(!memcmp(board.panel.data(), plain.data(), 13 * 25));
+        assert(!memcmp(&board.panel[150 * 25], &plain[150 * 25], 50 * 25));
         const auto key = std::to_string(p) + "-" + std::to_string(k);
         const char *state = mood == Mood::Happy ? "happy" : mood == Mood::Sleep ? "sleep" : "normal";
         capture(std::string("quintal-") + state + "-" + key, board.panel);
         if (k && mood == (p == 2 ? Mood::Sleep : Mood::Normal)) capture("weather-" + key, board.panel);
         // Compare only the artwork. Ignore the greeting, reading, time and title.
         Frame picture{};
-        for (int y = 20; y < 145; ++y) {
-          for (int x : {72, 73, 192, 199}) assert(lit(board.panel, x, y));
-          memcpy(&picture[25 * y + 9], &board.panel[25 * y + 9], 15);
+        for (int y = 14; y < 132; ++y) {
+          for (int x : {195, 199}) assert(lit(board.panel, x, y));
+          for (int x = 76; x < 195; ++x)
+            if (lit(board.panel, x, y)) picture[25 * y + x / 8] |= 128 >> (x % 8);
         }
         for (const auto &other : art) assert(picture != other);
         art.push_back(picture);
@@ -1205,8 +1234,8 @@ static void weatherScenes() {
     v.conditions = {Sky::Rain, 18, 1};
     render(v);
     if (m != Mood::Happy) {
-      for (int y = 20; y < 145; ++y)
-        assert(!memcmp(&board.panel[25 * y + 8], &special[25 * y + 8], 17));
+      for (int y = 14; y < 132; ++y)
+        assert(!memcmp(&board.panel[25 * y + 10], &special[25 * y + 10], 15));
     }
     capture("weather-mood-" + std::to_string((int)m), board.panel);
   }
@@ -1218,7 +1247,7 @@ static void weatherScenes() {
   const Frame active = board.panel;
   v.reminders = {};
   render(v);
-  assert(!memcmp(&active[500], &board.panel[500], 4500));
+  checkBubbleChange(active, board.panel);
   for (int lang = 0; lang < LANG_COUNT; ++lang) {
     cfg.lang = lang;
     uiCharging = true;
@@ -1230,7 +1259,7 @@ static void weatherScenes() {
     v.conditions = {};
     render(v);
     assert(storm != board.panel);
-    checkPower(board.panel, storm);
+    checkPower(board.panel, storm, 13);
   }
   uiCharging = false;
   puts("PASS  81 weather scenes, nine offline scenes, all six languages, special moods and reminders");
@@ -1243,19 +1272,19 @@ static void endMenu() {
   wake(start + 1);
   const auto busy = board.panel;
   wake(start + 240, boot, {{boot, 0}, {pwr, 8600}});
-  assert(board.ms >= 10000 && board.ms < 11000 && board.panel == busy);
+  assert(board.ms >= 10000 && board.ms < 11000 && sameAboveTimeline(board.panel, busy));
   assert(board.frames.size() == 3 && board.fullRefreshes == 0);
   const auto ok = board.frames.front(), cancel = board.frames[1];
   wake(start + 270, boot, {{boot, 0}, {pwr, 700, 750}, {boot, 1900}});
-  assert(board.panel == busy && board.frames[1] == cancel && !board.flash.count("ended"));
+  assert(sameAboveTimeline(board.panel, busy) && board.frames[1] == cancel && !board.flash.count("ended"));
   // BOOT while the e-paper panel is updating the selection still cancels.
   board.scanMs = 160;
   wake(start + 300, boot, {{boot, 0}, {pwr, 1100}, {boot, 1320}});
-  assert(board.ms < 4000 && board.panel == busy && !board.flash.count("ended"));
+  assert(board.ms < 4000 && sameAboveTimeline(board.panel, busy) && !board.flash.count("ended"));
   board.scanMs = 0;
   wake(start + 330, boot, {{boot, 0}, {pwr, 800}, {pwr, 1500}, {boot, 2300}});
   assert(board.frames.size() == 4 && board.frames[0] == ok && board.frames[1] == cancel);
-  assert(board.frames[2] == ok && board.panel != busy && board.flash.count("ended"));
+  assert(board.frames[2] == ok && !sameAboveTimeline(board.panel, busy) && board.flash.count("ended"));
   assert(board.connections == 1 && !st.n && board.tones.empty());
   puts("PASS  end menu defaults to OK, PWR wraps both ways, BOOT selects during refresh, fixed timeout");
 }
@@ -1266,7 +1295,7 @@ static void overlapping() {
   const auto busy = board.panel;
   wake(start + 450, boot, {{boot, 0}, {boot, 1200}});
   assert(st.n == 1 && st.ev[0].k == 62 && board.panel != busy);
-  expectAlarm(start + 2100);
+  expectAlarm(start + 600);
   const auto stillBusy = board.panel;
   wake(start + 480, boot, {{boot, 0}, {boot, 1200}});
   assert(!st.n && board.panel != stillBusy);
@@ -1283,7 +1312,7 @@ static void overlapping() {
   wake(start + 1798, boot, {{boot, 0}, {pwr, 550}, {pwr, 1150}, {boot, 1900, 200}});
   assert(st.n == 2 && !board.flash.count("ended"));
   assert(board.tones == std::vector<int>{meetingFrames});
-  expectAlarm(start + 3600);
+  expectAlarm(start + 2100);
   puts("PASS  overlapping meetings, rescheduling and a confirmation across a meeting boundary");
 }
 
@@ -1430,6 +1459,7 @@ static void menuUpdate() {
 }
 
 #include "weather_cases.h"
+#include "agenda_cases.h"
 #include "update_cases.h"
 
 int main(int argc, char **argv) {
@@ -1453,7 +1483,7 @@ int main(int argc, char **argv) {
   powerDuringSync();
   reminders();
   countdownOptions();
-  reminderBar();
+  reminderBalloon();
   tones();
   previewControls(Chime::Reminder);
   previewControls(Chime::Meeting);
@@ -1467,6 +1497,13 @@ int main(int argc, char **argv) {
   weatherTest::locations();
   weatherTest::cancelPortal();
   weatherTest::outages();
+  agendaTest::evening();
+  agendaTest::shortMeetings();
+  agendaTest::history();
+  agendaTest::titlesAndMidnight();
+  agendaTest::inactiveHours();
+  agendaTest::sleepyBoot();
+  agendaTest::browserDemo();
   overlapping();
   fullHistory();
   syncAndSound();

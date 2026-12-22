@@ -27,6 +27,8 @@ The old `checkDropTrail` even required the extra reversals. Use the user's expec
 
 ## Read a scan replay
 
+For a quick reproduction, use [Frames in the browser](simulator.md). Freeze the suspect scan before changing the ghosting slider. The recorded target must stay fixed. Use the native replay for the independent drawing, controller target and per-pixel drive comparison.
+
 Run `bash test/simulate.sh "$screens"`. The same checks run without a directory in Release. The optional `motion.html` opens at the first failing scan if one was recorded. Exporting a replay preserves the failing exit status.
 
 | Observation | Where to look |

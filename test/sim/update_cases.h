@@ -34,11 +34,11 @@ static void manual() {
   assert(board.updates == 1 && board.connections == 3 && ota.download.empty());
   wake(start - 1140, boot, {{boot,0}, {pwr,8200}});
   assert(board.updates == 2 && board.ms >= 10000 && board.ms < 11000);
-  assert(board.frames.at(2) == no && board.panel == sleeping && ota.download.empty());
+  assert(board.frames.at(2) == no && sameAboveTimeline(board.panel, sleeping) && ota.download.empty());
   wake(start - 1120, boot, {{boot,0}, {boot,900,700}});
-  assert(board.frames.at(1) == yes && board.panel == sleeping && ota.download.empty());
+  assert(board.frames.at(1) == yes && sameAboveTimeline(board.panel, sleeping) && ota.download.empty());
   assert(board.updates == 3 && board.ms < 3000);
-  expectAlarm(start - 600);
+  expectAlarm(start - 900);
 
   // The manual check works even when automatic installations are disabled.
   prepare(false);
@@ -70,17 +70,17 @@ static void interruptions() {
   prepare();
   ota.delayMs = 1200;
   wake(start - 1120, boot, {{boot,0}, {pwr,700}, {boot,2400,700}});
-  assert(board.holds.size() == 1 && board.fullRefreshes == 2 && board.panel == sleeping);
+  assert(board.holds.size() == 1 && board.fullRefreshes == 2 && sameAboveTimeline(board.panel, sleeping));
   assert(board.updates == 1 && board.ms < 5000 && ota.download.empty());
   // A BOOT tap during lookup or still held when the dialog opens is not consent.
   wake(start - 1100, boot, {{boot,0}, {boot,1120,500}});
-  assert(board.ms > 11000 && board.panel == sleeping && ota.download.empty());
+  assert(board.ms > 11000 && sameAboveTimeline(board.panel, sleeping) && ota.download.empty());
   ota.delayMs = 0;
   ota.complete = false;
   wake(start - 1060, boot, {{boot,0}, {boot,900}, {pwr,2200}});
   assert(!ota.download.empty() && !board.flash.count("pending"));
-  assert(!st.fails && board.panel == sleeping && !board.flash.count("ended"));
-  expectAlarm(start - 600);
+  assert(!st.fails && sameAboveTimeline(board.panel, sleeping) && !board.flash.count("ended"));
+  expectAlarm(start - 900);
 
   prepare();
   ota.delayMs = 3000;
@@ -143,7 +143,7 @@ static void menuAndStatus() {
   board.scanMs = 100;
   wake(start - 1100, boot, {{boot,0}, {pwr,1600}, {boot,1730}});
   assert(board.frames.at(2) == install && board.frames.at(3) == cancel);
-  assert(board.panel == sleeping && board.ms < 4000 && ota.download.empty());
+  assert(sameAboveTimeline(board.panel, sleeping) && board.ms < 4000 && ota.download.empty());
   // A calendar change invalidates the cached status under the confirmation.
   board.scanMs = 0;
   board.events = "[" + meeting(3600) + "]";
@@ -152,7 +152,7 @@ static void menuAndStatus() {
   const auto changed = board.panel;
   wake(start - 1060);
   assert(board.frames.empty() && board.panel == changed);
-  expectAlarm(start + 3000);
+  expectAlarm(start - 900);
 
   prepare();
   board.adc = 1770;

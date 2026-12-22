@@ -22,7 +22,11 @@ struct GxEPD2_154_D67 {
     for (uint32_t i = 0; i < ms; i++) busy(nullptr);
   }
   void _waitWhileBusy(const char *, int) {
+#ifdef __EMSCRIPTEN__
+    if (command == 0x20 && control == 0x0C) waitMs(motion ? 26 : 92);
+#else
     if (command == 0x20) waitMs(sim::board.scanMs);
+#endif
   }
   void _writeCommand(uint8_t c) {
     assert(c != 0x30);  // never program waveform memory
@@ -84,6 +88,14 @@ struct GxEPD2_154_D67 {
       panel[i] = target;
     }
     if (motion) sim::auditScan(drawing, level, !any);
+#ifdef __EMSCRIPTEN__
+    sim::web::frame(!motion ? 1 : any ? 2 : 3, drawing, motion ? level : nullptr);
+    if (!any) {
+      sim::board.scans.clear();
+      sim::board.holds.clear();
+      sim::board.frames.clear();
+    }
+#endif
     if (motion && any) {
       driving = true;
       sim::board.scans.push_back(panel);
@@ -113,6 +125,9 @@ struct GxEPD2_BW : Adafruit_GFX {
   void display(bool) {
     assert(!epd2.driving);
     sim::board.fullRefreshes++;
+#ifdef __EMSCRIPTEN__
+    sim::web::frame(0, _buffer);
+#endif
     epd2.waitMs(sim::board.fullRefreshMs);
     memcpy(sim::board.panel.data(), _buffer, sizeof _buffer);
     sim::board.frames.push_back(sim::board.panel);

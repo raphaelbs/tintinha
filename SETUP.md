@@ -73,7 +73,7 @@ Saved passwords are stored unencrypted in the board's flash. Anyone holding the 
 
 ## 4. Using it
 
-The small battery readout stays in the upper right on the status screen, in the carousel and in lists. Reminders and manual sync feedback appear above Tintinha when needed. The Settings carousel shows its name beside the dots.
+The small battery readout stays in the upper right on the status screen, in the carousel and in lists. Tintinha's speech bubble shows reminders and manual sync feedback. The Settings carousel shows its name beside the dots.
 
 Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound → Battery**. A lightning bolt appears when a computer is connected over USB. With no battery, all three layouts read **USB**.
 
@@ -87,13 +87,14 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 
 | Screen | Meaning |
 |---|---|
-| **Free** + next meeting | Not in a meeting that alerts |
-| **IN A MEETING** (inverted) | In a meeting you chose to be alerted about, with its end time |
+| **Free** | No checked meeting in progress or starting today in the next four hours |
+| **Free until** | A checked meeting starts within four hours today. The badge shows the start time, title, duration and timeline. |
+| **In a meeting** (inverted) | A checked meeting is in progress. The badge shows its end time and keeps the timeline visible. |
 | **Can't sync** + reason | No calendar data yet (Wi-Fi, URL or access problem) |
-| `! offline since 13:32` | Showing cached meetings; sync has failed for more than 2 h |
+| **! Offline** | The last successful sync is more than two hours old. Check **Info** for the time and last error. |
 
 **Buttons while it sleeps**
-- Tap **BOOT** during a meeting to finish it early. Outside a meeting, tap **BOOT** to sync the calendar and [check for firmware](#updates-over-wi-fi). A drop turns into two arrows before Wi-Fi connects. The screen shows **Syncing...** until the attempt finishes. During a reminder, only the bell changes so the minutes and start time remain visible. Hold **BOOT** for about 1 s to stay awake for flashing.
+- Tap **BOOT** during a meeting to finish it early. Outside a meeting, tap **BOOT** to sync the calendar and [check for firmware](#updates-over-wi-fi). During the day, **Just a drop!** temporarily replaces the greeting or countdown. With animations enabled, the drop turns into two arrows. The meeting time stays visible. Hold **BOOT** for about 1 s to stay awake for flashing.
 - **PWR**: open the menu.
 
 **In the menu**
@@ -106,8 +107,8 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 |---|---|
 | Meetings | Next 7 days. A checked meeting switches the badge to "In a meeting". A recurring meeting shares one choice for the whole series. |
 | Wi-Fi | Saved networks, with the one in use marked. **+ Add network** opens the phone setup; select a network to forget it. |
-| Settings → Sync → Sync every | 15, 30 or 60 minutes during work hours, or **Manual** to sync by tapping **BOOT** on the status screen while free |
-| Settings → Sync → Work starts / ends | Outside these hours it doesn't sync, but it still wakes for meetings it already knows about |
+| Settings → Sync → Sync every | 15, 30 or 60 minutes outside inactive hours, or **Manual** to sync by tapping **BOOT** on the status screen while free |
+| Settings → Sync → Inactive hours | Choose **Sleep** and **Wake up**. Background calendar sync pauses between these times. |
 | Settings → Sync → Weekends | Keep syncing on Saturdays and Sundays |
 | Settings → Which meetings → New meetings | Default for meetings you haven't chosen in **Meetings**: alert or ignore |
 | Settings → Which meetings → Only me | Default for events with no other guests (focus blocks, reminders) |
@@ -134,6 +135,24 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 
 Settings, per-meeting choices, saved networks and the calendar link are saved in flash, so they survive deep sleep, a dead battery and reflashing.
 
+### Reading the timeline
+
+The drop marks **now**. The dotted line covers the past hour and the solid line covers the next four. Each small tick spans 15 minutes. A filled block matches the title and the duration in minutes. An arrow at the right edge means that meeting continues beyond the visible window. Outlined blocks are other checked meetings. Dotted blocks show meetings that ended in the past hour.
+
+For a **20:30** call, **Free** changes to **Free until 20:30** at **16:30**. At **20:30** the panel switches to **In a meeting**. When the meeting ends, the badge goes back to **Free** unless another checked meeting is active or about to appear in the four-hour window. Tomorrow's meetings enter the timeline at local midnight at the earliest. A reminder scheduled before midnight can still sound.
+
+Turn off **Show titles** to replace the title with a time range. The timeline follows the same choices as reminders. Uncheck an event under **Meetings** to leave it off the timeline. The badge keeps recent history in spare calendar slots across syncs. New calendar data has priority if all 48 slots fill up. A cold start begins with the events the relay returns.
+
+### Inactive hours
+
+Open **Settings → Sync → Inactive hours**. Select **Sleep** or **Wake up**, then use **PWR** to choose a step of one hour, 15 minutes or one minute in either direction. Tap **BOOT** to apply a step. Hold **BOOT** to go back. The interval can cross midnight. Set both times equal to disable the pause.
+
+The default is **23:00–07:00** in the calendar's time zone. Upgrading from a custom work schedule keeps that schedule. For example, an old 09:00–21:00 window becomes an inactive interval of 21:00–09:00. The old default of 08:00–19:00 switches to the new default.
+
+Tintinha takes a nap during this interval. Once the calendar is available, background sync waits until the next active period. **Weekends** controls automatic sync on Saturdays and Sundays separately. You can still use **BOOT** while free. Cached meetings, reminders and chimes still run, even during a nap. To silence them, use **Ringtones**.
+
+Tap **BOOT** during a nap and [Tintinha checks her calendar](docs/sleep-sync.gif). Her bubble changes from **Zzz...** to **...?**. The usual status returns when the check finishes, even after a failed connection. A due reminder takes over the bubble again. This two-step change works with animations on or off.
+
 ### Menu effects
 
 The **3D drop** carousel shows five items at a time. The filled drop in the middle marks your selection. The four smaller drops show the surrounding options. Tap **PWR** to bring the next icon down from above or hold **PWR** to go back up. Tap **BOOT** to select the highlighted item. Hold **BOOT** to return.
@@ -142,7 +161,7 @@ Toggle [**Settings → Screen & sound → Animations**](docs/animations.png) wit
 
 Each animated step has up to six poses. When you tap quickly, the badge can skip to the last pose of a step. It queues up to 16 button actions in order while the panel refreshes. From **Meetings**, three taps of **PWR** highlight **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**. Tap **BOOT** to select.
 
-A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. With animations off, the badge uses two ordinary screen updates. Scheduled syncs and countdown ticks never play the animation.
+A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. With animations off, the badge uses two ordinary screen updates. Scheduled syncs, timeline ticks and countdown ticks never play the animation.
 
 The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A full transition takes eight short pulses. If a pixel reverses after two pulses, for example, it gets two pulses back. Each step ends with an idle scan. The menu does a full refresh after 20 changes.
 
@@ -168,7 +187,7 @@ The badge stores 24 hourly estimates. After three hours it can refresh them on t
 
 [IPWhois](https://ipwhois.io/documentation) sees your public IP during automatic detection. A manual search sends the entered name to [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), which uses [GeoNames](https://www.geonames.org/export/). Forecast requests send the city's coordinates rounded to two decimal places to [Open-Meteo](https://open-meteo.com/en/docs). The badge never includes network credentials, SSIDs or calendar data in these requests. Turning off Weather stops these requests. Forgetting a network also removes its city and forecast.
 
-Weather data from [Open-Meteo](https://open-meteo.com/) is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tintinha rounds temperatures to whole degrees Celsius and groups weather codes into illustrated conditions. Wind at 32 km/h or above gets its own scene in otherwise dry, clear or cloudy conditions. The built-in forecast endpoint is for [non-commercial use](https://open-meteo.com/en/terms).
+Open **Settings → Weather → Sources** for the credits on the badge. Weather data from [Open-Meteo](https://open-meteo.com/) is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tintinha rounds temperatures to whole degrees Celsius and groups weather codes into illustrated conditions. Wind at 32 km/h or above gets its own scene in otherwise dry, clear or cloudy conditions. The built-in forecast endpoint is for [non-commercial use](https://open-meteo.com/en/terms).
 
 ### Reminders before a meeting
 
@@ -176,9 +195,9 @@ For a meeting at **10:00**, open **Menu → Settings → Reminders** and press *
 
 To change a time, select a reminder, use **PWR** to pick **+1**, **−1**, **+5** or **−5** minutes, then press **BOOT** to apply that step. The title changes with each press. Times wrap between 1 and 60 and skip values in use. Hold **BOOT** to go back. To turn reminders off, cycle **Count** back to 0.
 
-The first reminder puts a bell, the minutes left and the start time at the top of the screen. The bell turns solid on the last reminder. The rest of the screen still shows your current availability. If reminders coincide, you hear one alert and see the earlier start time. A simultaneous meeting start takes priority for sound.
+The first reminder puts a bell and the minutes left in Tintinha's speech bubble. The rest of the screen still shows your current availability. If reminders coincide, you hear one alert and the bubble counts down to the earlier meeting. A simultaneous meeting start takes priority for sound.
 
-With **Countdown** on (the default), the badge wakes briefly each minute between the first reminder and the meeting. Only the changing pixels need a refresh. The countdown itself never requests a sync or plays an extra sound. To conserve battery, switch off **Countdown**. The bell and start time remain, with the reminder number (such as **1/2**) in place of the minutes.
+With **Countdown** on (the default), the badge wakes briefly each minute between the first reminder and the meeting. Only the changing pixels need a refresh. The countdown itself never requests a sync or plays an extra sound. To conserve battery, switch off **Countdown**. The bubble then shows the bell and reminder number, such as **1/2**. The timeline still advances every five minutes while visible.
 
 Reminders use the meetings already on the badge, even with manual sync or no Wi-Fi. Only meetings checked under **Meetings** get reminders. Changes or cancellations take effect on the next successful sync. A reminder delayed by a sync can still sound for up to a minute, provided the meeting hasn't started.
 
@@ -200,8 +219,8 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 
 ## How it saves battery
 
-- **Waking:** the board sleeps almost all the time. The PCF85063 RTC chip wakes it for reminders, optional countdown updates and the start and end of each meeting that alerts. These wakes use Wi-Fi only if a sync is also due.
-- **Background sync** uses Wi-Fi every 30 minutes during work hours by default, then at the start of the next workday. Optional weather requests use the same connection. Explicit actions such as changing the city or checking for updates can turn on Wi-Fi immediately.
+- The **PCF85063 clock** wakes the badge for meeting boundaries, reminders and optional countdown updates. A visible timeline schedules a display update every five minutes. Earlier wakes also position the timeline at the current minute. These wakes use Wi-Fi only if a sync is also due.
+- **Background sync** uses Wi-Fi every 30 minutes by default, outside inactive hours on weekdays. Optional weather requests use the same connection. Explicit actions such as changing the city or checking for updates can turn on Wi-Fi immediately.
 - **Fast reconnect:** it remembers the Wi-Fi access point and channel, so reconnecting skips the network scan.
 - **Screen:** it redraws only when what it shows actually changes. The panel and the audio chip have their power cut during sleep.
 
@@ -236,13 +255,15 @@ The version number comes from the commit messages since the last release ([Conve
 | `feat:` | 1.**3**.0 |
 | `feat!:` (or the body says `BREAKING CHANGE`) | **2**.0.0 |
 
-Changes limited to Markdown, `docs/`, the relay or `.gitignore` don't make a release.
+Changes limited to Markdown, `docs/`, `relay/`, `.gitignore`, `.agents/`, `.impeccable/`, `web/`, `test/` and the [Pages workflow](.github/workflows/pages.yml) skip Release. A simulator-only change can update the website without triggering OTA. When a push also changes the firmware, the website waits for the matching release tag.
 
 On the badge, the new firmware goes into the spare half of the flash. It only becomes permanent once it has started, drawn the screen and gone to sleep. If it crashes before that, the badge goes back to the previous version by itself and won't try that release again. Settings, networks, meeting choices, the battery scale and the battery chart all survive an update.
 
 Builds you flash over USB are versioned `<last release>+dev` and won't be replaced by that same release.
 
 ### Testing before a push
+
+The [interactive simulator](https://raphaelbs.github.io/tintinha/) lets you try the latest published firmware on desktop and mobile. For a local branch, follow the [WebAssembly build and browser checks](web/README.md). Both simulators use the same firmware drawing functions.
 
 On Linux with PlatformIO, Python 3, Bash, GCC and G++ installed, run these commands from the repository root. The simulation reuses the libraries downloaded by the build. Both builds pack the same [Quintal artwork](art/quintal) with the Python standard library.
 
@@ -255,7 +276,14 @@ bash test/simulate.sh .pio/screens
 
 Use `bash test/simulate.sh .pio/screens-en en` for English captures like the ones in the README. The simulator runs the wake, menu, drawing, weather and audio code with simulated peripherals, a fictional calendar and local HTTP fixtures. The optional output directory receives 200 × 200 PBM screens, intermediate poses and mono WAV recordings from the firmware's 32 kHz audio output.
 
-Open **motion.html** in that directory for a self-contained slow-motion replay. Select a transition and scrub past landing to HOLD. Compare the firmware drawing with the target reconstructed from the two controller masks. The gray image shows the per-pixel pulse model on a scale of zero to eight. Gray can be normal during settling. The model has no calibration for optical contrast.
+The [agenda tests](test/sim/agenda_cases.h) check the four-hour boundary, 15-minute blocks, local midnight, sync history and inactive hours. To recreate the README time lapses and screenshots, use Node.js 18 or newer and the English captures. The image packages are optional and stay under `.pio`. The renderer decodes each GIF and compares every frame with the capture. It writes to `.pio/preview` below. Omit that last argument to refresh `docs/` in place.
+
+```bash
+npm install --prefix .pio/images --ignore-scripts --no-save omggif@1.0.10 pngjs@7.0.0
+NODE_PATH="$PWD/.pio/images/node_modules" node docs/render.cjs .pio/screens-en .pio/preview
+```
+
+Open **motion.html** in the simulator capture directory for a self-contained slow-motion replay. Select a transition and scrub past landing to HOLD. Compare the firmware drawing with the target reconstructed from the two controller masks. The gray image shows the per-pixel pulse model on a scale of zero to eight. Gray can be normal during settling. The model has no calibration for optical contrast.
 
 Each partial refresh must drive exactly the pixels that changed. A motion burst must match the drawing on every scan and stay on its final image once it arrives. If the replay detects a mismatch, it opens at the first failing step and the simulator exits with an error. Before OTA publication the workflow runs these same checks without captures. It also checks for zero net drive after a complete rotation and an interrupted reversal. The tests also cover the column cleanup on exit, rapid taps, saved settings from earlier versions, 81 weather scenes, nine offline scenes, eleven holiday costumes, per-network city selection, outages, reminder timing and both confirmation choices. They require no board, calendar credentials or USB upload. They cannot measure physical button timing, e-paper ghosting, speaker volume or radio performance.
 
@@ -271,11 +299,11 @@ Tintinha lives in **Quintal**, a little backyard shared by an ink drop and a bir
 | Hungry, thinking of a battery | Below 20% and not on the cable |
 | Eating | On the cable and below 90% |
 | On holiday | A national holiday (with a costume) |
-| Asleep | Outside work hours and on weekends |
+| Asleep | During inactive hours, unless a reminder or meeting is active |
 | Celebrating | Friday from 16:00 |
 | Happy | 2 hours or more free ahead |
 | Normal | Anything else |
 
-The badge checks these moods at the start and end of work hours, at 16:00, at midnight and two hours before a meeting. Enabling Weather adds checks when the period or cached forecast changes.
+The badge checks these moods when inactive hours begin and end, at 16:00, at midnight and as meetings approach. Enabling Weather adds checks when the period or cached forecast changes.
 
 The holidays are those of the country that goes with the language: Português = Brazil, English = USA (federal), Español = Spain (national), Français = France, Deutsch = Germany (national), 中文 = China. Chinese lunar holidays come from a table that covers 2025 to 2035. Costumes: party hat (New Year), Santa hat (Christmas), carnival mask, bunny ears (Easter), a flag (civic holidays), hard hat (Labor Day), balloon, flower, crown (Reyes), red lantern (Spring Festival, Mid-Autumn) and sunglasses (other days off).

@@ -4,16 +4,16 @@
 namespace weatherTest {
 using namespace weather;
 
-static String forecast(uint32_t first) {
-  static const int code[] = {0, 61, 80, 3, 2, 45, 51, 95, 71, 1, 0};
+static String forecast(uint32_t first, const std::vector<int> &code = {0, 61, 80, 3, 2, 45, 51, 95, 71, 1, 0}) {
   std::string times, temps, codes, daylight, wind;
   for (int i = 0; i < 24; ++i) {
     if (i) { times += ','; temps += ','; codes += ','; daylight += ','; wind += ','; }
     times += std::to_string(first + i * 3600);
-    temps += i == 8 ? "-3.6" : "24.6";
-    codes += std::to_string(code[min(i, 10)]);
+    const int sky = code[min(i, int(code.size()) - 1)];
+    temps += sky == 71 ? "-3.6" : "24.6";
+    codes += std::to_string(sky);
     daylight += i < 9 ? "1" : "0";
-    wind += i == 9 ? "33.5" : "7.8";
+    wind += sky == 1 ? "33.5" : "7.8";
   }
   return R"({"hourly":{"time":[)" + times + R"(],"temperature_2m":[)" + temps +
          R"(],"weather_code":[)" + codes + R"(],"is_day":[)" + daylight +
@@ -169,7 +169,7 @@ static void outages() {
   wake(start - 1150, boot, {{boot, 0}});
   assert(board.weatherRequests.size() == 1 && !at(start - 1150).known());
   assert(st.lastSyncOk && !st.lastErr[0] && !st.fails && st.n == 1);
-  expectAlarm(start - 600);
+  expectAlarm(start - 900);
   board.weatherCode = 200;
   assert(refresh(start - 1100) && at(start - 1100).known());
   const auto good = board.flash;

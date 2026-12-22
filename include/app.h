@@ -43,6 +43,10 @@ struct State {
   uint32_t magic;
   uint32_t boots;
   uint8_t n;
+  // Reconstruct the exact status shown before deep sleep. These occupy the
+  // three padding bytes before ev, preserving the RTC layout across updates.
+  uint8_t shownSecond;
+  uint16_t shownMinute;  // UTC minute of day
   Event ev[MAX_EVENTS];
   int16_t tz;           // minutes east of UTC
   uint32_t lastSyncOk;  // 0 = never
@@ -63,7 +67,7 @@ struct State {
   uint32_t lastUpdateCheck;  // last release check for the daily automatic cooldown
 };
 // The retained battery log follows State in RTC memory. Keep its v1.1.0 address on OTA.
-static_assert(sizeof(State) == 2820, "Check battery history placement before changing State size");
+static_assert(offsetof(State, ev) == 12 && sizeof(State) == 2820, "Check RTC layout before changing State");
 extern State st;
 
 // Saved Wi-Fi networks (networks.cpp), kept in flash.
@@ -97,7 +101,7 @@ enum class BatteryDisplay : uint8_t { Both, Percent, Icon, Count };
 struct Settings {
   uint8_t version = 1;
   uint8_t syncMin = 30;
-  uint8_t workStart = 8, workEnd = 19;
+  uint8_t workStart = 8, workEnd = 19;  // v1.8 and older, kept for migration and rollback
   bool weekends = false;    // keep syncing on Sat/Sun
   bool showTitles = true;   // meeting title on the badge
   bool alertNew = true;     // default for meetings you haven't chosen
@@ -117,6 +121,15 @@ struct Settings {
   uint8_t weatherEnabled = 0;  // only an explicit 1 opts into location lookup
 };
 extern Settings cfg;
+
+// Stored separately so an OTA rollback can still read the v1.8 settings.
+struct InactiveHours {
+  uint16_t from = 23 * 60, until = 7 * 60;  // local minutes, end excluded
+  bool contains(unsigned minute) const {
+    return from > until ? minute >= from || minute < until : minute >= from && minute < until;
+  }
+};
+extern InactiveHours inactive;
 
 void playChime(Chime kind = Chime::Meeting);
 unsigned chimeDurationMs(Chime kind, Ringtone tone);
@@ -187,6 +200,18 @@ struct View {
   int choice = 0;
   weather::Conditions conditions{};
   weather::Period period = weather::Period::Morning;
+
+  bool duringRest() const {
+    return inactive.contains((now + st.tz * 60) % 86400 / 60);
+  }
+
+  // The full calendar remains available to alerts, OTA and the Meetings list.
+  // One decision controls the status, details and timeline together.
+  const Event *featured() const {
+    if (cur) return cur;
+    return next && next->s > now && next->s - now <= AGENDA_AHEAD_S &&
+           !*dayLabel(next->s, now) ? next : nullptr;
+  }
 };
 
 uint32_t viewHash(const View &v);
@@ -217,7 +242,7 @@ void drawQrScreen(const char *title, const char *qrText, const char *const *line
 // Battery reading in the upper-right corner (-1 = USB, no battery).
 extern int uiBattPct;
 extern bool uiCharging;  // USB connected to a computer (charging)
-extern bool uiSyncing;   // show sync feedback above the drawing
+extern bool uiSyncing;   // sync takes priority in the speech bubble
 
 // ---------------------------------------------------------------- menu (menu.cpp)
 void runMenu();

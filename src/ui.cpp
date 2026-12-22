@@ -12,6 +12,7 @@
 #include "app.h"
 #include "menu_icons.h"
 #include "quintal.h"
+#include "timeline.h"
 #include "qrcodegen.h"
 
 static GxEPD2_BW<GxEPD2_154_D67, GxEPD2_154_D67::HEIGHT> display(
@@ -248,7 +249,7 @@ static bool animateTransition(const std::function<void(int)> &draw, bool inMenu,
 // English, Portuguese, Spanish, French and German, and WenQuanYi (GB2312) for Chinese.
 // A string with characters beyond Latin-1 (say, a Chinese meeting title while the
 // badge is in Portuguese) switches to the Chinese font by itself.
-enum class Font { Compact, Small, Regular, MenuBold, Bold, Large };
+enum class Font { Compact, CompactBold, Small, Regular, MenuBold, Bold, Large };
 
 static U8G2_FOR_ADAFRUIT_GFX u8g;
 static Font curFont = Font::Regular;
@@ -264,6 +265,7 @@ static const uint8_t *fontData(Font f, bool cjk) {
   if (cjk) {
     switch (f) {
       case Font::Compact:
+      case Font::CompactBold:
       case Font::Small: return u8g2_font_wqy12_t_gb2312;
       case Font::Regular:
       case Font::MenuBold:
@@ -273,6 +275,7 @@ static const uint8_t *fontData(Font f, bool cjk) {
   }
   switch (f) {
     case Font::Compact: return u8g2_font_helvR08_tf;
+    case Font::CompactBold: return u8g2_font_helvB08_tf;
     case Font::Small: return u8g2_font_helvR10_tf;
     case Font::Regular: return u8g2_font_helvR12_tf;
     case Font::MenuBold: return u8g2_font_helvB10_tf;
@@ -392,31 +395,29 @@ constexpr int HEADER_H = 20;
 constexpr uint16_t BLK = GxEPD_BLACK, WHT = GxEPD_WHITE;
 
 static int shownPct() { return uiBattPct < 0 ? -1 : (uiBattPct + 2) / 5 * 5; }
-static void drawReminder(const View &v, int right);
 
 // Two arrows chasing each other around a circle.
-static void drawSyncIcon(int cx, int cy, bool vertical = false) {
-  for (int r = 6; r <= 7; r++) display.drawCircle(cx, cy, r, BLK);
+static void drawSyncIcon(int cx, int cy, bool vertical = false, uint16_t ink = BLK) {
+  const uint16_t bg = ink == BLK ? WHT : BLK;
+  for (int r = 6; r <= 7; r++) display.drawCircle(cx, cy, r, ink);
   if (vertical) {
-    display.fillRect(cx - 2, cy - 8, 4, 4, WHT);
-    display.fillRect(cx - 2, cy + 5, 4, 4, WHT);
-    display.fillTriangle(cx + 2, cy - 9, cx + 2, cy - 3, cx - 2, cy - 6, BLK);
-    display.fillTriangle(cx - 2, cy + 3, cx - 2, cy + 9, cx + 2, cy + 6, BLK);
+    display.fillRect(cx - 1, cy - 9, 3, 18, bg);
+    display.fillTriangle(cx + 4, cy + 2, cx + 4, cy + 9, cx, cy + 6, ink);
+    display.fillTriangle(cx - 4, cy - 2, cx - 4, cy - 9, cx, cy - 6, ink);
     return;
   }
-  display.fillRect(cx - 8, cy - 2, 4, 4, WHT);  // gaps where the arrows point
-  display.fillRect(cx + 5, cy - 2, 4, 4, WHT);
-  display.fillTriangle(cx - 10, cy - 2, cx - 3, cy - 2, cx - 6, cy + 2, BLK);  // left: points down
-  display.fillTriangle(cx + 3, cy + 2, cx + 10, cy + 2, cx + 6, cy - 2, BLK);  // right: points up
+  display.fillRect(cx - 9, cy - 1, 18, 3, bg);
+  display.fillTriangle(cx + 2, cy - 4, cx + 9, cy - 4, cx + 6, cy, ink);
+  display.fillTriangle(cx - 2, cy + 4, cx - 9, cy + 4, cx - 6, cy, ink);
 }
 
 // The same compact readout stays in the upper right on every screen.
-// Return its left edge so the title or reminder can fit beside it.
-static int drawPower() {
+// Return its left edge so the title or a warning can fit beside it.
+static int drawPower(int y = 6) {
   const int pct = shownPct();
   const bool icon = pct >= 0 && cfg.batteryDisplay != BatteryDisplay::Percent;
   const bool number = pct >= 0 && cfg.batteryDisplay != BatteryDisplay::Icon;
-  constexpr int w = 16, h = 9, x = 193 - w, y = 6;
+  constexpr int w = 16, h = 9, x = 193 - w;
   int left = x;
   if (icon) {
     display.drawRect(x, y, w, h, BLK);
@@ -424,28 +425,26 @@ static int drawPower() {
     display.fillRect(x + 2, y + 2, ((w - 4) * pct + 50) / 100, h - 4, BLK);
   }
   if (number || pct < 0) {
-    char t[12] = "USB";
+    char t[16] = "USB";
     if (number) snprintf(t, sizeof t, "%d%%", pct);
     useFont(Font::Compact);
     textColor(BLK);
     left = (icon ? x - 4 : 194) - textWidth(t);
-    at(left, 14);
+    at(left, y + 8);
     put(t);
   }
   if (uiCharging && pct >= 0) {
     left -= 9;
-    display.fillTriangle(left + 5, 5, left, 11, left + 5, 11, BLK);
-    display.fillTriangle(left + 3, 9, left + 8, 9, left + 3, 15, BLK);
+    display.fillTriangle(left + 5, y - 1, left, y + 5, left + 5, y + 5, BLK);
+    display.fillTriangle(left + 3, y + 3, left + 8, y + 3, left + 3, y + 9, BLK);
   }
   return left;
 }
 
-static void drawHeader(const char *title = nullptr, const View *view = nullptr) {
+static void drawHeader(const char *title = nullptr) {
   const int right = drawPower();
   textColor(BLK);
-  if (view && view->reminders.start) {
-    drawReminder(*view, min(136, right - 6));
-  } else if (title) {
+  if (title) {
     const int room = right - 10;
     fitFont(title, Font::Bold, Font::Regular, room);
     at(6, 15);
@@ -460,8 +459,6 @@ static void drawHeader(const char *title = nullptr, const View *view = nullptr) 
     put(fit(label, room));
   }
 }
-
-static void drawHeader(const View &v) { drawHeader(nullptr, &v); }
 
 // ---------------------------------------------------------------- status screens
 static uint32_t fnv(uint32_t h, const void *p, size_t n) {
@@ -497,29 +494,19 @@ uint32_t viewHash(const View &v) {
   h = fnv(h, &uiCharging, 1);
   const int bucket = v.battPct < 0 ? -1 : (v.battPct + 2) / 5;
   h = fnv(h, &bucket, sizeof bucket);
-  for (const Event *e : {v.cur, v.next}) {
-    if (!e) continue;
+  if (const Event *e = v.featured()) {
+    const uint32_t minute = v.now / 60;
+    h = fnv(h, &minute, sizeof minute);
+    h = fnv(h, &st.tz, sizeof st.tz);
     h = fnv(h, &e->s, 8);  // start + end
-    h = fnv(h, e->t, strlen(e->t));
-    const char *dl = dayLabel(e->s, v.now);  // "Tomorrow" becomes "" at midnight
-    h = fnv(h, dl, strlen(dl));
+    if (cfg.showTitles) h = fnv(h, e->t, strlen(e->t));
+    timeline::blocks(v, *e, [&](int x, int w, timeline::Kind kind, bool clipped) {
+      const uint8_t block[] = {uint8_t(x), uint8_t(w), uint8_t(kind), uint8_t(clipped)};
+      h = fnv(h, block, sizeof block);
+    });
   }
   if (v.screen == Screen::NoData) h = fnv(h, st.lastErr, strlen(st.lastErr));
   return h;
-}
-
-static void drawFooter(const View &v) {
-  useFont(Font::Small);
-  textColor(BLK);
-  char t[8] = "--:--";
-  if (st.lastSyncOk) fmtTime(st.lastSyncOk, t, sizeof t);
-  char msg[64] = "";
-  if (v.stale) snprintf(msg, sizeof msg, tr(S_OFFLINE_SINCE), t);
-  else if (v.lowBatt) snprintf(msg, sizeof msg, "%s", tr(S_LOW_BATT));
-  if (msg[0]) {
-    at(6, 196);
-    put(msg);
-  }
 }
 
 static void drawMessage(const char *title, const char *l1, const char *l2) {
@@ -569,132 +556,7 @@ static void drawFlag(int x, int y) {
   }
 }
 
-#include "weather_art.h"
-
-// Return the left edge of the space reserved for the illustration.
-static int speechBubble(const char *text, bool weatherColumn) {
-  // Keep long greetings out of the branches and above the weather reading.
-  constexpr int room = 56;
-  fitFont(text, Font::Small, Font::Compact, room);
-  String top = text, bottom;
-  if (textWidth(text) > room) {
-    int split = top.indexOf(' ', 0);
-    if (split < 0) split = top.indexOf('-', 0);
-    if (split > 0) {
-      bottom = top.substring(split + 1, top.length());
-      top.remove(split + (top[split] == '-'));
-    }
-  }
-  const int width = max<int>(textWidth(top.c_str()), textWidth(bottom.c_str()));
-  const int w = min(width, room) + 12, h = bottom.isEmpty() ? 20 : 32;
-  const int x = weatherColumn ? (76 - w) / 2 : max(4, (64 - w) / 2);
-  const int left = weatherColumn ? 74 : max(60, x + w + 3);
-  const int y = HEADER_H + 6, tail = x + w - 18;
-  display.drawRoundRect(x, y, w, h, 7, BLK);
-  display.drawFastHLine(tail, y + h - 1, 10, WHT);
-  display.drawLine(tail, y + h - 1, left - 4, 66, BLK);
-  display.drawLine(tail + 9, y + h - 1, left - 4, 66, BLK);
-  textColor(BLK);
-  at(x + 6, y + 14);
-  put(fit(top.c_str(), room));
-  if (!bottom.isEmpty()) {
-    at(x + 6, y + 26);
-    put(fit(bottom.c_str(), room));
-  }
-  return left;
-}
-
-static void drawPetView(const View &v) {
-  display.fillScreen(WHT);
-  drawHeader(v);
-  const bool greet = cfg.weatherEnabled && (v.mood == Mood::Normal || v.mood == Mood::Happy);
-  const Str message = greet ? (Str)(S_MORNING + (int)v.period) : (Str)(S_MOOD_NORMAL + (int)v.mood);
-  const int left = speechBubble(tr(message), cfg.weatherEnabled || v.conditions.known());
-  const auto &art = quintal::picture(v);
-  const int x = left + (118 - art.width) / 2, y = 82 - art.height / 2;
-  display.drawBitmap(x, y, art.bits, art.width, art.height, BLK);
-  if (v.mood == Mood::Holiday && v.holiday.costume == C_FLAG) drawFlag(x + 58, y + 10);
-  if (v.conditions.known()) weatherArt::reading(v.conditions);
-
-  // status below her
-  textColor(BLK);
-  char l1[48], l2[96] = "";
-  const char *l3 = "";
-  if (v.cur) {
-    snprintf(l1, sizeof l1, langIsCjk() ? "%s%s" : "%s %s", tr(S_BUSY_1), tr(S_BUSY_2));
-    char until[8];
-    fmtTime(v.cur->e, until, sizeof until);
-    snprintf(l2, sizeof l2, tr(S_UNTIL), until);
-    if (cfg.showTitles) l3 = eventTitle(*v.cur);
-  } else {
-    snprintf(l1, sizeof l1, "%s", tr(S_FREE));
-    if (v.holiday.name) {
-      snprintf(l2, sizeof l2, "%s", v.holiday.name);
-    } else if (v.next) {
-      char t[8];
-      fmtTime(v.next->s, t, sizeof t);
-      const char *day = dayLabel(v.next->s, v.now);
-      snprintf(l2, sizeof l2, "%s: %s%s%s", tr(S_NEXT_SHORT), day, day[0] ? " " : "", t);
-      if (cfg.showTitles) l3 = eventTitle(*v.next);
-    } else {
-      snprintf(l2, sizeof l2, "%s", tr(S_NO_MEETINGS));
-    }
-  }
-  // l1 big on the left, l2 next to it or below
-  fitFont(l1, Font::Large, Font::Bold, 188);
-  at(6, 166);
-  put(fit(l1, 188));
-  useFont(Font::Regular);
-  at(6, 184);
-  put(fit(l2, 188));
-  if (v.stale || v.lowBatt) {
-    drawFooter(v);
-  } else if (l3[0]) {
-    useFont(Font::Small);
-    at(6, 198);
-    put(fit(l3, 188));
-  }
-}
-
-// Keep the absolute start time visible, even during a sync or another meeting.
-static void drawReminder(const View &v, int right) {
-  const ReminderPlan &r = v.reminders;
-  if (uiSyncing) {
-    drawSyncIcon(12, 10);
-  } else {
-    display.fillCircle(11, 8, 6, BLK);
-    display.fillRect(5, 8, 13, 6, BLK);
-    if (r.step < cfg.reminders.count) {
-      display.fillCircle(11, 8, 4, WHT);
-      display.fillRect(7, 8, 9, 5, WHT);
-    }
-    display.fillRect(3, 13, 17, 2, BLK);
-    display.fillCircle(11, 16, 2, BLK);
-    display.fillRect(10, 1, 3, 2, BLK);
-  }
-
-  char time[8], label[24];
-  fmtTime(r.start, time, sizeof time);
-  if (cfg.countdown) snprintf(label, sizeof label, tr(S_MINUTES), (int)r.minutesLeft(v.now));
-  else snprintf(label, sizeof label, "%d/%d", r.step, cfg.reminders.count);
-
-  const Font clock = right < 120 ? Font::Small : Font::Bold;
-  useFont(clock);
-  const int padding = clock == Font::Small ? 3 : 5;
-  const int width = textWidth(time) + 2 * padding;
-  const int x = right - width;
-  display.fillRoundRect(x, 1, width, HEADER_H - 2, 4, BLK);
-  textColor(WHT);
-  at(x + padding, clock == Font::Small ? 14 : 15);
-  put(time);
-
-  const int room = x - 26;
-  fitFont(label, Font::Bold, Font::Small, room);
-  if (textWidth(label) > room) useFont(Font::Compact);
-  textColor(BLK);
-  at(23 + (room - (int)textWidth(label)) / 2, curFont == Font::Bold ? 15 : 14);
-  put(label);
-}
+#include "status.h"
 
 static void drawPrompt(const View &v) {
   const Confirmation &prompt = *v.dialog;
@@ -789,20 +651,23 @@ void showPrompt(const View &v, const View *from, bool syncing) {
 
 // The BOOT tap gets a single drop, a splash and a quarter turn. The last
 // pose is the ordinary syncing mark so renderSwap can remove it exactly.
-static void syncPose(int pose) {
-  display.fillRect(0, 0, 23, HEADER_H, WHT);
+static void syncPose(const View &v, int pose) {
+  const bool balloon = v.screen == Screen::Free || v.screen == Screen::Busy;
+  const int cx = balloon ? 17 : 12, cy = balloon ? bubbleTop(v) + 12 : 10;
+  const uint16_t ink = balloon ? WHT : BLK, bg = balloon ? BLK : WHT;
+  display.fillRect(cx - 10, cy - 10, 21, 20, bg);
   if (pose <= 3) {
-    const int y = 4 + pose * 3, r = 3 + pose;
-    display.fillTriangle(12, y - r - 3, 12 - r + 1, y - 2, 12 + r - 1, y - 2, BLK);
-    display.fillCircle(12, y, r, BLK);
-    display.fillCircle(10, y - 1, 1, WHT);
+    const int y = cy - 6 + pose * 3, r = 3 + pose;
+    display.fillTriangle(cx, y - r - 3, cx - r + 1, y - 2, cx + r - 1, y - 2, ink);
+    display.fillCircle(cx, y, r, ink);
+    display.fillCircle(cx - 2, y - 1, 1, bg);
   } else if (pose == 4) {
-    display.fillRoundRect(4, 11, 17, 7, 3, BLK);
+    display.fillRoundRect(cx - 8, cy + 1, 17, 7, 3, ink);
     for (int sign : {-1, 1}) {
-      display.fillCircle(12 + sign * 8, 7, 2, BLK);
-      display.fillCircle(12 + sign * 5, 3, 1, BLK);
+      display.fillCircle(cx + sign * 8, cy - 3, 2, ink);
+      display.fillCircle(cx + sign * 5, cy - 7, 1, ink);
     }
-  } else drawSyncIcon(12, 10, pose == 5);
+  } else drawSyncIcon(cx, cy, pose == 5, ink);
 }
 
 void renderSyncStart(const View *from, const View &v) {
@@ -814,7 +679,7 @@ void renderSyncStart(const View *from, const View &v) {
   uiSyncing = true;
   auto draw = [&](int pose) {
     if (pose == 1) drawView(v);
-    syncPose(pose);
+    syncPose(v, pose);
   };
   if (!fastBuffers()) {
     present(true, [&] { drawView(v); });
@@ -998,7 +863,7 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
       int valueW = 0;
       if (r.value[0]) {
         const int room = max(80, 194 - x - 6 - (int)textWidth(r.text));
-        if (r.check >= 0 && textWidth(r.value) > room) fitFont(r.value, Font::Small, Font::Compact, room);
+        if (textWidth(r.value) > room) fitFont(r.value, Font::Small, Font::Compact, room);
         const String v = fit(r.value, room);
         valueW = textWidth(v.c_str());
         at(194 - valueW, y + 16);
