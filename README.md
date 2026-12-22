@@ -122,3 +122,5 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
 ## Before a release
 
 The [simulator](test/simulate.sh) runs the firmware with a fictional calendar, simulated buttons and a 200 × 200 display. It produced every screen on this page. The [release workflow](.github/workflows/release.yml) builds the ESP32 firmware and runs the tests before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi).
+
+Two Codex skills live in this repository. Use [`$tintinha-animations`](.agents/skills/tintinha-animations/SKILL.md) to design a transition or trace residual ink on the display. Use [`$tintinha-ota`](.agents/skills/tintinha-ota/SKILL.md) to simulate an upgrade from an older badge and verify the published firmware.
