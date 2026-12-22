@@ -23,7 +23,7 @@ The badge downloads your schedule over Wi-Fi, then uses its own clock for remind
 
 - **Just curious?** [Open the simulator](https://raphaelbs.github.io/tintinha/). It's 09:45 and a 15-minute call starts at 10:00. Turn on sound, choose **60×** and press **Play** to hear the reminders. Try **Bip** and **Pop** with a tap, a click or the **B** and **P** keys. The demo uses a fictional calendar and runs entirely in your browser.
 - **Building your first badge?** The [setup guide](SETUP.md) walks you through the [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), the [Google Apps Script relay](relay/Code.gs) and Wi-Fi setup from your phone.
-- **Already running v1.2.1 or later?** Open **Updates → Check now** from the main menu and choose **Install**. On v1.2.1 through v1.7.0, look under **Settings → Updates**. After the restart, press **PWR** and highlight **Info** to see the installed version.
+- **Already running v1.2.1 or later?** Open **Updates → Check now** from the main menu and choose **Install**. On v1.2.1 through v1.7.0, look under **Settings → Updates**. After the restart, press **Pop** and highlight **Info** to see the installed version.
 - **Sharing your workspace?** Turn off **Settings → Screen & sound → Show titles** to hide meeting names on the status and confirmation screens.
 
 ## The next four hours
@@ -45,22 +45,22 @@ These are time lapses from the firmware simulator. On the badge, the timeline ad
   <img src="docs/sleep-sync.gif" width="300" alt="Tintinha opens one sleepy eye, checks a calendar in her hammock, then falls back asleep beside the bird.">
 </p>
 
-Try the **Sleeping** scenario and tap **BOOT**. Tintinha peeks at the calendar under a crescent moon. The best she can manage is **…?** before drifting back to sleep.
+Try the **Sleeping** scenario and tap **Bip**. Tintinha peeks at the calendar under a crescent moon. The best she can manage is **…?** before drifting back to sleep.
 
 ## Two buttons
 
-The simulator calls them **Bip** (**BOOT** on the board, one dot on the case) and **Pop** (**PWR**, two dots), and shows what each one does on the current screen.
+**Bip** is the top button, with one dot on the printed case. **Pop** is the bottom one, with two. The board labels them BOOT and PWR. Their jobs change with the screen, and the simulator shows the current one beside each button.
 
 | Button | On the status screen | In a menu |
 | --- | --- | --- |
-| Tap **PWR** | Open the menu | Move down |
-| Hold **PWR** | Open the menu | Move up |
-| Tap **BOOT** | Sync and check for firmware while free, or ask to finish the current meeting | Select |
-| Hold **BOOT** | Enter USB mode for 60 seconds | Go back |
+| Tap **Pop** | Open the menu | Move down |
+| Hold **Pop** | Open the menu | Move up |
+| Tap **Bip** | Sync and check for firmware while free, or ask to finish the current meeting | Select |
+| Hold **Bip** | Enter USB mode for up to 60 seconds. Tap either button to leave | Go back |
 
 ### A 10 AM meeting
 
-Reminders are off by default. Open **Settings → Reminders → Count** and tap **BOOT** twice. The first two reminders are already set to **10 minutes** and **1 minute** before the meeting. You can set up to five, each from 1 to 60 minutes ahead.
+Reminders are off by default. Open **Settings → Reminders → Count** and tap **Bip** twice. The first two reminders are already set to **10 minutes** and **1 minute** before the meeting. You can set up to five, each from 1 to 60 minutes ahead.
 
 | Time | What happens |
 | --- | --- |
@@ -71,7 +71,7 @@ Reminders are off by default. Open **Settings → Reminders → Count** and tap 
 
 To save battery, turn off **Settings → Reminders → Countdown**. You'll see the reminder number, such as **1/2**, alongside the start time. Use **Meetings** to choose which calendar events should change your status and trigger alerts.
 
-**Finished early?** Tap **BOOT** to open [Meeting over?](docs/meeting-over.png). **OK** is selected, so a second tap of **BOOT** takes the headphones off. To cancel, tap **PWR** to highlight **Cancel**, then tap **BOOT**. Holding **BOOT** or waiting ten seconds also cancels.
+**Finished early?** Tap **Bip** to open [Meeting over?](docs/meeting-over.png). **OK** is selected, so a second tap of **Bip** takes the headphones off. To cancel, tap **Pop** to highlight **Cancel**, then tap **Bip**. Holding **Bip** or waiting ten seconds also cancels.
 
 This only ends the current occurrence on your badge. Your calendar, guests and future meetings stay unchanged. If another meeting is already in progress, Tintinha keeps her headphones on.
 
@@ -100,11 +100,11 @@ Weather is off by default. When you enable it, [IPWhois](https://ipwhois.io/docu
   <img src="docs/animations.png" width="36%" alt="Animations selected in Screen and sound, with the battery in the upper right">
 </p>
 
-Tap **PWR** to open the **3D drop** carousel. The filled drop marks your selection, with two outlined drops above and two below. Tap again to bring the next item down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
+Tap **Pop** to open the **3D drop** carousel. The filled drop marks your selection, with two outlined drops above and two below. Tap again to bring the next item down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
 
-Quick taps count separately, even if the drop is still moving. From **Meetings**, three **PWR** taps reach **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**.
+Quick taps count separately, even if the drop is still moving. From **Meetings**, three **Pop** taps reach **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**.
 
-**Is there a new version?** A short **BOOT** press while free checks [GitHub Releases](https://github.com/raphaelbs/tintinha/releases/latest) on the same connection as a successful calendar sync. If a new version is ready, Tintinha shows the installed and available versions. Tap **BOOT** again to install, or **PWR** then **BOOT** to cancel. Holding **BOOT** or waiting ten seconds also cancels. This works with automatic updates turned off. [When updates wait](SETUP.md#updates-over-wi-fi).
+**Is there a new version?** A short **Bip** press while free checks [GitHub Releases](https://github.com/raphaelbs/tintinha/releases/latest) on the same connection as a successful calendar sync. If a new version is ready, Tintinha shows the installed and available versions. Tap **Bip** again to install, or **Pop** then **Bip** to cancel. Holding **Bip** or waiting ten seconds also cancels. This works with automatic updates turned off. [When updates wait](SETUP.md#updates-over-wi-fi).
 
 Turn on **Settings → Screen & sound → Animations** to see the drop land and splash. Fast refresh is [experimental](SETUP.md#menu-effects), so new badges start with animations off. Updates keep your motion preference.
 
@@ -112,12 +112,12 @@ Turn on **Settings → Screen & sound → Animations** to see the drop land and 
 <summary><strong>Sync feedback and battery display</strong></summary>
 
 <p align="center">
-  <img src="docs/sincronizar.gif" width="30%" alt="A drop turns into sync arrows after a tap of BOOT">
+  <img src="docs/sincronizar.gif" width="30%" alt="A drop turns into sync arrows after a tap of Bip">
   <img src="docs/sincronizar-lembrete.gif" width="30%" alt="Just a drop! temporarily replaces the countdown in Tintinha's speech bubble">
   <img src="docs/bateria.gif" width="30%" alt="The battery setting cycles through Both, Percentage and Icon">
 </p>
 
-Tap **BOOT** while free. Tintinha says **Just a drop!** and a drop turns into arrows before Wi-Fi connects. The bubble shows one message at a time. If a reminder is active, the countdown returns after sync.
+Tap **Bip** while free. Tintinha says **Just a drop!** and a drop turns into arrows before Wi-Fi connects. The bubble shows one message at a time. If a reminder is active, the countdown returns after sync.
 
 Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage** or **Icon**. The readout changes immediately.
 
@@ -126,7 +126,7 @@ Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage
 <details>
 <summary><strong>Pick a sound for each alert</strong></summary>
 
-Open **Settings → Ringtones** and choose **Reminders** or **Start**. Browse the [sound list](docs/pulso.png) silently with **PWR**. Tap **BOOT** to select and preview a sound. Either button stops playback.
+Open **Settings → Ringtones** and choose **Reminders** or **Start**. Browse the [sound list](docs/pulso.png) silently with **Pop**. Tap **Bip** to select and preview a sound. Either button stops playback.
 
 | Sound | What you'll hear |
 | --- | --- |
@@ -157,7 +157,7 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
   <a href="docs/case/"><img src="docs/case/images/case.jpg" width="560" alt="Gotinha Direta R2 from the front and back, with an orange scarf, side buttons, a pocket clip and an opening for GPIO"></a>
 </p>
 
-The black drop in the [simulator](https://raphaelbs.github.io/tintinha/) is **Gotinha Direta R2**, a printable replacement for the white case on the non-touch Waveshare V2. BOOT has one dot and POWER has two. The clip uses the two brass standoffs that came with the board, and the rear GPIO header stays accessible.
+The black drop in the [simulator](https://raphaelbs.github.io/tintinha/) is **Gotinha Direta R2**, a printable replacement for the white case on the non-touch Waveshare V2. Bip has one dot and Pop has two. The clip uses the two brass standoffs that came with the board, and the rear GPIO header stays accessible.
 
 Start with the [small fit test](docs/case/optional/speaker-and-screw-fit-test.stl), then print the [six STL files](docs/case/stl/). Follow the [assembly guide](docs/case/) or [download the illustrated PDF](docs/case/assembly-guide.pdf). The guide also covers two backs without a clip. This revision has been checked in CAD and still needs a physical fit test.
 

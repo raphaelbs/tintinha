@@ -26,8 +26,8 @@ For the clip version, print **one of each** of the six files below. Open them in
 | [02 Back cover](stl/02-back-cover.stl) | Black PETG | Fixed lower hook and two holes for the clip feet |
 | [03 Pocket clip](stl/03-pocket-clip.stl) | Black PETG | Both feet pass through the cover |
 | [04 Smooth scarf](stl/04-scarf.stl) | Orange PETG or colored PLA | Below the screen, knot on the left |
-| [05 BOOT](stl/05-BOOT-one-dot.stl) | Orange PETG | One dot, closer to the card slot |
-| [06 PWR](stl/06-PWR-two-dots.stl) | Orange PETG | Two dots, closer to USB-C |
+| [05 Bip (BOOT)](stl/05-BOOT-one-dot.stl) | Orange PETG | One dot, closer to the card slot |
+| [06 Pop (PWR)](stl/06-PWR-two-dots.stl) | Orange PETG | Two dots, closer to USB-C |
 
 **Upgrading from R1?** Reprint parts 01–03 together. The scarf and buttons still fit. Leave out printed spacers 07 and 08. The original green sheet goes between the board and the cell.
 
@@ -62,7 +62,7 @@ The [optional test print](optional/speaker-and-screw-fit-test.stl) reproduces th
 
 Power off, unplug USB-C and remove the microSD card. Disconnect the battery by its plug as soon as it is accessible. Keep tools away from the battery pouch. Stop if it is stuck, swollen or damaged. See [iFixit's device safety guidance](https://www.ifixit.com/Info/Device_Safety).
 
-1. **Insert the buttons from inside.** Leave the wide flanges inside. Hold BOOT and PWR outward as you lower the board.
+1. **Insert the buttons from inside.** Leave the wide flanges inside. Hold Bip and Pop outward as you lower the board.
 2. **Seat the board by its edges.** Face the display toward the window with USB-C at the bottom. Looking from the back, GPIO is on the right. All four board holes should sit flat on the posts. Check that the buttons spring back. Keep pressure off the glass.
 3. **Fasten the board.** Install the brass standoffs at the top, sockets facing you, and the pointed screws at the bottom. Alternate sides and tighten by hand just until seated. In the front shell, the board must be in place before inserting the 4 mm threads or they may bottom out.
 4. **Seat the speaker.** Point the 15 × 11 mm sound face toward the tip of the drop and the wire tab toward SPK. Slide the frame into the guides from behind. The two spring fingers hold the rigid frame against the sound port. Leave the diaphragm clear. Stop if the speaker rattles or a spring cracks.
