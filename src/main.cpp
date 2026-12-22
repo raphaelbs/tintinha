@@ -58,6 +58,7 @@ static void loadSettings() {
   if (cfg.reminderTone >= Ringtone::Count) cfg.reminderTone = Ringtone::Drops;
   if (cfg.meetingTone >= Ringtone::Count) cfg.meetingTone = Ringtone::Call;
   if (cfg.menuEffect >= MenuEffect::Count) cfg.menuEffect = Settings{}.menuEffect;
+  if (cfg.batteryDisplay >= BatteryDisplay::Count) cfg.batteryDisplay = Settings{}.batteryDisplay;
   nChoices = prefs.getBytes("choices", choices, sizeof choices) / sizeof(Choice);
   prefs.end();
 }
@@ -549,27 +550,31 @@ static View buildView(uint32_t now, int battPct, float vbat) {
   return v;
 }
 
-static void showStatus(const View &v, float vbat, bool wasSyncing, bool syncing) {
+enum class StatusChange { Idle, BootTap, SyncStart, SyncEnd };
+
+static void showStatus(const View &v, float vbat, StatusChange change) {
   const uint32_t h = viewHash(v);
-  if (h == st.shownHash) {
-    if (wasSyncing != syncing) renderSwap(v, wasSyncing, v, syncing);
-    return;
-  }
+  const bool syncing = change == StatusChange::SyncStart;
+  const View *from = h == st.shownHash ? &v : nullptr;
+  View previous{};
   // Reconstruct the preceding minute or reminder. Only drive the changed
   // pixels if the old view still matches what the panel actually shows.
   uint32_t changedAt = v.reminders.latestAt;
   if (cfg.countdown && v.reminders.start) changedAt = v.reminders.nextMinuteAt(v.now) - 60;
-  if (st.shownHash && changedAt > st.lastSyncOk) {
-    const View before = buildView(changedAt - 1, v.battPct, vbat);
-    if (viewHash(before) == st.shownHash) {
-      renderSwap(before, wasSyncing, v, syncing);
-      st.shownHash = h;
-      return;
-    }
+  if (!from && st.shownHash && changedAt > st.lastSyncOk) {
+    previous = buildView(changedAt - 1, v.battPct, vbat);
+    if (viewHash(previous) == st.shownHash) from = &previous;
   }
-  uiSyncing = syncing;
-  render(v);
-  uiSyncing = false;
+  if (change == StatusChange::BootTap) {
+    renderSyncStart(from, v);
+  } else if (from) {
+    if (from != &v || change != StatusChange::Idle)
+      renderSwap(*from, change == StatusChange::SyncEnd, v, syncing);
+  } else {
+    uiSyncing = syncing;
+    render(v);
+    uiSyncing = false;
+  }
   st.shownHash = h;
 }
 
@@ -706,6 +711,7 @@ void setup() {
   }
 
   bool bootSync = wake == Wake::BootButton;
+  bool manualTap = false;
   if (bootSync) {
     // A short tap can respond immediately. Holding BOOT still enters USB mode.
     const uint32_t pressed = millis();
@@ -721,6 +727,7 @@ void setup() {
       delay(30);  // debounce the release before accepting a second press
       if (rtcOk) now = rtcNow();
       if (askToEndMeeting(now, battPct, vbat)) bootSync = false;
+      else manualTap = true;
     }
   }
 
@@ -731,14 +738,19 @@ void setup() {
     const View before = buildView(now, battPct, vbat);
     // A cached reminder shouldn't have to wait for Wi-Fi or an Apps Script cold start.
     const bool newReminder = before.reminders.latestAt > st.lastReminderAt;
-    if (button || newReminder) {
-      showStatus(before, vbat, false, true);
-      markShown = true;
-    }
-    if (newReminder) playAlerts(before);
-    // Only presses during the sync open the menu. PWR can also silence a tone.
+    // Start listening as soon as the sync indicator begins to appear.
     pwrPressed = false;
     attachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR), onPwr, FALLING);
+    if (button || newReminder) {
+      showStatus(before, vbat, manualTap ? StatusChange::BootTap : StatusChange::SyncStart);
+      markShown = true;
+    }
+    if (newReminder) {
+      // A PWR press used to silence the reminder belongs to the tone.
+      const bool requested = pwrPressed && digitalRead(PIN_BTN_PWR) != LOW;
+      playAlerts(before);
+      pwrPressed = requested;
+    }
     syncCalendar(now);
     detachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR));
     // A slow or failed sync may have crossed another reminder or meeting boundary.
@@ -754,7 +766,7 @@ void setup() {
   }
 
   const View v = buildView(now, battPct, vbat);
-  showStatus(v, vbat, markShown, false);
+  showStatus(v, vbat, markShown ? StatusChange::SyncEnd : StatusChange::Idle);
   playAlerts(v);
 
   // Next wake: earliest boundary of an alerting meeting, reminder or sync.

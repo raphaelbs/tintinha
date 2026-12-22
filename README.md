@@ -37,20 +37,42 @@ Em **Reuniões**, você escolhe quais compromissos mudam seu status. Encerrar ce
 ## Uma gota a cada clique
 
 <p align="center">
+  <img src="docs/gota-3d.gif" width="30%" alt="No carrossel vertical, Ajustes desce, vira uma gota e respinga ao pousar">
   <img src="docs/gota.gif" width="30%" alt="Uma gota com o ícone selecionado cai do alto e respinga no centro do Menu">
   <img src="docs/giro-3d.gif" width="30%" alt="Os ícones de Ajustes giram em perspectiva e o de Toques vem para a frente">
-  <img src="docs/pulso.png" width="30%" alt="Lista de toques para lembretes com Pulso de 5,4 segundos selecionado">
 </p>
 
 O **Menu** e os **Ajustes** funcionam como um carrossel. O ícone grande no centro é a opção selecionada. Toque em **PWR** para avançar ou segure para ir à opção anterior. **BOOT** abre a opção e, se você segurar, volta uma tela.
 
-O carrossel começa sem animação. Em **Ajustes → Tela e som → Efeito do menu**, toque em **BOOT** uma vez para escolher **Gota** ou duas para **Giro 3D**. A gota cai do alto e respinga ao pousar. No giro, os ícones laterais viram de frente e crescem ao chegar ao centro. Segure **BOOT** para voltar ao carrossel e aperte **PWR** para experimentar.
+Em **Ajustes → Tela e som → Efeito do menu**, toque em **BOOT** até aparecer o efeito que você quer. Segure **BOOT** para voltar aos Ajustes e experimente com **PWR**.
+
+- **Gota 3D** gira o carrossel na vertical. Um toque traz o próximo ícone de cima. Ele cresce, vira uma gota e respinga ao pousar. Segure **PWR** para subir.
+- **Gota** faz o ícone cair no centro, com as opções vizinhas nas laterais.
+- **Giro 3D** traz os ícones das laterais para a frente em perspectiva.
+- **Nenhum** é a opção inicial. A atualização preserva o efeito que você já escolheu.
 
 As animações acima mostram os quadros do simulador em ritmo ilustrativo. O [modo rápido do painel](SETUP.md#menu-effects) é experimental. Se perceber rastros, escolha **Nenhum**.
 
+## Um toque para sincronizar
+
+Com o crachá em repouso, fora de uma reunião, toque em **BOOT**. Uma gotinha vira duas setas e a barra mostra **Sincronizando** enquanto a Tintinha busca a agenda. Se houver um lembrete, a animação ocupa só o lugar do sino. Você continua vendo quanto tempo falta e a hora da reunião.
+
+Em **Ajustes → Tela e som → Bateria**, toque em **BOOT** para alternar entre **Ambos**, **Porcentagem** e **Ícone**. A barra muda na hora. O crachá salva a preferência quando você sai do menu.
+
+<details>
+<summary><strong>Ver a sincronização, o lembrete e as opções de bateria</strong></summary>
+
+<p align="center">
+  <img src="docs/sincronizar.gif" width="30%" alt="Ao tocar em BOOT, uma gota vira duas setas ao lado de Sincronizando">
+  <img src="docs/sincronizar-lembrete.gif" width="30%" alt="As setas substituem o sino e mantêm 10 min e 10:00 na barra">
+  <img src="docs/bateria.gif" width="30%" alt="A opção Bateria alterna entre ambos, só a porcentagem e só o ícone">
+</p>
+
+</details>
+
 ## Escolha o toque da Tintinha
 
-Em **Ajustes → Toques**, escolha **Lembretes** ou **Início**. Percorra a lista em silêncio com **PWR**. Toque em **BOOT** para escolher e ouvir. Qualquer botão interrompe o som. A escolha fica salva ao sair do menu.
+Em **Ajustes → Toques**, escolha **Lembretes** ou **Início**. Percorra a [lista de toques](docs/pulso.png) em silêncio com **PWR**. Toque em **BOOT** para escolher e ouvir. Qualquer botão interrompe o som. A escolha fica salva ao sair do menu.
 
 | Toque | Como soa |
 | --- | --- |
@@ -81,7 +103,7 @@ O crachá usa a placa [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.
 
 - **Primeiro uso** — siga o [guia de configuração](SETUP.md) para conectar a agenda e cadastrar o Wi-Fi pelo celular.
 - **Crachá já configurado** — abra **Ajustes → Atualizações → Verificar agora** e escolha **Instalar** quando houver uma versão nova.
-- **Versão instalada** — aperte **PWR**. A versão aparece ao lado da bateria no topo do **Menu** e também em **Ajustes**.
+- **Versão instalada** — aperte **PWR**. A versão fica no canto inferior direito do **Menu** e dos **Ajustes**. Para ler em tamanho maior, abra **Ajustes → Atualizações → Versão**.
 - **Na porta ou na mesa** — desative **Mostrar títulos** para preservar a privacidade. Quem prefere letras grandes pode escolher o tema **Placa**.
 
 As telas acima saíram do [simulador](test/simulate.sh) com uma agenda fictícia. O GitHub [compila o firmware e roda os testes](.github/workflows/release.yml) antes de publicar cada atualização.

@@ -51,6 +51,8 @@ struct Device {
   bool usb = false, online = true;
   int adc = 1950, connections = 0, updates = 0;
   uint32_t networkDelay = 0;
+  int interruptPin = -1;
+  void (*fallingEdge)() = nullptr;
   String events = "[]";
   std::map<std::string, std::vector<uint8_t>> flash;
   std::vector<Press> presses;
@@ -75,7 +77,13 @@ struct Sleep {};
 #define settimeofday(tv, zone) ((void)(tv))  // never change the host clock
 constexpr int LOW = 0, HIGH = 1, FALLING = 2, OUTPUT = 1, INPUT_PULLUP = 2, ADC_11db = 0;
 inline uint32_t millis() { return sim::board.ms; }
-inline void delay(uint32_t ms) { sim::board.ms += ms; }
+inline void delay(uint32_t ms) {
+  auto &d = sim::board;
+  if (d.fallingEdge)
+    for (auto p : d.presses)
+      if (p.pin == d.interruptPin && p.at > d.ms && p.at - d.ms <= ms) d.fallingEdge();
+  d.ms += ms;
+}
 inline void delayMicroseconds(int) {}
 inline int digitalRead(int pin) {
   for (auto p : sim::board.presses)
@@ -87,8 +95,16 @@ inline void digitalWrite(int, int) {}
 inline void analogSetPinAttenuation(int, int) {}
 inline int analogReadMilliVolts(int) { return sim::board.adc; }
 inline int digitalPinToInterrupt(int pin) { return pin; }
-inline void attachInterrupt(int, void (*)(), int) {}
-inline void detachInterrupt(int) {}
+inline void attachInterrupt(int pin, void (*handler)(), int edge) {
+  assert(edge == FALLING && !sim::board.fallingEdge);
+  sim::board.interruptPin = pin;
+  sim::board.fallingEdge = handler;
+}
+inline void detachInterrupt(int pin) {
+  assert(sim::board.interruptPin == pin);
+  sim::board.interruptPin = -1;
+  sim::board.fallingEdge = nullptr;
+}
 inline struct SerialPort {
   void begin(int) {}
   void flush() {}

@@ -317,6 +317,8 @@ static bool toneSettings() {
 }
 
 static bool screenSettings() {
+  static_assert(S_MOTION_DROP3D - S_MOTION_INK + 1 == (int)MenuEffect::Count);
+  static_assert(S_POWER_ICON - S_POWER_BOTH + 1 == (int)BatteryDisplay::Count);
   return settingsGroup(S_GROUP_SCREEN, [](Row *rows) {
     setRow(rows[0], tr(S_SHOW_TITLES), tr(cfg.showTitles ? S_ON : S_OFF));
     setRow(rows[1], tr(S_START_CHIME), tr(cfg.chime ? S_ON : S_OFF));
@@ -324,7 +326,8 @@ static bool screenSettings() {
     setRow(rows[3], tr(S_LANGUAGE), langName(cfg.lang));
     setRow(rows[4], tr(S_THEME), tr((Str)(S_THEME_CLASSIC + cfg.theme)));
     setRow(rows[5], tr(S_MENU_EFFECT), tr((Str)(S_MOTION_INK + (int)cfg.menuEffect)));
-    return 6;
+    setRow(rows[6], tr(S_BATTERY), tr((Str)(S_POWER_BOTH + (int)cfg.batteryDisplay)));
+    return 7;
   }, [](int c) {
     switch (c) {
       case 0: cfg.showTitles = !cfg.showTitles; break;
@@ -333,6 +336,7 @@ static bool screenSettings() {
       case 3: cfg.lang = (cfg.lang + 1) % LANG_COUNT; break;
       case 4: cfg.theme = (cfg.theme + 1) % THEME_COUNT; break;
       case 5: cfg.menuEffect = (MenuEffect)(((int)cfg.menuEffect + 1) % (int)MenuEffect::Count); break;
+      case 6: cfg.batteryDisplay = (BatteryDisplay)(((int)cfg.batteryDisplay + 1) % (int)BatteryDisplay::Count); break;
     }
     return false;
   });

@@ -211,18 +211,18 @@ static bool motionScan(uint8_t *counts) {
 
 constexpr int MOTION_STEPS = 6;
 
-// One bounded burst per click, only in a carousel. Start from the real
-// previous image. Skip intermediate poses if the next press is already here.
-static bool animateMenu(const std::function<void(int)> &draw) {
+// One bounded burst per click. Only the carousels can queue the next
+// menu press and skip ahead. BOOT feedback must not consume menu input.
+static bool animateTransition(const std::function<void(int)> &draw, bool inMenu, int firstPose = 1) {
   if (!shownKnown || partialCount >= CLEAN_AFTER || !fastBuffers()) return false;
   auto *counts = (uint8_t *)calloc(3, FRAME_BYTES);
   if (!counts) return false;
   partialCount++;
   memcpy(prevFrame, display._buffer, FRAME_BYTES);
-  display.epd2.setBusyCallback([](const void *) { pollMenuPress(); delay(1); });
+  if (inMenu) display.epd2.setBusyCallback([](const void *) { pollMenuPress(); delay(1); });
   fastBegin(FRAMES_MOTION);
-  for (int pose = 1; pose <= MOTION_STEPS; pose++) {
-    if (pollMenuPress()) pose = MOTION_STEPS;
+  for (int pose = firstPose; pose <= MOTION_STEPS; pose++) {
+    if (inMenu && pollMenuPress()) pose = MOTION_STEPS;
     draw(pose);
     motionScan(counts);
   }
@@ -230,7 +230,7 @@ static bool animateMenu(const std::function<void(int)> &draw) {
   for (int i = 0; i < 8; i++) {
     if (!motionScan(counts)) break;
   }
-  display.epd2.setBusyCallback(nullptr);
+  if (inMenu) display.epd2.setBusyCallback(nullptr);
   free(counts);
   return true;
 }
@@ -410,8 +410,15 @@ static int shownPct() { return uiBattPct < 0 ? -1 : (uiBattPct + 2) / 5 * 5; }
 static void drawReminder(const View &v, int right);
 
 // Two arrows chasing each other around a circle, white on the black bar.
-static void drawSyncIcon(int cx, int cy) {
+static void drawSyncIcon(int cx, int cy, bool vertical = false) {
   for (int r = 6; r <= 7; r++) display.drawCircle(cx, cy, r, GxEPD_WHITE);
+  if (vertical) {
+    display.fillRect(cx - 2, cy - 8, 4, 4, GxEPD_BLACK);
+    display.fillRect(cx - 2, cy + 5, 4, 4, GxEPD_BLACK);
+    display.fillTriangle(cx + 2, cy - 9, cx + 2, cy - 3, cx - 2, cy - 6, GxEPD_WHITE);
+    display.fillTriangle(cx - 2, cy + 3, cx - 2, cy + 9, cx + 2, cy + 6, GxEPD_WHITE);
+    return;
+  }
   display.fillRect(cx - 8, cy - 2, 4, 4, GxEPD_BLACK);  // gaps where the arrows point
   display.fillRect(cx + 5, cy - 2, 4, 4, GxEPD_BLACK);
   display.fillTriangle(cx - 10, cy - 2, cx - 3, cy - 2, cx - 6, cy + 2, GxEPD_WHITE);  // left: points down
@@ -420,38 +427,33 @@ static void drawSyncIcon(int cx, int cy) {
 
 // Leave the right side for power. The left holds a menu title, a live
 // reminder, or the usual sync and sleep indicators.
-static void drawStatusBar(const char *title = nullptr, const char *version = nullptr, const View *view = nullptr) {
+static void drawStatusBar(const char *title = nullptr, const View *view = nullptr) {
   display.fillRect(0, 0, 200, BAR_H, GxEPD_BLACK);
   textColor(GxEPD_WHITE);
   useFont(Font::Regular);
   const int pct = shownPct();
+  const bool icon = pct >= 0 && cfg.batteryDisplay != BatteryDisplay::Percent;
+  const bool number = pct >= 0 && cfg.batteryDisplay != BatteryDisplay::Icon;
   char t[12] = "USB";
-  if (pct >= 0) snprintf(t, sizeof t, "%d%%", pct);
-  const int tx = (pct < 0 ? 194 : 164) - textWidth(t);
+  if (number) snprintf(t, sizeof t, "%d%%", pct);
+  const int tx = icon && !number ? 168 : (icon ? 164 : 194) - textWidth(t);
   const int right = tx - (uiCharging && pct >= 0 ? 11 : 0);
   if (view && view->reminders.start) {
     drawReminder(*view, right - 6);
     textColor(GxEPD_WHITE);
   } else if (title) {
-    // Lay out from the right so neither the version nor the title can
-    // overlap the charging bolt, the battery percentage or the USB label.
-    int room = right - 10;
-    if (version) {
-      // Reserve a 6 px left margin, 5 px after the title and 6 px before power.
-      const String tag = String("v") + version;
-      useFont(Font::Small);
-      if (textWidth(title) + textWidth(tag.c_str()) > right - 17) useFont(Font::Compact);
-      const int x = right - 6 - textWidth(tag.c_str());
-      if (x >= 32) {
-        at(x, 14);
-        put(tag);
-        room = x - 11;
-      }
-    }
+    const int room = right - 10;
     fitFont(title, Font::Bold, Font::Regular, room);
-    if (version && textWidth(title) > room) fitFont(title, Font::Small, Font::Compact, room);
-    at(6, curFont == Font::Compact ? 14 : 15);
+    at(6, 15);
     put(fit(title, room));
+  } else if (uiSyncing) {
+    drawSyncIcon(12, 10);
+    const char *label = tr(S_SYNCING);
+    const int room = right - 31;
+    fitFont(label, Font::Bold, Font::Small, room);
+    if (textWidth(label) > room) useFont(Font::Compact);
+    at(26, curFont == Font::Bold ? 15 : 14);
+    put(fit(label, room));
   } else {  // 4 signal bars: filled = calendar in sync, outlined = offline
     for (int i = 0; i < 4; i++) {
       const int h = 4 + i * 3, x = 6 + i * 5, y = 16 - h;
@@ -460,21 +462,21 @@ static void drawStatusBar(const char *title = nullptr, const char *version = nul
     }
     // Status screens are the last thing drawn before deep sleep, so they carry
     // the sleep mark. (While awake, the green LED is on.)
-    if (uiSyncing) {
-      drawSyncIcon(40, 10);
-    } else {
-      useFont(Font::Bold);
-      at(32, 15);
-      put("zZ");
-    }
+    useFont(Font::Bold);
+    at(32, 15);
+    put("zZ");
   }
-  useFont(Font::Regular);
-  at(tx, 15);
-  put(t);
+  if (number || pct < 0) {
+    useFont(Font::Regular);
+    at(tx, 15);
+    put(t);
+  }
   if (pct < 0) return;
-  display.drawRect(168, 5, 22, 11, GxEPD_WHITE);
-  display.fillRect(190, 8, 2, 5, GxEPD_WHITE);
-  display.fillRect(170, 7, 18 * pct / 100, 7, GxEPD_WHITE);
+  if (icon) {
+    display.drawRect(168, 5, 22, 11, GxEPD_WHITE);
+    display.fillRect(190, 8, 2, 5, GxEPD_WHITE);
+    display.fillRect(170, 7, (18 * pct + 50) / 100, 7, GxEPD_WHITE);
+  }
   if (uiCharging) {  // lightning bolt
     const int bx = tx - 11;
     display.fillTriangle(bx + 5, 3, bx, 11, bx + 5, 11, GxEPD_WHITE);
@@ -482,7 +484,7 @@ static void drawStatusBar(const char *title = nullptr, const char *version = nul
   }
 }
 
-static void drawStatusBar(const View &v) { drawStatusBar(nullptr, nullptr, &v); }
+static void drawStatusBar(const View &v) { drawStatusBar(nullptr, &v); }
 
 // ---------------------------------------------------------------- status screens
 static uint32_t fnv(uint32_t h, const void *p, size_t n) {
@@ -499,6 +501,7 @@ uint32_t viewHash(const View &v) {
   h = fnv(h, &cfg.showTitles, 1);
   h = fnv(h, &cfg.lang, 1);
   h = fnv(h, &cfg.theme, 1);
+  h = fnv(h, &cfg.batteryDisplay, 1);
   h = fnv(h, &v.mood, 1);
   if (v.reminders.start) {
     h = fnv(h, &v.reminders.start, sizeof v.reminders.start);
@@ -1091,6 +1094,51 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
   epdOff();
 }
 
+// The BOOT tap gets a single drop, a splash and a quarter turn. The last
+// pose is the ordinary syncing mark so renderSwap can remove it exactly.
+static void syncPose(int pose) {
+  display.fillRect(0, 0, 23, BAR_H, BLK);
+  if (pose <= 3) {
+    const int y = 4 + pose * 3, r = 3 + pose;
+    display.fillTriangle(12, y - r - 3, 12 - r + 1, y - 2, 12 + r - 1, y - 2, WHT);
+    display.fillCircle(12, y, r, WHT);
+    display.fillCircle(10, y - 1, 1, BLK);
+  } else if (pose == 4) {
+    display.fillRoundRect(4, 11, 17, 7, 3, WHT);
+    for (int sign : {-1, 1}) {
+      display.fillCircle(12 + sign * 8, 7, 2, WHT);
+      display.fillCircle(12 + sign * 5, 3, 1, WHT);
+    }
+  } else drawSyncIcon(12, 10, pose == 5);
+}
+
+void renderSyncStart(const View *from, const View &v) {
+  epdOn();
+  if (from) {
+    compose([&] { drawView(*from); });
+    shownKnown = true;
+  }
+  uiSyncing = true;
+  auto draw = [&](int pose) {
+    if (pose == 1) drawView(v);
+    syncPose(pose);
+  };
+  if (!fastBuffers()) {
+    present(true, [&] { drawView(v); });
+  } else {
+    // A changed battery or a cache miss can require a full redraw. Show
+    // the first pose right away, then move only the icon in the bar.
+    if (!from) present(true, [&] { draw(1); });
+    if (cfg.menuEffect == MenuEffect::None || !animateTransition(draw, false, from ? 1 : 2)) {
+      // Keep rapid scans opt-in. Two standard partials still show feedback.
+      if (from) present(false, [&] { draw(1); });
+      present(false, [&] { draw(MOTION_STEPS); });
+    }
+  }
+  uiSyncing = false;
+  epdOff();
+}
+
 // ---------------------------------------------------------------- menu screens
 constexpr int ROW_H = 22, VISIBLE_ROWS = 8;
 
@@ -1124,10 +1172,16 @@ static void inkDrop(Str label, int pose) {
   MenuIcon(display, 100, d.y + (pose == MOTION_STEPS ? 3 : 0), pose <= 3 ? 1 : 2, WHT, BLK).draw(label);
 }
 
+// Both projections reuse the same 800 bytes of scratch space.
+static GFXcanvas1 &menuTile() {
+  static GFXcanvas1 tile(80, 80);
+  return tile;
+}
+
 // Project one rotating face onto the panel. The center moves along an
 // arc. Inverse-map columns so the narrow, receding edges have no holes.
 static void rotatingTile(Str label, float position) {
-  static GFXcanvas1 tile(80, 80);
+  auto &tile = menuTile();
   const float angle = position * 0.78f, s = sinf(angle), c = cosf(angle);
   const float zoom = 1.0f / (1.0f + 1.7f * (1.0f - c));
   const float center = 100 + 107 * s;
@@ -1159,6 +1213,103 @@ static void rotatingTile(Str label, float position) {
   }
 }
 
+// Tilt each tile about a horizontal axis. As it comes into focus it
+// becomes a drop, spreading briefly on contact before springing back.
+static void dropTile(Str label, float angle, int cy, bool focus, bool splash) {
+  constexpr int cx = 45;
+  auto &tile = menuTile();
+  if (!tile.getBuffer()) {
+    if (cy >= BAR_H + 14 && cy <= 167)
+      MenuIcon(display, cx, cy, focus ? 2 : 1, BLK, WHT).draw(label);
+    return;
+  }
+  tile.fillScreen(0);
+  if (focus) {
+    tile.fillTriangle(40, 0, 16, 23, 64, 23, 1);
+    tile.fillCircle(40, 46, 33, 1);
+    tile.fillCircle(34, 16, 2, 0);
+    tile.fillCircle(38, 11, 1, 0);
+    MenuIcon(tile, 40, 47, 2, 0, 1).draw(label);
+  } else {
+    tile.fillRoundRect(0, 0, 80, 80, 20, 1);
+    tile.fillRoundRect(4, 4, 72, 72, 16, 0);
+    MenuIcon(tile, 40, 40, 2, 1, 0).draw(label);
+  }
+  const float c = cosf(angle), slope = sinf(angle) / 150.0f;
+  const float zoom = 1.0f / (1.0f + 2.1f * (1.0f - c));
+  const float width = splash ? 1.12f : zoom;
+  const float height = splash ? 0.78f : zoom;
+  if (splash) cy += 8;
+  for (int y = max(BAR_H, cy - 44); y < min(181, cy + 44); y++) {
+    const float dy = y + 0.5f - cy;
+    const float divisor = height * c - dy * slope;
+    if (divisor <= 0) continue;
+    const float v = dy / divisor;
+    if (v < -40 || v >= 40) continue;
+    const float inv = (1 + v * slope) / width;
+    const int half = (int)ceilf(40 / inv);
+    for (int x = -half; x < half; x++) {
+      const float u = 40 + (x + 0.5f) * inv;
+      if (u >= 0 && u < 80 && tile.getPixel((int)u, (int)(40 + v)))
+        display.drawPixel(cx + x, y, BLK);
+    }
+  }
+  if (focus && angle == 0) {
+    for (int sign : {-1, 1}) {
+      display.fillCircle(cx + sign * (splash ? 38 : 30), splash ? 129 : 134, splash ? 3 : 2, BLK);
+      display.fillCircle(cx + sign * (splash ? 38 : 35), splash ? 120 : 130, 1, BLK);
+    }
+    const int w = splash ? 34 : 21;
+    display.drawFastHLine(cx - w, 143, 2 * w + 1, BLK);
+  }
+}
+
+static void dropCaption(const MenuItem &item, int cy, bool focus) {
+  constexpr int x = 87, room = 196 - x;
+  const char *name = tr(item.label);
+  textColor(BLK);
+  if (!focus) {
+    fitFont(name, Font::Small, Font::Compact, room);
+    at(x, cy + 5);
+    put(fit(name, room));
+    return;
+  }
+  const bool hasValue = item.value && item.value[0];
+  fitFont(name, Font::Large, Font::Bold, room);
+  const bool wrap = textWidth(name) > room && strchr(name, ' ');
+  if (wrap) {
+    printWrapped(name, x, cy - (hasValue ? 14 : 3), room, 20, 2);
+  } else {
+    if (textWidth(name) > room) fitFont(name, Font::Small, Font::Compact, room);
+    at(x, cy + (curFont == Font::Large ? 9 : 6) - (hasValue ? 10 : 0));
+    put(fit(name, room));
+  }
+  if (hasValue) {
+    useFont(Font::Small);
+    at(x, cy + (wrap ? 26 : 19));
+    put(fit(item.value, room));
+  }
+}
+
+static void verticalCarousel(const MenuItem *items, int n, int cursor, int step, int pose) {
+  // A short press brings the next item down from above. A long press
+  // runs uphill, without the impact frame.
+  static constexpr float down[MOTION_STEPS] = {.08f, .24f, .50f, .76f, 1.f, 1.f};
+  static constexpr float up[MOTION_STEPS] = {.08f, .25f, .50f, .75f, .92f, 1.f};
+  const float progress = (step < 0 ? up : down)[pose - 1];
+  for (int i = -2; i <= 2; ++i) {
+    const float pos = step * (progress - 1) - i;
+    const float distance = fabsf(pos);
+    if (distance > 1.65f) continue;
+    const MenuItem &item = items[(cursor + n + i) % n];
+    const float angle = pos * 0.91f;
+    const int cy = 101 + (int)roundf(73 * sinf(angle) + 4.5f * pos);
+    const bool focus = distance < 0.5f || (distance == 0.5f && i == 0);
+    dropTile(item.label, angle, cy, focus, step > 0 && i == 0 && pose == MOTION_STEPS - 1);
+    if (distance <= 1.16f) dropCaption(item, cy, focus);
+  }
+}
+
 static void carouselArt(const MenuItem *items, int n, int cursor, int step, int pose) {
   if (cfg.menuEffect == MenuEffect::Spin) {
     const float t = (float)pose / MOTION_STEPS;
@@ -1182,37 +1333,51 @@ static void carouselArt(const MenuItem *items, int n, int cursor, int step, int 
   }
 }
 
+static void horizontalCarousel(const MenuItem *items, int n, int cursor, int step, int pose) {
+  carouselArt(items, n, cursor, step, pose);
+  const MenuItem &item = items[cursor];
+  const char *name = tr(item.label);
+  const bool hasValue = item.value && item.value[0];
+  textColor(BLK);
+  fitFont(name, Font::Large, Font::Bold, 190);
+  if (textWidth(name) > 190) useFont(Font::Regular);
+  printCentered(fit(name, 190).c_str(), hasValue ? 146 : 152);
+  if (hasValue) {
+    useFont(Font::Regular);
+    printCentered(fit(item.value, 188).c_str(), 168);
+  }
+}
+
+// The ASCII version stays tiny even when the UI uses a CJK font.
+static void menuVersion() {
+  const String tag = String("v") + fwVersion();
+  u8g.setFont(u8g2_font_micro_tr);
+  u8g.setFontMode(1);
+  u8g.setForegroundColor(BLK);
+  u8g.drawUTF8(195 - u8g.getUTF8Width(tag.c_str()), 196, tag.c_str());
+}
+
 void drawCarousel(Str title, const MenuItem *items, int n, int cursor, bool full, int step) {
   auto draw = [&](int pose) {
     display.fillScreen(WHT);
-    drawStatusBar(tr(title), fwVersion());
-    const MenuItem &item = items[cursor];
-    carouselArt(items, n, cursor, step, pose);
-
-    const char *name = tr(item.label);
-    const bool hasValue = item.value && item.value[0];
-    textColor(BLK);
-    fitFont(name, Font::Large, Font::Bold, 190);
-    if (textWidth(name) > 190) useFont(Font::Regular);
-    printCentered(fit(name, 190).c_str(), hasValue ? 146 : 152);
-    if (hasValue) {
-      useFont(Font::Regular);
-      printCentered(fit(item.value, 188).c_str(), 168);
-    }
+    drawStatusBar(tr(title));
+    if (cfg.menuEffect == MenuEffect::Drop3D) verticalCarousel(items, n, cursor, step, pose);
+    else horizontalCarousel(items, n, cursor, step, pose);
     for (int i = 0; i < n; i++) {
       const int x = 100 + 15 * i - (n - 1) * 15 / 2;
       if (i == cursor) display.fillRoundRect(x - 6, 182, 13, 7, 3, BLK);
       else display.drawCircle(x, 185, 2, BLK);
     }
+    menuVersion();
   };
-  if (step && !full && cfg.menuEffect != MenuEffect::None && animateMenu(draw)) return;
+  if (step && !full && cfg.menuEffect != MenuEffect::None && animateTransition(draw, true)) return;
   present(full, [&] { draw(MOTION_STEPS); });
 }
 
-void drawList(const char *title, const Row *rows, int n, int cursor, bool full, const char *version) {
+void drawList(const char *title, const Row *rows, int n, int cursor, bool full) {
   present(full, [&] {
     display.fillScreen(GxEPD_WHITE);
-    drawStatusBar(title, version);
+    drawStatusBar(title);
 
     const int first = constrain(cursor - VISIBLE_ROWS / 2 + 1, 0, max(0, n - VISIBLE_ROWS));
     useFont(Font::Regular);
@@ -1232,7 +1397,7 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full, 
       }
       int valueW = 0;
       if (r.value[0]) {
-        const String v = fit(r.value, 80);
+        const String v = fit(r.value, max(80, 194 - x - 6 - (int)textWidth(r.text)));
         valueW = textWidth(v.c_str());
         at(194 - valueW, y + 16);
         put(v);

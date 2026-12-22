@@ -87,7 +87,9 @@ SetupResult runWifiSetup();
 
 enum class Chime { Meeting, Reminder };
 enum class Ringtone : uint8_t { Drops, Call, Pulse, Short, Count };
-enum class MenuEffect : uint8_t { Ink, Spin, None, Count };
+// Values are persisted. Keep the order of the original three effects.
+enum class MenuEffect : uint8_t { Ink, Spin, None, Drop3D, Count };
+enum class BatteryDisplay : uint8_t { Both, Percent, Icon, Count };
 
 // Saved in flash (NVS): survives power loss and reflashing.
 struct Settings {
@@ -109,6 +111,7 @@ struct Settings {
   Ringtone meetingTone = Ringtone::Call;
   bool countdown = true;
   MenuEffect menuEffect = MenuEffect::None;  // opt in to rapid panel scans
+  BatteryDisplay batteryDisplay = BatteryDisplay::Both;
 };
 extern Settings cfg;
 
@@ -177,6 +180,7 @@ uint32_t viewHash(const View &v);
 void render(const View &v);  // full refresh, powers the panel on and off
 // Flash-free update from what the panel shows now (`from`) to `to`: only changed pixels.
 void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSyncing);
+void renderSyncStart(const View *from, const View &v);
 
 // Menu drawing (panel stays powered between frames, partial refresh).
 struct Row {
@@ -190,12 +194,12 @@ struct MenuItem {
 };
 void epdOn();
 void epdOff();
-void drawList(const char *title, const Row *rows, int n, int cursor, bool full, const char *version = nullptr);
+void drawList(const char *title, const Row *rows, int n, int cursor, bool full);
 void drawCarousel(Str title, const MenuItem *items, int n, int cursor, bool full, int step);
 void drawLines(const char *title, const char *const *lines, int n, bool full);
 void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full);
 
-// Battery % shown in the status bar on every screen (-1 = USB, no battery).
+// Battery reading for the status bar on every screen (-1 = USB, no battery).
 extern int uiBattPct;
 extern bool uiCharging;  // USB connected to a computer (charging)
 extern bool uiSyncing;   // show "Syncing..." instead of the sleep mark

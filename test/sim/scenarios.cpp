@@ -3,6 +3,8 @@
 #include "app.h"
 #include "hardware.h"
 #include "ota.h"
+#include <Adafruit_GFX.h>
+#include <U8g2_for_Adafruit_GFX.h>
 #include <cstddef>
 #include <fstream>
 
@@ -16,7 +18,9 @@ int netCount() { return 0; }
 const WifiNet &netAt(int) { static WifiNet net{}; return net; }
 void forgetNet(int) {}
 const char *calendarUrl() { return "https://example.invalid/?t=test"; }
+static Frame atWifiStart;
 bool connectWifi() {
+  atWifiStart = board.panel;
   board.connections++;
   delay(board.networkDelay);
   return board.online;
@@ -77,6 +81,7 @@ static void wake(uint32_t time, int pin = alarm, std::vector<Press> presses = {}
     setup();
     assert(false && "setup did not enter deep sleep");
   } catch (const sim::Sleep &) {}
+  assert(!board.fallingEdge);
   assert(board.wakeSources & (1ULL << boot));
   assert(board.wakeSources & (1ULL << pwr));
 }
@@ -119,9 +124,14 @@ struct Buttons {
   void tones() { settings(); down(3); select(); }
 };
 
+static bool lit(const Frame &f, int x, int y) {
+  return f[25 * y + x / 8] & (128 >> (x % 8));
+}
+
 static void checkTurn(const std::string &title, int initial, int firstScan, bool reverse = false) {
   const bool still = cfg.menuEffect == MenuEffect::None;
-  const std::string prefix = (still ? "still-" : cfg.menuEffect == MenuEffect::Spin ? "spin-" : "") + title;
+  const std::string prefix = (still ? "still-" : cfg.menuEffect == MenuEffect::Spin ? "spin-" :
+                              cfg.menuEffect == MenuEffect::Drop3D ? "drop3d-" : "") + title;
   const int direction = reverse ? -1 : 1;
   assert(board.holds.size() == (still ? 0 : firstScan + 8u));
   for (int i = 0; i < 7; i++) {
@@ -136,6 +146,16 @@ static void checkTurn(const std::string &title, int initial, int firstScan, bool
     for (size_t j = begin; j < end; j++) {
       const auto &pose = board.scans.at(j);
       assert(!memcmp(pose.data(), from.data(), 20 * 25));  // status bar never moves
+      assert(!memcmp(&pose[190 * 25], &from[190 * 25], 10 * 25));  // nor the firmware version
+      if (cfg.menuEffect == MenuEffect::Drop3D && j - begin == 2) {
+        // Halfway through a short press the filled drop is coming from
+        // above the outline. A long press must invert that order.
+        int balance = 0;
+        for (int y = 20; y < 181; ++y)
+          for (int x = 0; x < 82; ++x)
+            if (!lit(pose, x, y)) balance += y < 101 ? 1 : -1;
+        assert(direction * balance > 0);
+      }
       if (j - begin >= 5) assert(pose == to);
       else {
         assert(pose != to && pose != (j == begin ? from : board.scans.at(j - 1)));
@@ -161,7 +181,7 @@ static void carousel(MenuEffect effect) {
   assert(board.frames.size() == 15 && board.fullRefreshes == 2);
   assert(board.frames[4] == board.frames[11] && board.frames[3] == board.frames[13]);
   checkTurn("settings", 4, 3);
-  if (effect == MenuEffect::Spin) {
+  if (effect == MenuEffect::Spin || effect == MenuEffect::Drop3D) {
     Buttons rm, rs;
     rs.settings();
     for (int i = 0; i < 8; i++) { rm.up(); rs.up(); }
@@ -186,8 +206,11 @@ static void motionSettings() {
   assert(cfg.menuEffect == MenuEffect::Spin);
   wake(start - 1000, pwr, b.presses);
   assert(cfg.menuEffect == MenuEffect::None);
+  wake(start - 950, pwr, b.presses);
+  capture("motion-3d", board.frames.at(15));
+  assert(cfg.menuEffect == MenuEffect::Drop3D && board.holds.empty());
   wake(start - 900, pwr, b.presses);
-  assert(cfg.menuEffect == MenuEffect::Ink && board.holds.empty());
+  assert(cfg.menuEffect == MenuEffect::Ink && board.holds.size() == 7);
   // A new tap during the fall must advance exactly one more position.
   board.scanMs = 30;
   wake(start - 800, pwr, {{pwr,0}, {pwr,1700}, {pwr,1910}, {boot,3000,700}});
@@ -264,10 +287,6 @@ static void menuAndUpgrade() {
   puts("PASS  v1.1.0 settings, real button navigation, editing, saving and alert inside the menu");
 }
 
-static bool lit(const Frame &f, int x, int y) {
-  return f[25 * y + x / 8] & (128 >> (x % 8));
-}
-
 // The actual width of the power readout varies by font, charge and cable.
 // Its left edge is the first white pixel on the right half of a plain bar.
 static void checkPower(const Frame &plain, const Frame &actual) {
@@ -281,6 +300,14 @@ static void checkPower(const Frame &plain, const Frame &actual) {
       assert(lit(plain, x, y) == lit(actual, x, y));
 }
 
+static Frame header(const char *title) {
+  Row blank{};
+  epdOn();
+  drawList(title, &blank, 1, 0, true);
+  epdOff();
+  return board.panel;
+}
+
 static void menuVersion() {
   // The actual top-level menus must show the running firmware even offline.
   init("[" + meeting(0) + "]");
@@ -289,38 +316,209 @@ static void menuVersion() {
                           {boot, 3000, 700}, {boot, 4000, 700}});
   assert(board.connections == 1 && board.updates == 1);
   const auto menu = board.frames.at(0), settings = board.frames.at(4);
-  const auto header = [](const char *title, const char *version) {
-    Row blank{};
-    epdOn();
-    drawList(title, &blank, 1, 0, true, version);
-    epdOff();
-    return board.panel;
+  GFXcanvas1 stamp(96, 10);
+  U8G2_FOR_ADAFRUIT_GFX tiny;
+  tiny.begin(stamp);
+  tiny.setFont(u8g2_font_micro_tr);
+  tiny.setFontMode(1);
+  tiny.setForegroundColor(1);
+  const auto tag = std::string("v") + fwVersion();
+  tiny.drawUTF8(91 - tiny.getUTF8Width(tag.c_str()), 6, tag.c_str());
+  auto checkFooter = [&](const Frame &frame) {
+    int ink = 0;
+    for (int y = 0; y < 10; y++)
+      for (int x = 0; x < 96; x++) {
+        const bool marked = !lit(frame, x + 104, y + 190);
+        assert(marked == stamp.getPixel(x, y));
+        if (marked) { assert(y >= 1 && y <= 5); ink++; }
+      }
+    assert(ink > 0);
   };
   for (Str id : {S_MENU, S_SETTINGS}) {
     const auto &actual = id == S_MENU ? menu : settings;
-    const auto expected = header(tr(id), fwVersion());
+    const auto expected = header(tr(id));
     assert(!memcmp(actual.data(), expected.data(), 20 * 25));
-    assert(expected != header(tr(id), nullptr));
+    checkFooter(actual);
   }
+  const MenuItem items[] = {{S_MEETINGS, "1/1"}, {S_SYNC_NOW}, {S_WIFI}, {S_SETTINGS},
+                            {S_INFO}, {S_BATTERY, "100%"}, {S_EXIT}};
   for (int lang = 0; lang < LANG_COUNT; lang++) {
     cfg.lang = lang;
-    for (int pct : {-1, 5, 65, 100}) {
-      uiCharging = pct < 0 || pct == 100;
-      uiBattPct = pct;
-      const auto power = header("", nullptr);
-      for (Str id : {S_MENU, S_SETTINGS}) {
-        const auto plain = header(tr(id), nullptr);
-        const auto version = header(tr(id), fwVersion());
-        assert(plain != version);
-        checkPower(power, version);
-        assert(!memcmp(&plain[500], &version[500], 4500));
-        if (pct == 100 || (lang == LANG_PT && pct < 0))
-          capture(std::string(id == S_MENU ? "menu-" : "ajustes-") + std::to_string(lang) +
-                  "-" + std::to_string(pct), version);
+    cfg.menuEffect = MenuEffect::Drop3D;
+    for (auto mode : {BatteryDisplay::Both, BatteryDisplay::Percent, BatteryDisplay::Icon}) {
+      cfg.batteryDisplay = mode;
+      for (int pct : {-1, 5, 65, 100}) {
+        uiCharging = pct < 0 || pct == 100;
+        uiBattPct = pct;
+        const auto power = header("");
+        for (Str id : {S_MENU, S_SETTINGS}) {
+          const auto plain = header(tr(id));
+          epdOn();
+          drawCarousel(id, items, 7, 1, true, 0);
+          epdOff();
+          assert(!memcmp(board.panel.data(), plain.data(), 500));
+          checkPower(power, board.panel);
+          checkFooter(board.panel);
+          if (mode == BatteryDisplay::Both && (pct == 100 || (lang == LANG_PT && pct < 0)))
+            capture(std::string(id == S_MENU ? "menu-" : "ajustes-") + std::to_string(lang) +
+                    "-" + std::to_string(pct), board.panel);
+        }
       }
     }
   }
-  puts("PASS  offline Menu and Settings version, all languages, charging, battery and USB");
+  puts("PASS  five-pixel version in both footers, six languages, three power layouts, charging and USB");
+}
+
+static void batterySettings() {
+  init("[" + meeting(0) + "]");
+  static_assert(offsetof(Settings, batteryDisplay) == 24);  // v1.4.0
+  cfg.menuEffect = MenuEffect::Spin;
+  saveSettings();
+  auto &saved = board.flash.at("cfg");
+  saved.resize(24);
+  wake(start - 1180);
+  assert(cfg.batteryDisplay == BatteryDisplay::Both && cfg.menuEffect == MenuEffect::Spin);
+  assert(cfg.lang == LANG_PT && cfg.reminders.count == 2);
+  cfg.menuEffect = MenuEffect::Drop3D;
+  saveSettings();
+  saved.back() = 255;
+  wake(start - 1160);
+  assert(cfg.batteryDisplay == BatteryDisplay::Both && cfg.menuEffect == MenuEffect::Drop3D);
+  const auto original = board.panel;
+  Buttons b;
+  b.settings(); b.down(4); b.select(); b.down(6); b.select();
+  b.back(); b.back(); b.back();
+  uint32_t now = start - 1100;
+  for (auto mode : {BatteryDisplay::Percent, BatteryDisplay::Icon, BatteryDisplay::Both}) {
+    const auto last = board.panel;
+    const uint32_t oldHash = st.shownHash;
+    wake(now, pwr, b.presses);
+    assert(cfg.batteryDisplay == mode && saved.at(24) == (uint8_t)mode);
+    assert(board.panel != last && oldHash != st.shownHash);
+    assert(!memcmp(&last[500], &board.panel[500], 4500));
+    // The row changes immediately, as does the bar above it.
+    const auto &selected = board.frames.at(16);
+    assert(memcmp(board.frames.at(15).data(), selected.data(), 500));
+    checkPower(board.panel, selected);
+    assert(board.connections == 1);
+    const auto suffix = std::to_string((int)mode);
+    capture("battery-" + suffix, selected);
+    capture("battery-menu-" + suffix, board.frames.at(18));
+    capture("battery-settings-" + suffix, board.frames.at(17));
+    capture("battery-sleep-" + suffix, board.panel);
+    bool outline = true;
+    for (int x = 168; x < 190; ++x) outline &= lit(board.panel, x, 5) && lit(board.panel, x, 15);
+    assert(outline == (mode != BatteryDisplay::Percent));
+    if (mode == BatteryDisplay::Icon)
+      for (int y = 0; y < 20; ++y)
+        for (int x = 100; x < 168; ++x) assert(!lit(board.panel, x, y));
+    wake(now + 15);
+    assert(cfg.batteryDisplay == mode && board.frames.empty());
+    now += 80;
+  }
+  assert(board.panel == original);
+  uiCharging = true;
+  uiBattPct = -1;
+  const auto usb = header("");
+  for (auto mode : {BatteryDisplay::Percent, BatteryDisplay::Icon, BatteryDisplay::Both}) {
+    cfg.batteryDisplay = mode;
+    uiBattPct = -1;
+    assert(usb == header(""));
+    uiBattPct = 100;
+    const auto full = header("");
+    uiBattPct = 5;
+    const auto low = header("");
+    assert(low != full && full != usb);
+    if (mode != BatteryDisplay::Percent) {
+      for (int x = 170; x < 188; x++) {
+        assert(lit(full, x, 10));
+        assert(lit(low, x, 10) == (x == 170));
+      }
+    }
+  }
+  puts("PASS  battery selection, v1.4.0 migration, invalid data, save, reboot, 5%, 100% and USB");
+}
+
+static void bootFeedback() {
+  for (auto mode : {BatteryDisplay::Both, BatteryDisplay::Percent, BatteryDisplay::Icon}) {
+    init("[" + meeting(0) + "]");
+    cfg.menuEffect = MenuEffect::Drop3D;
+    cfg.batteryDisplay = mode;
+    saveSettings();
+    const auto suffix = std::to_string((int)mode);
+    for (bool reminder : {false, true}) {
+      const uint32_t now = start - (reminder ? 599 : 1100);
+      wake(now);
+      const auto sleeping = board.panel;
+      const auto name = (reminder ? "boot-countdown-" : "boot-") + suffix;
+      capture(name, sleeping);
+      board.networkDelay = 5200;
+      const int before = board.connections;
+      wake(now + 10, boot, {{boot, 0}});
+      assert(!uiSyncing && board.connections == before + 1 && board.tones.empty());
+      assert(board.fullRefreshes == 0 && board.holds == std::vector<size_t>{13});
+      assert(board.frames.size() == 2 && atWifiStart == board.frames.front());
+      assert(board.panel == sleeping && atWifiStart != sleeping);
+      for (int i = 0; i < 13; ++i) {
+        const auto &frame = board.scans.at(i);
+        assert(!memcmp(&frame[500], &sleeping[500], 4500));
+        if (reminder) {
+          for (int y = 0; y < 20; y++)
+            assert(!memcmp(&frame[25 * y + 3], &sleeping[25 * y + 3], 22));
+        } else checkPower(sleeping, frame);
+        if (i < 6) {
+          assert(frame != (i ? board.scans.at(i - 1) : sleeping));
+          capture(name + "-" + std::to_string(i), frame);
+        }
+        if (i >= 5) assert(frame == atWifiStart);
+      }
+    }
+    board.online = false;
+    const auto last = board.panel;
+    wake(start - 570, boot, {{boot, 0}});
+    assert(st.fails == 1 && board.panel == last && board.holds.size() == 1);
+    assert(!uiSyncing && atWifiStart != last);
+  }
+  init("[" + meeting(0) + "]");
+  const auto sleeping = board.panel;
+  wake(start - 1150, boot, {{boot, 0}});
+  assert(cfg.menuEffect == MenuEffect::None && board.holds.empty() && board.fullRefreshes == 0);
+  assert(board.frames.size() == 3 && board.frames.at(1) == atWifiStart && board.panel == sleeping);
+  assert(board.frames.front() != sleeping && board.frames.front() != atWifiStart);
+  cfg.menuEffect = MenuEffect::Ink;
+  saveSettings();
+  board.usb = true;  // change the bar so the retained image cannot be reconstructed
+  wake(start - 1100, boot, {{boot, 0}});
+  assert(board.fullRefreshes == 1 && board.holds == std::vector<size_t>{12});
+  assert(board.frames.size() == 3 && board.frames.at(1) == atWifiStart && !uiSyncing);
+  st.nextSyncAt = start - 590;
+  wake(start - 590);
+  assert(board.holds.empty() && board.tones == std::vector<int>{reminderFrames});
+  wake(start + 90, boot, {{boot, 0}, {pwr, 1000}});
+  assert(board.frames.size() == 2 && board.holds.empty());  // confirmation, then cancel
+  wake(start + 110, boot, {{boot, 0, 1400}});
+  assert(board.holds.empty() && board.ms >= MAINTENANCE_S * 1000);
+  puts("PASS  BOOT drop before Wi-Fi, slow/failed sync, countdown, still mode and other wake paths");
+}
+
+static void powerDuringSync() {
+  init("[" + meeting(0) + "]");
+  cfg.menuEffect = MenuEffect::Drop3D;
+  saveSettings();
+  const auto sleeping = board.panel;
+  board.scanMs = 25;
+  board.networkDelay = 1000;
+  for (uint32_t press : {240u, 900u}) {  // during the drop, then during Wi-Fi
+    wake(start - 1100 + press / 10, boot, {{boot, 0}, {pwr, press}, {boot, 2200, 700}});
+    assert(board.frames.size() == 3 && board.holds.size() == 1);
+    assert(board.frames[0] == atWifiStart && board.frames[1] != sleeping && board.panel == sleeping);
+    assert(board.fullRefreshes == 2 && board.ms < 4000);
+  }
+  // PWR consumed by a reminder must not open the menu after sync.
+  wake(start - 598, boot, {{boot, 0}, {pwr, 950}});
+  assert(board.tones.size() == 1 && board.tones[0] < reminderFrames);
+  assert(board.ms < 4000 && board.fullRefreshes == 0 && board.connections == 4);
+  puts("PASS  PWR during BOOT animation and Wi-Fi opens the menu, silencing an alert does not");
 }
 
 static void reminders() {
@@ -389,9 +587,14 @@ static void countdownOptions() {
 static void reminderBar() {
   init("[" + meeting(0) + "]", 1);
   cfg.reminders.minutes[0] = 60;
+  const struct { BatteryDisplay mode; int pct; } power[] = {
+    {BatteryDisplay::Both, -1}, {BatteryDisplay::Both, 100},
+    {BatteryDisplay::Percent, 100}, {BatteryDisplay::Icon, 100}
+  };
   for (int lang = 0; lang < LANG_COUNT; lang++) {
     cfg.lang = lang;
-    for (int pct : {100, -1}) {
+    for (auto [mode, pct] : power) {
+      cfg.batteryDisplay = mode;
       uiCharging = true;
       uiBattPct = pct;
       for (int theme = 0; theme < THEME_COUNT; theme++) {
@@ -402,11 +605,17 @@ static void reminderBar() {
         v.battPct = pct;
         render(v);
         const auto normal = board.panel;
+        uiSyncing = true;
+        render(v);
+        uiSyncing = false;
+        checkPower(normal, board.panel);
+        if (theme == THEME_PET && mode == BatteryDisplay::Both && pct == 100)
+          capture("sync-" + std::to_string(lang), board.panel);
         v.reminders.consider(cfg.reminders, v.now, start);
         render(v);
         const auto reminder = board.panel;
         assert(normal != reminder && !memcmp(&normal[500], &reminder[500], 4500));
-        if (theme == THEME_PET)
+        if (theme == THEME_PET && mode == BatteryDisplay::Both)
           capture("bar-" + std::to_string(lang) + "-" + std::to_string(pct), reminder);
         uiSyncing = true;
         render(v);
@@ -706,12 +915,15 @@ static void menuUpdate() {
 
 int main(int argc, char **argv) {
   output = argc > 1 ? argv[1] : nullptr;
-  for (auto effect : {MenuEffect::Ink, MenuEffect::Spin, MenuEffect::None}) carousel(effect);
-  puts("PASS  both carousels, wraparound, ink drop, 3D spin, still mode, pixel pulses and HOLD");
+  for (auto effect : {MenuEffect::Ink, MenuEffect::Spin, MenuEffect::None, MenuEffect::Drop3D}) carousel(effect);
+  puts("PASS  both carousels, wraparound, ink drop, 3D spin, vertical 3D drop, still mode, pixel pulses and HOLD");
   motionSettings();
   menuStart();
   menuAndUpgrade();
   menuVersion();
+  batterySettings();
+  bootFeedback();
+  powerDuringSync();
   reminders();
   countdownOptions();
   reminderBar();

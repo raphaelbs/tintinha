@@ -61,6 +61,10 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(MOTION_INK,    "Ink drop", "Gota", "Gota", "Goutte", "Tropfen", "墨滴") \
   X(MOTION_SPIN,   "3D spin", "Giro 3D", "Giro 3D", "Tour 3D", "3D-Dreh", "3D 旋转") \
   X(MOTION_NONE,   "None", "Nenhum", "Ninguno", "Aucun", "Keiner", "无") \
+  X(MOTION_DROP3D, "3D drop", "Gota 3D", "Gota 3D", "Goutte 3D", "3D-Tropfen", "3D 墨滴") \
+  X(POWER_BOTH,    "Both", "Ambos", "Ambos", "Les deux", "Beides", "两者") \
+  X(POWER_PERCENT, "Percentage", "Porcentagem", "Porcentaje", "Pourcentage", "Prozent", "百分比") \
+  X(POWER_ICON,    "Icon", "Ícone", "Icono", "Icône", "Symbol", "图标") \
   X(REMINDER_COUNT,"Count", "Quantidade", "Cantidad", "Nombre", "Anzahl", "次数") \
   X(REMINDER_N,    "Reminder %d", "Lembrete %d", "Aviso %d", "Rappel %d", "Erinnerung %d", "提醒 %d") \
   X(MIN_BEFORE,    "%d min before", "%d min antes", "%d min antes", "%d min avant", "%d Min. vorher", "提前 %d 分钟") \

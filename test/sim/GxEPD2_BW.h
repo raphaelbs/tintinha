@@ -15,7 +15,8 @@ struct GxEPD2_154_D67 {
   GxEPD2_154_D67(int, int, int, int) {}
   void setBusyCallback(void (*f)(const void *)) { busy = f; }
   void _waitWhileBusy(const char *, int) {
-    if (command != 0x20 || !busy) return;
+    if (command != 0x20) return;
+    if (!busy) return delay(sim::board.scanMs);
     for (uint32_t i = 0; i < sim::board.scanMs; i++) busy(nullptr);
   }
   void _writeCommand(uint8_t c) {

@@ -74,8 +74,8 @@ Saved passwords are stored unencrypted in the board's flash. Anyone holding the 
 ## 4. Using it
 
 The **status bar** runs across the top of the screen.
-- On the left, filled signal bars indicate a fresh calendar and outlined bars indicate stale data. **zZ** is the sleep indicator. During a reminder, this space shows a bell, the minutes left and the start time. A sync in progress can replace **zZ** or the bell with two arrows.
-- On the right, the battery percentage and icon stay visible. A **⚡** appears when the USB cable is connected to a computer. The bar shows **USB** when there's no battery.
+- On the left, filled signal bars indicate a fresh calendar and outlined bars indicate stale data. **zZ** is the sleep indicator. During a reminder, this space shows a bell, the minutes left and the start time.
+- On the right, choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound → Battery**. The bar changes immediately. A lightning bolt appears when a computer is connected over USB. With no battery, all three layouts read **USB**.
 
 **Awake or asleep?** The small **green LED** lights up while the badge is awake, including during sync, drawing, playback and menu navigation. The screen holds the last image through deep sleep, even during a countdown.
 
@@ -93,11 +93,11 @@ The **status bar** runs across the top of the screen.
 | `! offline since 13:32` | Showing cached meetings; sync has failed for more than 2 h |
 
 **Buttons while it sleeps**
-- Tap **BOOT** during a meeting to finish it early. At other times a tap syncs the calendar. Hold **BOOT** for about 1 s to stay awake for flashing.
+- Tap **BOOT** during a meeting to finish it early. Outside a meeting, tap **BOOT** to sync the calendar. A drop turns into two arrows before Wi-Fi connects. The bar shows **Syncing...** until the attempt finishes. During a reminder, only the bell changes so the minutes and start time remain visible. Hold **BOOT** for about 1 s to stay awake for flashing.
 - **PWR**: open the menu.
 
 **In the menu**
-- **Menu** and **Settings** show the current item as a large center icon with the previous and next items on either side. Dots show your position. Both screens show the installed firmware version beside the battery, even offline.
+- **Menu** and **Settings** enlarge the selected icon. Dots show your position. The installed firmware version appears in the lower right corner of both screens, even offline. Its digits are five pixels high. For larger text, open **Settings → Updates → Version**.
 - Tap **PWR** (bottom) to go forward or down. Hold it to go back one item or up. Navigation wraps at both ends.
 - Tap **BOOT** (top) to select or toggle. Hold it to go back one level.
 - The menu closes by itself after 45 s.
@@ -122,7 +122,8 @@ The **status bar** runs across the top of the screen.
 | Settings → Screen & sound → Show titles | Show meeting titles on the badge |
 | Settings → Screen & sound → Start chime | Enable or mute the chosen meeting start sound independently of the reminders |
 | Settings → Screen & sound → Test chime | Play it now |
-| Settings → Screen & sound → Menu effect | Choose Ink drop, 3D spin or None. Tap BOOT to cycle through the choices. |
+| Settings → Screen & sound → Menu effect | Tap BOOT to cycle through None, 3D drop, Ink drop and 3D spin. Hold BOOT to return to the carousel. |
+| Settings → Screen & sound → Battery | Tap BOOT to cycle through Both (default), Percentage and Icon. The choice applies to the top bar throughout the badge. |
 | Settings → Screen & sound → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
 | Settings → Screen & sound → Theme | **Classic** (text), **Tintinha** (an ink-drop pet whose mood follows your day) or **Door sign** (huge "COME IN" / "BUSY", readable across the room) |
 | Settings → Updates → Automatic | Once a day, after a sync, install a newer firmware from GitHub Releases with 30%+ battery or on the cable. Updates wait while a reminder is imminent or visible and during meetings. |
@@ -135,9 +136,11 @@ Settings, per-meeting choices, saved networks and the calendar link are saved in
 
 ### Menu effects
 
-**None** (the default) keeps the larger center icon and skips the animation. **Ink drop** drops the new icon into the center and splashes on landing. **3D spin** rotates the icons in perspective. Each animated step has up to six poses. A new press can skip to the last pose, and no animation runs while you read the screen.
+**3D drop** turns the carousel vertically. Tap **PWR** to bring the next icon down from above. It grows into a drop and splashes as it lands. Hold **PWR** to move upward. **Ink drop** drops the new icon into the center between two side icons. **3D spin** rotates the icons horizontally. **None** (the default) keeps the larger center icon and skips the menu animation. Updating preserves your existing selection.
 
-The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A changed pixel gets up to eight short drive pulses toward its latest color. Each step ends with an idle scan and the menu still does a full clean after 20 changes. Status screens and countdowns keep their separate refresh timing.
+Each animated step has up to six poses. A new press can skip to the last pose. A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. With **None** selected, this uses two ordinary screen updates. Scheduled syncs and countdown ticks never play the animation.
+
+The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A changed pixel gets up to eight short drive pulses toward its latest color. Each step ends with an idle scan and the menu still does a full clean after 20 changes.
 
 Fast e-paper updates are experimental. [InkBoy warns about image retention and possible panel damage](https://github.com/kuslota/InkBoy#readme). The long-term effect on this badge is unknown. Choose **None** to disable the short animation pulses. The examples in the README illustrate the poses, and their timing can differ from a real panel.
 
