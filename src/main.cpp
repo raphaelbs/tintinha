@@ -57,7 +57,13 @@ static void loadSettings() {
   if (cfg.reminders.count > MAX_REMINDERS) cfg.reminders = ReminderSettings{};
   if (cfg.reminderTone >= Ringtone::Count) cfg.reminderTone = Ringtone::Drops;
   if (cfg.meetingTone >= Ringtone::Count) cfg.meetingTone = Ringtone::Call;
-  if (cfg.menuEffect >= MenuEffect::Count) cfg.menuEffect = Settings{}.menuEffect;
+  // Door sign hid titles independently of the switch. Keep them private
+  // until the user turns them on. Save the normalized bytes on the next edit.
+  if (cfg.legacyTheme == 2) cfg.showTitles = false;
+  const uint8_t effect = static_cast<uint8_t>(cfg.motion);
+  const bool animated = effect <= 1 || cfg.motion == Motion::On;  // old Ink, Spin or 3D drop
+  cfg.motion = cfg.legacyTheme <= 2 && animated ? Motion::On : Motion::Off;
+  cfg.legacyTheme = Settings{}.legacyTheme;
   if (cfg.batteryDisplay >= BatteryDisplay::Count) cfg.batteryDisplay = Settings{}.batteryDisplay;
   if (cfg.weatherEnabled != 1) cfg.weatherEnabled = 0;
   nChoices = prefs.getBytes("choices", choices, sizeof choices) / sizeof(Choice);
@@ -398,7 +404,7 @@ static bool fetchCalendar(uint32_t &serverNow) {
 
 static void scheduleNextSync(uint32_t now, bool ok) {
   if (ok) {
-    // Manual: no timed syncs at all, only BOOT or Menu > Sync now.
+    // Manual: no timed syncs. Tap BOOT while free to refresh.
     st.nextSyncAt = cfg.syncMin == 0 ? UINT32_MAX : inWorkHours(now) ? now + cfg.syncMin * 60u : nextWorkStart(now);
   } else {
     st.nextSyncAt = cfg.syncMin == 0 ? UINT32_MAX
@@ -448,7 +454,7 @@ static void progressScreen(int pct) {
 }
 
 // Updates `now` from the server clock on success.
-bool syncCalendar(uint32_t &now) {
+static void syncCalendar(uint32_t &now) {
   bool ok = false;
   uint32_t serverNow = 0;
   if (!calendarUrl()) {
@@ -475,7 +481,6 @@ bool syncCalendar(uint32_t &now) {
   wifiOff();
   if (!ok) st.fails = min<int>(st.fails + 1, 20);
   scheduleNextSync(now, ok);
-  return ok;
 }
 
 // ---------------------------------------------------------------- sleep
@@ -553,11 +558,9 @@ static View buildView(uint32_t now, int battPct, float vbat) {
   v.lowBatt = battPct >= 0 && vbat < LOW_BATT_V;
   v.stale = cfg.syncMin != 0 && st.lastSyncOk && now - st.lastSyncOk > STALE_AFTER_MIN * 60u;  // manual: old is expected
   v.conditions = weather::at(now);
-  if (cfg.theme == THEME_PET) {
-    if (cfg.weatherEnabled) v.period = weather::period(toLocal(now) % 86400 / 3600, v.conditions);
-    holidayOn(toLocal(now) / 86400, v.holiday);
-    v.mood = petMood(v);
-  }
+  if (cfg.weatherEnabled) v.period = weather::period(toLocal(now) % 86400 / 3600, v.conditions);
+  holidayOn(toLocal(now) / 86400, v.holiday);
+  v.mood = petMood(v);
   return v;
 }
 
@@ -718,7 +721,7 @@ void setup() {
   }
 
   if (wake == Wake::PwrButton) {
-    runMenu();  // may sync, change settings and meeting choices
+    runMenu();  // may change settings, networks and meeting choices
     st.shownHash = 0;  // full redraw clears menu ghosting
     if (rtcOk) now = rtcNow();
   }
@@ -790,29 +793,24 @@ void setup() {
     if (e.s > now) wakeAt = min(wakeAt, e.s);
     if (e.e > now) wakeAt = min(wakeAt, e.e);
   }
-  // Redraw at local midnight so "Tomorrow" labels stay right.
-  const uint32_t midnight = (toLocal(now) / 86400 + 1) * 86400 - st.tz * 60;
-  if (v.next && dayLabel(v.next->s, now)[0]) wakeAt = min(wakeAt, midnight);
   // Each weather change uses stored estimates, never a new radio wake.
   wakeAt = min(wakeAt, weather::nextChange(now));
   // Fall back to local hours if the user opted in but the estimate expired.
-  if (cfg.theme == THEME_PET) {
-    const uint32_t today = toLocal(now) / 86400 * 86400 - st.tz * 60;
-    auto nextHour = [&](uint32_t hour) {
-      uint32_t t = today + hour * 3600;
-      if (t <= now) t += 86400;
-      wakeAt = min(wakeAt, t);
-    };
-    nextHour(cfg.workStart);
-    nextHour(cfg.workEnd);
-    nextHour(16);
-    nextHour(24);
-    if (cfg.weatherEnabled) {
-      nextHour(12);
-      if (!v.conditions.known()) { nextHour(5); nextHour(18); }
-    }
-    if (v.next && v.next->s > now + 7200) wakeAt = min(wakeAt, v.next->s - 7200);
+  const uint32_t today = toLocal(now) / 86400 * 86400 - st.tz * 60;
+  auto nextHour = [&](uint32_t hour) {
+    uint32_t t = today + hour * 3600;
+    if (t <= now) t += 86400;
+    wakeAt = min(wakeAt, t);
+  };
+  nextHour(cfg.workStart);
+  nextHour(cfg.workEnd);
+  nextHour(16);
+  nextHour(24);  // holiday and "Tomorrow" labels change at local midnight
+  if (cfg.weatherEnabled) {
+    nextHour(12);
+    if (!v.conditions.known()) { nextHour(5); nextHour(18); }
   }
+  if (v.next && v.next->s > now + 7200) wakeAt = min(wakeAt, v.next->s - 7200);
   wakeAt = min(wakeAt, now + 86400);  // at least daily (manual sync has no timed wake)
   wakeAt = max(wakeAt, now + 15);
   // A countdown tick only refreshes the display. Radio and audio remain

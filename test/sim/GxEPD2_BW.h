@@ -14,10 +14,12 @@ struct GxEPD2_154_D67 {
   void (*busy)(const void *) = nullptr;
   GxEPD2_154_D67(int, int, int, int) {}
   void setBusyCallback(void (*f)(const void *)) { busy = f; }
+  void waitMs(uint32_t ms) {
+    if (!busy) return delay(ms);
+    for (uint32_t i = 0; i < ms; i++) busy(nullptr);
+  }
   void _waitWhileBusy(const char *, int) {
-    if (command != 0x20) return;
-    if (!busy) return delay(sim::board.scanMs);
-    for (uint32_t i = 0; i < sim::board.scanMs; i++) busy(nullptr);
+    if (command == 0x20) waitMs(sim::board.scanMs);
   }
   void _writeCommand(uint8_t c) {
     assert(c != 0x30);  // never program waveform memory
@@ -89,6 +91,7 @@ struct GxEPD2_BW : Adafruit_GFX {
   void display(bool) {
     assert(!epd2.driving);
     sim::board.fullRefreshes++;
+    epd2.waitMs(sim::board.fullRefreshMs);
     memcpy(sim::board.panel.data(), _buffer, sizeof _buffer);
     sim::board.frames.push_back(sim::board.panel);
   }

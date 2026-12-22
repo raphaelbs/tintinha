@@ -75,7 +75,7 @@ struct Device {
   std::vector<Frame> scans;  // individual drives, before the final HOLD
   std::array<int16_t, 40000> netDrive{};
   std::vector<size_t> holds;
-  uint32_t scanMs = 0;
+  uint32_t scanMs = 0, fullRefreshMs = 0;
   std::vector<uint32_t> toneTimes;
   uint32_t now() const { return epoch + ms / 1000; }
 };

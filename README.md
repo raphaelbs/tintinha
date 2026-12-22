@@ -14,15 +14,15 @@
   <a href="SETUP.md#testing-before-a-push">Run the simulator</a>
 </p>
 
-Tintinha is a desk sign for Google Calendar. Put the 1.54-inch e-paper badge on your desk or by your door. People walking by can see when you'll be free, and you can hear a reminder before your next call. By the third meeting in a row, even the ink drop needs a break.
+Tintinha is a desk sign for Google Calendar. Put the 1.54-inch e-paper badge on your desk or by your door. People walking by can see when you'll be free, and you can hear a reminder before your next call. By the third meeting in a row, even the flower on Tintinha's desk starts to droop.
 
 The badge downloads your schedule over Wi-Fi, then uses its own clock for reminders and meeting changes. The screen stays readable while the board sleeps. Once your calendar has synced, a Wi-Fi outage won't silence reminders for the meetings it already knows about.
 
 ## Get started
 
 - **Building your first badge?** The [setup guide](SETUP.md) walks you through the [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), the [Google Apps Script relay](relay/Code.gs) and Wi-Fi setup from your phone.
-- **Already running v1.2.1 or later?** Open **Settings → Updates → Check now** and choose **Install**. After the restart, tap **PWR** to see the version in the lower-right corner of the menu. **Settings → Updates → Version** shows it in larger type.
-- **Want the ink drop?** Choose **Settings → Screen & sound → Theme → Tintinha**. Choose **Classic** for a text schedule or **Door sign** for large **COME IN** and **BUSY** messages. Turn off **Show titles** to keep meeting names private.
+- **Already running v1.2.1 or later?** Open **Settings → Updates → Check now** and choose **Install**. After the restart, open the menu with **PWR** and highlight **Info** to see the installed version. It also appears under **Settings → Updates → Version**.
+- **Sharing your workspace?** Turn off **Settings → Screen & sound → Show titles** to hide meeting names on the status and confirmation screens.
 
 ## Two buttons
 
@@ -39,7 +39,7 @@ Reminders are off by default. Open **Settings → Reminders → Count** and tap 
 
 | Time | What happens |
 | --- | --- |
-| 09:50 | The **Drops** chime plays. A bell, **10 min** and **10:00** take the place of the signal and sleep icons. |
+| 09:50 | The **Drops** chime plays. A bell, **10 min** and **10:00** appear above the drawing. |
 | 09:51–09:58 | The countdown changes silently each minute, without turning on Wi-Fi. |
 | 09:59 | The bell fills in and the last reminder plays. |
 | 10:00 | The **Call** chime plays. Tintinha puts on her headphones and shows when the meeting ends. |
@@ -53,12 +53,14 @@ This only ends the current occurrence on your badge. Your calendar, guests and f
 ## Rain in the morning, clear skies by lunch
 
 <p align="center">
-  <img src="docs/morning.png" width="30%" alt="A rainy morning at 18 degrees Celsius, with a mug and umbrella">
+  <img src="docs/morning.png" width="30%" alt="On a rainy morning, Tintinha shelters her coffee under a leaf">
   <img src="docs/afternoon.png" width="30%" alt="A sunny afternoon at 28 degrees Celsius, with sunglasses and a flower">
-  <img src="docs/night.png" width="30%" alt="A cloudy night at 15 degrees Celsius, with a crescent moon and a lantern">
+  <img src="docs/night.png" width="30%" alt="Tintinha and her bird sleep in a hammock under the clouds">
 </p>
 
-Turn on **Settings → Weather** to give Tintinha 27 scenes. Morning, afternoon and night each have a drawing for clear skies, a few clouds, overcast skies, fog, drizzle, rain, thunderstorms, snow and wind. She carries coffee in the morning, a flower in the afternoon and a lantern at night. Meetings, holidays and battery warnings still get their own expressions.
+Meet **Quintal**, the backyard where Tintinha and her bird spend the day. Turn on **Settings → Weather** and watch her shelter a cup of coffee under a leaf, play on a swing during a long break or tuck herself into a hammock at night.
+
+Three times of day, nine kinds of weather and three moods make 81 scenes. If the forecast expires, the [illustrations](art/quintal) still follow the time of day. Meetings, holidays and battery warnings take priority.
 
 Weather is off by default. When you enable it, [IPWhois](https://ipwhois.io/documentation) estimates the city from your public IP address. If it picks the wrong city, open [**Weather → Change city**](docs/weather-settings.png), scan the QR code, type the city on your phone and choose a match on the badge. Tintinha remembers your choice for each Wi-Fi network.
 
@@ -67,14 +69,15 @@ Weather is off by default. When you enable it, [IPWhois](https://ipwhois.io/docu
 ## A drop with every tap
 
 <p align="center">
-  <img src="docs/gota-3d.gif" width="30%" alt="The Settings icon tilts forward, drops and splashes in the vertical carousel">
-  <img src="docs/gota.gif" width="30%" alt="The selected menu icon drops into the center and splashes">
-  <img src="docs/giro-3d.gif" width="30%" alt="The Settings carousel turns sideways to bring Ringtones to the front">
+  <img src="docs/gota-3d.gif" width="36%" alt="The carousel moves from Wi-Fi to Settings, then shows the firmware version under Info">
+  <img src="docs/animations.png" width="36%" alt="Animations selected in Screen and sound, with the battery in the upper right">
 </p>
 
-Under **Settings → Screen & sound → Menu effect**, tap **BOOT** to cycle through **None**, **3D drop**, **Ink drop** and **3D spin**. Hold **BOOT** to return and try it with **PWR**. In **3D drop**, a tap brings the next icon down from above. Hold **PWR** to move back up.
+Tap **PWR** to open the **3D drop** carousel. The filled drop marks your selection, with two outlined drops above and two below. Tap again to bring the next item down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
 
-Fast animation is [experimental](SETUP.md#menu-effects). The badge briefly clears the drop's column when you exit the vertical carousel. If an outline lingers, select **None**, the default. The simulator shows the intended frames, and a physical panel may look different.
+Quick taps count separately, even if the drop is still moving. From **Meetings**, tap **PWR** four times to reach **Battery** and **BOOT** to open the chart. A fifth tap of **PWR** takes you to **Exit**.
+
+Turn on **Settings → Screen & sound → Animations** to see the drop land and splash. Fast refresh is [experimental](SETUP.md#menu-effects), so new badges start with animations off. Updates keep your motion preference.
 
 <details>
 <summary><strong>Sync feedback and battery display</strong></summary>
@@ -87,7 +90,7 @@ Fast animation is [experimental](SETUP.md#menu-effects). The badge briefly clear
 
 Tap **BOOT** while free. A drop turns into arrows before Wi-Fi connects. During a reminder, only the bell changes, leaving the countdown and meeting time visible.
 
-Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage** or **Icon**. The top bar changes immediately.
+Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage** or **Icon**. The readout changes immediately.
 
 </details>
 

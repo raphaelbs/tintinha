@@ -1,4 +1,4 @@
-// Translations. Pick the language in Menu > Settings > Language.
+// Translations. Pick the language in Settings > Screen & sound > Language.
 //
 // Columns: English, Português (Brasil), Español, Français, Deutsch, 中文 (简体).
 // Strings are UTF-8. printf-style placeholders must stay in the same order in every
@@ -13,10 +13,8 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
 #define I18N_STRINGS(X) \
   /* status screens */ \
   X(FREE,          "Free", "Livre", "Libre", "Libre", "Frei", "空闲") \
-  X(NEXT,          "NEXT", "PRÓXIMA", "SIGUIENTE", "ENSUITE", "NÄCHSTER", "下一个") \
   X(NEXT_SHORT,    "Next", "Depois", "Luego", "Ensuite", "Danach", "之后") \
-  X(NO_MEETINGS_1, "No meetings", "Nenhuma reunião", "Sin reuniones", "Aucune réunion", "Keine Termine", "暂无") \
-  X(NO_MEETINGS_2, "coming up", "por vir", "próximas", "à venir", "in Sicht", "会议安排") \
+  X(NO_MEETINGS,   "No meetings", "Nenhuma reunião", "Sin reuniones", "Aucune réunion", "Keine Termine", "暂无会议") \
   X(BUSY_1,        "IN A", "EM", "EN", "EN", "IM", "") \
   X(BUSY_2,        "MEETING", "REUNIÃO", "REUNIÓN", "RÉUNION", "MEETING", "会议中") \
   X(MEETING_OVER,  "Meeting over?", "A reunião acabou?", "¿Terminó la reunión?", "Réunion terminée ?", "Termin beendet?", "会议结束了吗？") \
@@ -37,11 +35,9 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(AWAKE_FLASH,   "Awake for flashing.", "Acordado para gravação.", "Despierto para grabar.", "Éveillé pour le flash.", "Wach zum Flashen.", "保持唤醒以便烧录。") \
   X(SLEEPS_60,     "Sleeps again in 60 s.", "Dorme de novo em 60 s.", "Vuelve a dormir en 60 s.", "Se rendort dans 60 s.", "Schläft in 60 s wieder.", "60 秒后再次休眠。") \
   /* menus */ \
-  X(MENU,          "Menu", "Menu", "Menú", "Menu", "Menü", "菜单") \
   X(BACK,          "< Back", "< Voltar", "< Volver", "< Retour", "< Zurück", "< 返回") \
   X(NOTHING_HERE,  "Nothing here", "Nada aqui", "Nada aquí", "Rien ici", "Nichts hier", "无内容") \
   X(MEETINGS,      "Meetings", "Reuniões", "Reuniones", "Réunions", "Termine", "会议") \
-  X(SYNC_NOW,      "Sync now", "Sincronizar agora", "Sincronizar ahora", "Synchroniser", "Jetzt syncen", "立即同步") \
   X(WIFI,          "Wi-Fi", "Wi-Fi", "Wi-Fi", "Wi-Fi", "WLAN", "Wi-Fi") \
   X(SETTINGS,      "Settings", "Ajustes", "Ajustes", "Réglages", "Einstellungen", "设置") \
   X(INFO,          "Info", "Info", "Info", "Infos", "Info", "信息") \
@@ -57,11 +53,7 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(TONE_PULSE,    "Pulse", "Pulso", "Pulso", "Pulsation", "Puls", "脉冲") \
   X(TONE_SHORT,    "Short", "Curto", "Corto", "Bref", "Kurz", "短音") \
   X(SILENT,        "Silent", "Silencioso", "Silencio", "Silencieux", "Lautlos", "静音") \
-  X(MENU_EFFECT,   "Menu effect", "Efeito do menu", "Efecto de menú", "Effet du menu", "Menüeffekt", "菜单效果") \
-  X(MOTION_INK,    "Ink drop", "Gota", "Gota", "Goutte", "Tropfen", "墨滴") \
-  X(MOTION_SPIN,   "3D spin", "Giro 3D", "Giro 3D", "Tour 3D", "3D-Dreh", "3D 旋转") \
-  X(MOTION_NONE,   "None", "Nenhum", "Ninguno", "Aucun", "Keiner", "无") \
-  X(MOTION_DROP3D, "3D drop", "Gota 3D", "Gota 3D", "Goutte 3D", "3D-Tropfen", "3D 墨滴") \
+  X(ANIMATIONS,    "Animations", "Animações", "Animaciones", "Animations", "Animationen", "动画") \
   X(POWER_BOTH,    "Both", "Ambos", "Ambos", "Les deux", "Beides", "两者") \
   X(POWER_PERCENT, "Percentage", "Porcentagem", "Porcentaje", "Pourcentage", "Prozent", "百分比") \
   X(POWER_ICON,    "Icon", "Ícone", "Icono", "Icône", "Symbol", "图标") \
@@ -114,14 +106,6 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(INSTALL,       "Install", "Instalar", "Instalar", "Installer", "Installieren", "安装") \
   X(CHECK_FAILED,  "Couldn't check", "Não deu para verificar", "No se pudo buscar", "Échec de vérification", "Prüfung fehlgeschlagen", "检查失败") \
   X(UPDATE_FAILED, "Update failed", "Falha na atualização", "Falló la actualización", "Échec de mise à jour", "Update fehlgeschlagen", "更新失败") \
-  X(THEME,         "Theme", "Tema", "Tema", "Thème", "Design", "主题") \
-  X(THEME_CLASSIC, "Classic", "Clássico", "Clásico", "Classique", "Klassisch", "经典") \
-  X(THEME_PET,     "Tintinha", "Tintinha", "Tintinha", "Tintinha", "Tintinha", "Tintinha") \
-  X(THEME_DOOR,    "Door sign", "Placa", "Letrero", "Panneau", "Türschild", "门牌") \
-  X(DOOR_IN_1,     "COME", "PODE", "PASE", "ENTREZ", "HEREIN", "请进") \
-  X(DOOR_IN_2,     "IN", "ENTRAR", "", "", "", "") \
-  X(DOOR_BUSY,     "BUSY", "OCUPADO", "OCUPADO", "OCCUPÉ", "BESETZT", "忙碌中") \
-  X(DOOR_DND,      "Do not disturb", "Não perturbe", "No molestar", "Ne pas déranger", "Bitte nicht stören", "请勿打扰") \
   X(MOOD_NORMAL,   "Hi!", "Oi!", "¡Hola!", "Salut !", "Hallo!", "你好！") \
   X(MOOD_HAPPY,    "Free time!", "Tempo livre!", "¡Tiempo libre!", "Temps libre !", "Freie Zeit!", "有空啦！") \
   X(MOOD_PARTY,    "Friday!", "Sextou!", "¡Viernes!", "Vendredi !", "Freitag!", "周五啦！") \
@@ -174,10 +158,6 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(SCALE_FMT,     "Scale %.2f-%.2f V, %lu wakes", "Escala %.2f-%.2f V, %lu ciclos", "Escala %.2f-%.2f V, %lu ciclos", "Échelle %.2f-%.2f V, %lu réveils", "Skala %.2f-%.2f V, %lu Starts", "量程 %.2f-%.2f V，唤醒 %lu 次") \
   X(WIFI_FMT,      "Wi-Fi: %d saved, %s", "Wi-Fi: %d salvas, %s", "Wi-Fi: %d guardadas, %s", "Wi-Fi : %d enregistrés, %s", "WLAN: %d gespeichert, %s", "Wi-Fi：已存 %d 个，%s") \
   X(NONE_IN_USE,   "none in use", "nenhuma em uso", "ninguna en uso", "aucun utilisé", "keins aktiv", "未使用") \
-  X(CONNECTING_1,  "Connecting to Wi-Fi", "Conectando ao Wi-Fi", "Conectando al Wi-Fi", "Connexion au Wi-Fi", "Verbinde mit WLAN", "正在连接 Wi-Fi") \
-  X(CONNECTING_2,  "and reading calendar...", "e lendo a agenda...", "y leyendo el calendario...", "et lecture de l'agenda...", "und lese Kalender...", "并读取日历...") \
-  X(DONE_FMT,      "Done: %d meetings", "Pronto: %d reuniões", "Listo: %d reuniones", "Terminé : %d réunions", "Fertig: %d Termine", "完成：%d 个会议") \
-  X(FAILED,        "Failed:", "Falhou:", "Falló:", "Échec :", "Fehler:", "失败：") \
   X(PRESS_ANY,     "Press any button", "Aperte qualquer botão", "Pulsa cualquier botón", "Appuie sur un bouton", "Beliebige Taste drücken", "按任意键") \
   /* errors shown on screen */ \
   X(E_BAD_LINK,    "Bad calendar link", "Link da agenda inválido", "Enlace de calendario inválido", "Lien d'agenda invalide", "Kalenderlink ungültig", "日历链接无效") \

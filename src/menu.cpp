@@ -8,7 +8,7 @@
 #include <esp_sleep.h>
 #include "app.h"
 
-enum class Key { None, Down, Up, Select, Back };
+enum class Key : uint8_t { None, Down, Up, Select, Back };
 
 static bool dirty = false;  // settings or meeting choices changed
 
@@ -30,65 +30,74 @@ static void idleUntilKey(uint32_t ms) {
   for (int pin : {PIN_BTN_BOOT, PIN_BTN_PWR}) gpio_wakeup_disable((gpio_num_t)pin);
 }
 
-// The e-paper driver polls this during a moving carousel. Keep a debounced
-// press even if the user releases the button before the last scan ends.
-static int pressedPin = -1;
-static uint32_t pressedAt = 0, releasedAt = 0;
-static bool latched = false, released = false;
+// Both the display's BUSY callback and waitKey run on the menu thread.
+// Keep sampling even with actions pending. Classify a hold from the sampled
+// edges, never from how long the action waited for the display.
+struct Button {
+  bool raw = false, down = false;
+  uint32_t changedAt = 0, pressedAt = 0;
+
+  Key sample(int pin, uint32_t now, Key tap, Key hold) {
+    Key result = Key::None;
+    if (raw != down && now - changedAt >= 20) {
+      down = raw;
+      if (down) pressedAt = changedAt;
+      else result = changedAt - pressedAt >= LONG_PRESS_MS + 20 ? hold : tap;
+    }
+    const bool low = digitalRead(pin) == LOW;
+    if (low != raw) {
+      raw = low;
+      changedAt = now;
+    }
+    return result;
+  }
+};
+
+static struct MenuInput {
+  Button power, boot;
+  static constexpr int capacity = 16;
+  Key pending[capacity];
+  uint8_t head = 0, size = 0;
+
+  void push(Key key) {
+    if (key == Key::None || size == capacity) return;
+    pending[(head + size) % capacity] = key;
+    ++size;
+  }
+  Key pop() {
+    const Key key = pending[head];
+    head = (head + 1) % capacity;
+    --size;
+    return key;
+  }
+} input;
 
 bool pollMenuPress() {
-  if (latched) {
-    if (!released && digitalRead(pressedPin) != LOW) {
-      released = true;
-      releasedAt = millis();
-    }
-    return true;
-  }
-  if (pressedPin < 0) {
-    for (int pin : {PIN_BTN_BOOT, PIN_BTN_PWR}) {
-      if (digitalRead(pin) != LOW) continue;
-      pressedPin = pin;
-      pressedAt = millis();
-      break;
-    }
-  } else if (digitalRead(pressedPin) != LOW) {
-    pressedPin = -1;
-  } else if (millis() - pressedAt >= 20) {
-    latched = true;
-  }
-  return latched;
-}
-
-static Key takePress() {
-  const int pin = pressedPin;
-  while (!released && digitalRead(pin) == LOW) delay(5);
-  const uint32_t end = released ? releasedAt : millis();
-  const bool longPress = end - pressedAt >= LONG_PRESS_MS + 20;
-  pressedPin = -1;
-  latched = released = false;
-  while (millis() - end < 30) delay(5);
-  if (pin == PIN_BTN_PWR) return longPress ? Key::Up : Key::Down;
-  return longPress ? Key::Back : Key::Select;
+  const uint32_t now = millis();
+  input.push(input.power.sample(PIN_BTN_PWR, now, Key::Down, Key::Up));
+  input.push(input.boot.sample(PIN_BTN_BOOT, now, Key::Select, Key::Back));
+  return input.size || input.power.down || input.boot.down;
 }
 
 static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u) {
-  if (pollMenuPress()) return takePress();
   const uint32_t t0 = millis();
-  uint32_t checkAt = min(limit, menuAlertDelayMs());
+  uint32_t checkAt = 0;
   while (millis() - t0 < limit) {
-    if (pollMenuPress()) return takePress();
-    if (pressedPin >= 0) { delay(5); continue; }
+    const bool active = pollMenuPress();
+    if (input.size) return input.pop();
+    if (active || input.power.raw || input.boot.raw) { delay(5); continue; }
     const uint32_t spent = millis() - t0;
     if (spent < checkAt) idleUntilKey(checkAt - spent);
     else if (spent < limit) checkAt = spent + min(limit - spent, menuAlertDelayMs());
   }
-  pressedPin = -1;
+  input = {};
   return Key::None;
 }
 
 void waitRelease() {
   while (digitalRead(PIN_BTN_PWR) == LOW || digitalRead(PIN_BTN_BOOT) == LOW) delay(10);
   delay(30);
+  input = {};  // the wake or stop-sound press belongs to the previous screen
 }
 
 static int move(int &cursor, Key k, int n) {
@@ -105,16 +114,22 @@ bool waitEndConfirmation(View &prompt) {
   if (!now || now >= prompt.cur->e) return false;
   const uint32_t limit = min<uint32_t>(END_CONFIRM_S, prompt.cur->e - now) * 1000u;
   const uint32_t start = millis();
+  bool confirmed = false;
   for (;;) {
     const uint32_t elapsed = millis() - start;
-    if (elapsed >= limit) return false;
+    if (elapsed >= limit) break;
     const Key k = waitKey(limit - elapsed);
-    if (k == Key::None || k == Key::Back || millis() - start >= limit) return false;
-    if (k == Key::Select) return prompt.endChoice == 0;
+    if (k == Key::None || k == Key::Back || millis() - start >= limit) break;
+    if (k == Key::Select) {
+      confirmed = prompt.endChoice == 0;
+      break;
+    }
     const View before = prompt;
     move(prompt.endChoice, k, 2);
     renderSwap(before, false, prompt, false);
   }
+  input = {};
+  return confirmed;
 }
 
 static void setRow(Row &r, const char *text, const char *value = "", int8_t check = -1) {
@@ -184,7 +199,7 @@ static void syncValue(char *b, size_t n) {
   else snprintf(b, n, tr(S_MINUTES), cfg.syncMin);
 }
 
-// When the calendar syncs by itself. Manual = only with BOOT or Menu > Sync now.
+// When the calendar syncs by itself. Manual = tap BOOT while free.
 static bool syncSettings() {
   return settingsGroup(S_GROUP_SYNC, [](Row *rows) {
     char b[24];
@@ -330,26 +345,23 @@ static bool toneSettings() {
 }
 
 static bool screenSettings() {
-  static_assert(S_MOTION_DROP3D - S_MOTION_INK + 1 == (int)MenuEffect::Count);
   static_assert(S_POWER_ICON - S_POWER_BOTH + 1 == (int)BatteryDisplay::Count);
   return settingsGroup(S_GROUP_SCREEN, [](Row *rows) {
     setRow(rows[0], tr(S_SHOW_TITLES), tr(cfg.showTitles ? S_ON : S_OFF));
     setRow(rows[1], tr(S_START_CHIME), tr(cfg.chime ? S_ON : S_OFF));
     setRow(rows[2], tr(S_TEST_CHIME));
     setRow(rows[3], tr(S_LANGUAGE), langName(cfg.lang));
-    setRow(rows[4], tr(S_THEME), tr((Str)(S_THEME_CLASSIC + cfg.theme)));
-    setRow(rows[5], tr(S_MENU_EFFECT), tr((Str)(S_MOTION_INK + (int)cfg.menuEffect)));
-    setRow(rows[6], tr(S_BATTERY), tr((Str)(S_POWER_BOTH + (int)cfg.batteryDisplay)));
-    return 7;
+    setRow(rows[4], tr(S_ANIMATIONS), tr(cfg.motion == Motion::On ? S_ON : S_OFF));
+    setRow(rows[5], tr(S_BATTERY), tr((Str)(S_POWER_BOTH + (int)cfg.batteryDisplay)));
+    return 6;
   }, [](int c) {
     switch (c) {
       case 0: cfg.showTitles = !cfg.showTitles; break;
       case 1: cfg.chime = !cfg.chime; break;
       case 2: playChime(); break;
       case 3: cfg.lang = (cfg.lang + 1) % LANG_COUNT; break;
-      case 4: cfg.theme = (cfg.theme + 1) % THEME_COUNT; break;
-      case 5: cfg.menuEffect = (MenuEffect)(((int)cfg.menuEffect + 1) % (int)MenuEffect::Count); break;
-      case 6: cfg.batteryDisplay = (BatteryDisplay)(((int)cfg.batteryDisplay + 1) % (int)BatteryDisplay::Count); break;
+      case 4: cfg.motion = cfg.motion == Motion::On ? Motion::Off : Motion::On; break;
+      case 5: cfg.batteryDisplay = (BatteryDisplay)(((int)cfg.batteryDisplay + 1) % (int)BatteryDisplay::Count); break;
     }
     return false;
   });
@@ -518,13 +530,13 @@ static bool settingsMenu() {
     snprintf(count, sizeof count, "%d", cfg.reminders.count);
     const MenuItem items[] = {
       {S_GROUP_SYNC, sync}, {S_GROUP_WHICH}, {S_REMINDERS, cfg.reminders.count ? count : tr(S_OFF)},
-      {S_TONES}, {S_GROUP_SCREEN, tr((Str)(S_THEME_CLASSIC + cfg.theme))},
+      {S_TONES}, {S_GROUP_SCREEN},
       {S_UPDATES, tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF)},
       {S_WEATHER, cfg.weatherEnabled && weather::city().name[0] ? weather::city().name :
                   tr(cfg.weatherEnabled ? S_ON : S_OFF)}, {S_W_BACK}
     };
     constexpr int n = sizeof items / sizeof items[0];
-    drawCarousel(S_SETTINGS, items, n, cursor, false, step);
+    drawCarousel(tr(S_SETTINGS), items, n, cursor, false, step);
     const Key k = waitKey();
     if (k == Key::None) return true;
     if (k == Key::Back) return false;
@@ -597,7 +609,7 @@ static bool wifiMenu() {
   }
 }
 
-// ---------------------------------------------------------------- info + sync
+// ---------------------------------------------------------------- info + battery
 // Measured drain since the cable came off; needs a few % of drop to say anything.
 void batteryLife(char *out, size_t n, int pct) {
   const uint32_t now = rtcNow();
@@ -645,19 +657,6 @@ static bool infoScreen() {
   return waitKey() == Key::None;
 }
 
-static bool syncNow() {
-  const char *wait[] = {tr(S_CONNECTING_1), tr(S_CONNECTING_2)};
-  drawLines(tr(S_SYNC_NOW), wait, 2, false);
-  uint32_t now = rtcNow();
-  const bool ok = syncCalendar(now);
-  char r[64];
-  if (ok) snprintf(r, sizeof r, tr(S_DONE_FMT), st.n);
-  else snprintf(r, sizeof r, "%s", tr(S_FAILED));
-  const char *res[] = {r, ok ? "" : st.lastErr, "", tr(S_PRESS_ANY)};
-  drawLines(tr(S_SYNC_NOW), res, 4, false);
-  return waitKey() == Key::None;
-}
-
 static bool batteryScreen() {
   drawBatteryChart();
   return waitKey() == Key::None;
@@ -668,6 +667,7 @@ void runMenu() {
   waitRelease();  // ignore the press that woke us
   epdOn();
   const Settings before = cfg;
+  const String version = String("v") + fwVersion();
   dirty = false;
   int cursor = 0, step = 0;
   bool full = true;
@@ -679,11 +679,11 @@ void runMenu() {
     char pct[12] = "";
     if (uiBattPct >= 0) snprintf(pct, sizeof pct, "%d%%", uiBattPct);
     const MenuItem items[] = {
-      {S_MEETINGS, count}, {S_SYNC_NOW}, {S_WIFI, st.wifiCached ? netAt(st.netIdx).ssid : nullptr},
-      {S_SETTINGS}, {S_INFO}, {S_BATTERY, pct}, {S_EXIT}
+      {S_MEETINGS, count}, {S_WIFI, st.wifiCached ? netAt(st.netIdx).ssid : nullptr},
+      {S_SETTINGS}, {S_INFO, version.c_str()}, {S_BATTERY, pct}, {S_EXIT}
     };
     constexpr int n = sizeof items / sizeof items[0];
-    drawCarousel(S_MENU, items, n, cursor, full, step);
+    drawCarousel(nullptr, items, n, cursor, full, step);
     full = false;
 
     const Key k = waitKey();
@@ -692,7 +692,6 @@ void runMenu() {
       bool timedOut = false;
       switch (items[cursor].label) {
         case S_MEETINGS: timedOut = meetingsMenu(); break;
-        case S_SYNC_NOW: timedOut = syncNow(); break;
         case S_WIFI: timedOut = wifiMenu(); break;
         case S_SETTINGS: timedOut = settingsMenu(); break;
         case S_INFO: timedOut = infoScreen(); break;
@@ -711,4 +710,5 @@ void runMenu() {
   if (before.syncMin != cfg.syncMin || before.workStart != cfg.workStart ||
       before.workEnd != cfg.workEnd || before.weekends != cfg.weekends) st.nextSyncAt = 0;
   closeMenuDisplay();
+  input = {};
 }

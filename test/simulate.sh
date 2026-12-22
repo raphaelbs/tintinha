@@ -12,6 +12,7 @@ fi
 
 tmp=$(mktemp -d)
 trap 'rm -r -- "$tmp"' EXIT
+python3 tools/quintal.py "$tmp/quintal_data.h"
 mkdir "$tmp/driver"
 # Keep test headers off the ESP32's include path.
 for header in Wire SPI Print Preferences ESP_I2S WiFi WiFiClientSecure HTTPClient \

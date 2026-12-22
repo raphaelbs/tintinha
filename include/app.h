@@ -89,8 +89,8 @@ SetupResult runCitySetup(String &query);
 
 enum class Chime { Meeting, Reminder };
 enum class Ringtone : uint8_t { Drops, Call, Pulse, Short, Count };
-// Values are persisted. Keep the order of the original three effects.
-enum class MenuEffect : uint8_t { Ink, Spin, None, Drop3D, Count };
+// Retain the saved byte values for devices upgrading or rolling back.
+enum class Motion : uint8_t { Off = 2, On = 3 };
 enum class BatteryDisplay : uint8_t { Both, Percent, Icon, Count };
 
 // Saved in flash (NVS): survives power loss and reflashing.
@@ -106,13 +106,13 @@ struct Settings {
   bool chime = true;        // sound when a meeting starts
   uint8_t lang = LANG_EN;   // screen language (i18n.h)
   bool autoUpdate = true;   // check GitHub for new firmware once a day
-  uint8_t theme = 0;        // Theme
+  uint8_t legacyTheme = 1;  // reserved at offset 12, Tintinha on older firmware
   ReminderSettings reminders;
   // New fields go at the end: older saved settings load into the fields they had.
   Ringtone reminderTone = Ringtone::Drops;
   Ringtone meetingTone = Ringtone::Call;
   bool countdown = true;
-  MenuEffect menuEffect = MenuEffect::None;  // opt in to rapid panel scans
+  Motion motion = Motion::Off;  // rapid e-paper scans are opt-in
   BatteryDisplay batteryDisplay = BatteryDisplay::Both;
   uint8_t weatherEnabled = 0;  // only an explicit 1 opts into location lookup
 };
@@ -139,7 +139,6 @@ bool hasChoice(uint32_t key);
 void setChoice(uint32_t key, bool on);
 void clearChoices();
 void saveSettings();
-bool syncCalendar(uint32_t &now);
 uint32_t menuAlertDelayMs();
 void utf8Trim(char *s);
 const char *eventTitle(const Event &e);  // "(no title)" in the current language when empty
@@ -154,8 +153,6 @@ const char *weekday(uint32_t utc);
 
 // ---------------------------------------------------------------- screens (ui.cpp)
 enum class Screen : uint8_t { Free, Busy, NoData, Critical, Maintenance, ConfirmEnd };
-
-enum Theme : uint8_t { THEME_CLASSIC, THEME_PET, THEME_DOOR, THEME_COUNT };
 
 // Tintinha, the ink-drop pet: her mood follows the calendar, battery and Wi-Fi.
 enum class Mood : uint8_t { Normal, Happy, Party, Sleep, Focus, Tired, Sick, Hungry, Eating, Holiday };
@@ -202,14 +199,14 @@ void epdOn();
 void epdOff();
 void closeMenuDisplay();
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full);
-void drawCarousel(Str title, const MenuItem *items, int n, int cursor, bool full, int step);
+void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, bool full, int step);
 void drawLines(const char *title, const char *const *lines, int n, bool full);
 void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full);
 
-// Battery reading for the status bar on every screen (-1 = USB, no battery).
+// Battery reading in the upper-right corner (-1 = USB, no battery).
 extern int uiBattPct;
 extern bool uiCharging;  // USB connected to a computer (charging)
-extern bool uiSyncing;   // show "Syncing..." instead of the sleep mark
+extern bool uiSyncing;   // show sync feedback above the drawing
 
 // ---------------------------------------------------------------- menu (menu.cpp)
 void runMenu();
