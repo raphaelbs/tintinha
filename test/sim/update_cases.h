@@ -188,4 +188,23 @@ static void automatic() {
   assert(board.frames.size() == 2 && !board.flash.count("pending"));
   puts("PASS  eligible scheduled updates still install and the next BOOT skips a rolled-back version");
 }
+
+// The update booted, so its version matches "pending". Until it reaches deep
+// sleep a crash still rolls back, and the old image needs that marker to know.
+static void probation() {
+  prepare(false);
+  Preferences().putString("pending", fwVersion());
+  ota.probation = true;
+  otaBootCheck();  // the new image starts, then crashes
+  assert(ota.probation && Preferences().getString("pending", "") == fwVersion());
+
+  wake(start - 1180);  // this time it gets to sleep
+  assert(!ota.probation && !board.flash.count("pending") && !otaIsBad(fwVersion()));
+
+  // A power cut between marking the image valid and clearing the marker.
+  Preferences().putString("pending", fwVersion());
+  otaBootCheck();
+  assert(!board.flash.count("pending") && !otaIsBad(fwVersion()));
+  puts("PASS  a crash on probation stays on record for the old firmware until the new one sleeps");
+}
 }  // namespace updateTest

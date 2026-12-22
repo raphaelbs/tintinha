@@ -12,6 +12,7 @@ struct Ota {
   String download;
   bool downloadOnline = false;
   bool complete = true;
+  bool probation = false;  // the running image hasn't been marked valid yet
   int received = 0;
 };
 inline Ota ota;
@@ -78,10 +79,16 @@ inline int esp_http_client_get_status_code(esp_http_client_handle_t c) {
 inline void esp_http_client_cleanup(esp_http_client_handle_t) {}
 
 using esp_ota_img_states_t = int;
-constexpr int ESP_OTA_IMG_PENDING_VERIFY = 1;
+constexpr int ESP_OTA_IMG_PENDING_VERIFY = 1, ESP_OTA_IMG_VALID = 2;
 inline int esp_ota_get_running_partition() { return 0; }
-inline int esp_ota_get_state_partition(int, int *) { return ESP_FAIL; }
-inline void esp_ota_mark_app_valid_cancel_rollback() {}
+inline int esp_ota_get_state_partition(int, int *state) {
+  *state = sim::ota.probation ? ESP_OTA_IMG_PENDING_VERIFY : ESP_OTA_IMG_VALID;
+  return ESP_OK;
+}
+inline int esp_ota_mark_app_valid_cancel_rollback() {
+  sim::ota.probation = false;
+  return ESP_OK;
+}
 struct esp_https_ota_config_t { esp_http_client_handle_t http_config; };
 using esp_https_ota_handle_t = const esp_https_ota_config_t *;
 inline int esp_https_ota_begin(esp_https_ota_handle_t cfg, esp_https_ota_handle_t *out) {

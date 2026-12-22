@@ -5,8 +5,8 @@
 // Install: esp_https_ota writes .../releases/download/vX.Y.Z/firmware.bin to the
 //        spare app slot and boots it. The new firmware runs "on probation": it only
 //        marks itself good right before its first deep sleep. If it crashes or resets
-//        before that, the bootloader goes back to the previous firmware, and that
-//        version is remembered so it isn't installed again.
+//        before that, the bootloader goes back to the previous firmware. That one finds
+//        the "pending" version still in flash and doesn't install it again.
 #include <Arduino.h>
 #include <Preferences.h>
 #include "esp_https_ota.h"
@@ -38,13 +38,23 @@ bool otaIsNewer(const char *latest) {
   return versionNumber(latest) > versionNumber(FW_VERSION);
 }
 
-// After a boot: was the update we installed rolled back?
+static bool onProbation() {
+  esp_ota_img_states_t s;
+  return esp_ota_get_state_partition(esp_ota_get_running_partition(), &s) == ESP_OK && s == ESP_OTA_IMG_PENDING_VERIFY;
+}
+
+// After a boot: was the update we installed rolled back? An update that is still
+// on probation leaves "pending" alone, or the old firmware wouldn't know it failed.
 void otaBootCheck() {
   Preferences p;
   if (!p.begin("ota", false)) return;
   const String pending = p.getString("pending", "");
   if (pending.length()) {
     if (versionNumber(pending.c_str()) == versionNumber(FW_VERSION)) {
+      if (onProbation()) {
+        p.end();
+        return;
+      }
       LOG("updated to %s\n", FW_VERSION);
     } else {
       LOG("update to %s failed, back on %s\n", pending.c_str(), FW_VERSION);
@@ -56,11 +66,9 @@ void otaBootCheck() {
 }
 
 void otaMarkGood() {
-  esp_ota_img_states_t s;
-  if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &s) == ESP_OK && s == ESP_OTA_IMG_PENDING_VERIFY) {
-    esp_ota_mark_app_valid_cancel_rollback();
-    LOG("firmware %s marked good\n", FW_VERSION);
-  }
+  if (!onProbation() || esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) return;
+  LOG("firmware %s marked good\n", FW_VERSION);
+  otaBootCheck();  // no longer on probation: clears "pending"
 }
 
 static char locationTag[24];

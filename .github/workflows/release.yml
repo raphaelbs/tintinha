@@ -91,4 +91,6 @@ jobs:
         run: |
           v="v${{ steps.ver.outputs.version }}"
           cp "$RUNNER_TEMP/build/epaper154/firmware.bin" firmware.bin
-          gh release create "$v" firmware.bin --target "$GITHUB_SHA" --title "$v" --generate-notes
+          # Turns crash addresses from this exact build into source lines.
+          cp "$RUNNER_TEMP/build/epaper154/firmware.elf" firmware.elf
+          gh release create "$v" firmware.bin firmware.elf --target "$GITHUB_SHA" --title "$v" --generate-notes

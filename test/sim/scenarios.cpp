@@ -1514,6 +1514,7 @@ int main(int argc, char **argv) {
   updateTest::confirmation();
   updateTest::menuAndStatus();
   updateTest::automatic();
+  updateTest::probation();
   menuUpdate();
   if (sim::trace && fclose(sim::trace)) return EXIT_FAILURE;
   printf("PASS  %zu motion scans including HOLD match the GFX buffer and stay on target after landing\n",
