@@ -168,3 +168,9 @@ The [browser simulator](https://raphaelbs.github.io/tintinha/) runs the badge's 
 The [native simulator](test/simulate.sh) produced the screen captures and time lapses on this page. [Run it locally](SETUP.md#testing-before-a-push) and open `motion.html` to compare the drawing and both display masks through the final hold. The [release workflow](.github/workflows/release.yml) builds and tests the ESP32 firmware before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi). The [Simulator workflow](.github/workflows/pages.yml) checks the browser's pixels and audio against the native run before updating GitHub Pages.
 
 Two Codex skills live in this repository. Use [`$tintinha-animations`](.agents/skills/tintinha-animations/SKILL.md) to design a transition or trace residual ink on the display. Use [`$tintinha-ota`](.agents/skills/tintinha-ota/SKILL.md) to simulate an upgrade from an older badge and verify the published firmware.
+
+## License
+
+Tintinha is free software under the [GNU General Public License v3.0](LICENSE.md). You can use, change and share it. If you distribute a modified firmware, publish its source under the same license.
+
+The firmware includes [GxEPD2](https://github.com/ZinggJM/GxEPD2), which is also GPL-3.0. Other third-party code, fonts and data keep their own licenses, listed in the [credits](SETUP.md#credits) and beside the files they cover.
