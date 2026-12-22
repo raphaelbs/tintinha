@@ -4,13 +4,15 @@ Print a drop-shaped replacement for the white case on the **Waveshare ESP32-S3-e
 
 [Illustrated guide (PDF, six pages)](assembly-guide.pdf) · [Six printable STLs](stl/) · [Fit test and clip-free covers](optional/) · [Try the buttons in the simulator](https://raphaelbs.github.io/tintinha/)
 
+[Guia de montagem em português (PDF)](assembly-guide-pt-BR.pdf) · [Como encaixar as duas tampas](images/covers-pt-BR.png)
+
 ![Front and back of the black drop-shaped shell with an orange scarf, two side buttons and a T-shaped clip beside the exposed GPIO header](images/case.jpg)
 
 **This is a fit-test prototype.** The geometry has been checked digitally against the [Waveshare mechanical drawing](https://docs.waveshare.com/ESP32-S3-ePaper-1.54/Resources-And-Documents). Test your print before carrying the badge. The touch model has a different display stack.
 
 ## Choose the parts
 
-**Already have an R2 case?** Keep the front shell and print only the cover you want. Use [02 with the existing clip](stl/02-back-cover.stl) or [02C without a clip or cover screws](optional/02C-snap-fit-cover.stl). The covers go in from opposite ends. [Page 6 of the illustrated guide](assembly-guide.pdf#page=6) shows both motions.
+**Already have an R2 case?** [Download both revised covers (ZIP)](r2-covers.zip?raw=true) and print just one. Keep the front shell. Use [02 with the existing clip](stl/02-back-cover.stl) or [02C without a clip or cover screws](optional/02C-snap-fit-cover.stl). The covers go in from opposite ends. [Page 6 of the illustrated guide](assembly-guide.pdf#page=6) shows both motions.
 
 <p align="center">
   <img src="images/covers.jpg" width="620" alt="Inside faces with the USB-C edge at the bottom. On the left, cover 02 has two large holes and a fixed hook. On the right, 02C has two top tabs and a tapered spring along the bottom.">

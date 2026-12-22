@@ -157,6 +157,10 @@ The black drop in the [simulator](https://raphaelbs.github.io/tintinha/) is **Go
 
 Start with the [small fit test](docs/case/optional/speaker-and-screw-fit-test.stl), then print the [six STL files](docs/case/stl/). Follow the [assembly guide](docs/case/) or [download the illustrated PDF](docs/case/assembly-guide.pdf). The guide also covers two backs without a clip. This revision has been checked in CAD and still needs a physical fit test.
 
+Already have the R2 shell? [Download both revised covers (ZIP)](docs/case/r2-covers.zip?raw=true) and print just one. Choose 02 for the existing clip or 02C for a snap-fit back.
+
+[Guia de montagem em português (PDF)](docs/case/assembly-guide-pt-BR.pdf) · [Como encaixar as duas tampas](docs/case/images/covers-pt-BR.png)
+
 ## Before a release
 
 The [browser simulator](https://raphaelbs.github.io/tintinha/) runs the badge's C++ through WebAssembly. Edit calls in **Agenda** or change weather, power and connectivity in **Device**. In **Frames**, step through an animation. Switch between **Ideal** for the original drawing and **E-paper** for an estimate of ink settling and ghosting. The browser uses simulated Wi-Fi, city searches and updates. [How it works and how to build it](web/README.md).
