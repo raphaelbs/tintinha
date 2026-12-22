@@ -113,10 +113,26 @@ struct I2SClass {
 struct IPAddress {
   IPAddress() = default;
   IPAddress(int, int, int, int) {}
-  String toString() const { return "test"; }
+  String toString() const { return "192.168.4.1"; }
   bool operator==(const IPAddress &) const { return false; }
 };
+constexpr int WIFI_STA = 1, WIFI_AP = 2, WL_CONNECTED = 3, WL_NO_SSID_AVAIL = 4;
 inline struct Radio {
+  void persistent(bool) {}
+  void mode(int) {}
+  int scanNetworks(bool, bool, bool, int) { return 0; }
+  void scanDelete() {}
+  int RSSI(int) { return 0; }
+  String SSID(int) { return ""; }
+  void macAddress(uint8_t *mac) { memset(mac, 0xab, 6); }
+  void softAP(const char *name, const char *password) {
+    assert(!strcmp(name, "Badge-ABAB") && strlen(password) == 8);
+    sim::board.hotspot = true;
+  }
+  void softAPdisconnect(bool) { sim::board.hotspot = false; }
+  IPAddress softAPIP() { return {}; }
+  void begin(const char *, const char *) {}
+  int status() { return WL_CONNECTED; }
   bool hostByName(const char *, IPAddress &) { return true; }
   IPAddress dnsIP() { return {}; }
   void setDNS(IPAddress, IPAddress) {}

@@ -63,7 +63,10 @@ const WifiNet &netAt(int i) { return nets[i]; }
 void addNet(const char *ssid, const char *pass) {
   int i = 0;
   while (i < nNets && strcmp(nets[i].ssid, ssid) != 0) i++;
-  if (i == nNets) i = nNets < MAX_NETS ? nNets++ : MAX_NETS - 1;  // full: drop the last one
+  if (i == nNets) {
+    if (nNets == MAX_NETS) weather::forget(nets[MAX_NETS - 1].ssid);
+    i = nNets < MAX_NETS ? nNets++ : MAX_NETS - 1;
+  }
   memmove(&nets[1], &nets[0], i * sizeof(WifiNet));
   strlcpy(nets[0].ssid, ssid, sizeof nets[0].ssid);
   strlcpy(nets[0].pass, pass, sizeof nets[0].pass);
@@ -73,6 +76,7 @@ void addNet(const char *ssid, const char *pass) {
 
 void forgetNet(int i) {
   if (i < 0 || i >= nNets) return;
+  weather::forget(nets[i].ssid);
   memmove(&nets[i], &nets[i + 1], (nNets - i - 1) * sizeof(WifiNet));
   nNets--;
   st.wifiCached = false;

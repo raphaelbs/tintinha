@@ -20,7 +20,7 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(BUSY_1,        "IN A", "EM", "EN", "EN", "IM", "") \
   X(BUSY_2,        "MEETING", "REUNIÃO", "REUNIÓN", "RÉUNION", "MEETING", "会议中") \
   X(MEETING_OVER,  "Meeting over?", "A reunião acabou?", "¿Terminó la reunión?", "Réunion terminée ?", "Termin beendet?", "会议结束了吗？") \
-  X(CONFIRM,       "Confirm", "Confirmar", "Confirmar", "Confirmer", "Bestätigen", "确认") \
+  X(OK,            "OK", "OK", "OK", "OK", "OK", "确定") \
   X(CANCEL,        "Cancel", "Cancelar", "Cancelar", "Annuler", "Abbrechen", "取消") \
   X(UNTIL,         "until %s", "até %s", "hasta %s", "jusqu'à %s", "bis %s", "至 %s") \
   X(NO_TITLE,      "(no title)", "(sem título)", "(sin título)", "(sans titre)", "(ohne Titel)", "（无标题）") \
@@ -65,6 +65,33 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(POWER_BOTH,    "Both", "Ambos", "Ambos", "Les deux", "Beides", "两者") \
   X(POWER_PERCENT, "Percentage", "Porcentagem", "Porcentaje", "Pourcentage", "Prozent", "百分比") \
   X(POWER_ICON,    "Icon", "Ícone", "Icono", "Icône", "Symbol", "图标") \
+  /* weather and time of day */ \
+  X(WEATHER,       "Weather", "Clima", "Clima", "Météo", "Wetter", "天气") \
+  X(CITY,          "City", "Cidade", "Ciudad", "Ville", "Stadt", "城市") \
+  X(CORRECT_CITY,  "Change city", "Corrigir cidade", "Cambiar ciudad", "Changer de ville", "Stadt ändern", "更改城市") \
+  X(DETECT_CITY,   "Locate by IP", "Detectar pelo IP", "Detectar por IP", "Localiser par IP", "Ort über IP", "通过 IP 定位") \
+  X(REFRESH_WX,    "Refresh", "Atualizar", "Actualizar", "Actualiser", "Aktualisieren", "刷新") \
+  X(SOURCES,       "Sources", "Fontes", "Fuentes", "Sources", "Quellen", "来源") \
+  X(WEATHER_WAIT,  "Checking weather...", "Buscando clima...", "Buscando clima...", "Recherche météo...", "Wetter wird geladen", "正在获取天气...") \
+  X(NO_WEATHER,    "Weather unavailable", "Clima indisponível", "Clima no disponible", "Météo indisponible", "Keine Wetterdaten", "无法获取天气") \
+  X(PICK_CITY,     "Choose a city", "Escolha a cidade", "Elige la ciudad", "Choisir une ville", "Stadt wählen", "选择城市") \
+  X(NO_CITY,       "City not found", "Cidade não encontrada", "Ciudad no encontrada", "Ville introuvable", "Ort nicht gefunden", "未找到城市") \
+  X(SEARCH,        "Search", "Buscar", "Buscar", "Rechercher", "Suchen", "搜索") \
+  X(CITY_HINT,     "Enter a city, optionally followed by a comma and state. Pick the match on your badge.", "Digite a cidade. Se quiser, acrescente uma vírgula e o estado. Escolha o resultado no crachá.", "Escribe la ciudad y, si quieres, una coma y la región. Elige el resultado en la pantalla.", "Saisissez la ville, éventuellement suivie d’une virgule et de la région. Choisissez sur le badge.", "Stadt und optional nach einem Komma das Bundesland eingeben. Auf dem Badge auswählen.", "输入城市名，也可加上逗号和省名。在徽章上选择结果。") \
+  X(CITY_SENT,     "Choose a match on your badge. You can reconnect to your usual Wi-Fi.", "Escolha a cidade no crachá. Já pode voltar o celular para o seu Wi-Fi.", "Elige la ciudad en la pantalla. Ya puedes volver a tu Wi-Fi.", "Choisissez la ville sur le badge. Vous pouvez vous reconnecter à votre Wi-Fi.", "Stadt auf dem Badge auswählen. Du kannst wieder ins normale WLAN wechseln.", "请在徽章上选择城市。手机可以重新连接原来的 Wi-Fi。") \
+  X(WX_SOURCE,     "IP location", "Cidade pelo IP", "Ciudad por IP", "Ville par IP", "Ort über IP", "IP 定位") \
+  X(WX_CLEAR,      "Clear", "Céu limpo", "Despejado", "Dégagé", "Klar", "晴") \
+  X(WX_PARTLY,     "Partly cloudy", "Poucas nuvens", "Pocas nubes", "Éclaircies", "Heiter", "少云") \
+  X(WX_CLOUDY,     "Cloudy", "Nublado", "Nublado", "Nuageux", "Bewölkt", "多云") \
+  X(WX_FOG,        "Fog", "Névoa", "Niebla", "Brouillard", "Nebel", "雾") \
+  X(WX_DRIZZLE,    "Drizzle", "Garoa", "Llovizna", "Bruine", "Nieselregen", "毛毛雨") \
+  X(WX_RAIN,       "Rain", "Chuva", "Lluvia", "Pluie", "Regen", "雨") \
+  X(WX_STORM,      "Storm", "Tempestade", "Tormenta", "Orage", "Gewitter", "雷暴") \
+  X(WX_SNOW,       "Snow", "Neve", "Nieve", "Neige", "Schnee", "雪") \
+  X(WX_WIND,       "Wind", "Vento", "Viento", "Vent", "Wind", "风") \
+  X(MORNING,       "Morning!", "Bom dia!", "¡Buen día!", "Bonjour !", "Morgen!", "早上好！") \
+  X(AFTERNOON,     "Afternoon!", "Boa tarde!", "¡Buenas!", "Coucou !", "Hallo!", "下午好！") \
+  X(NIGHT,         "Evening!", "Boa noite!", "¡Buenas noches!", "Bonsoir !", "Guten Abend!", "晚上好！") \
   X(REMINDER_COUNT,"Count", "Quantidade", "Cantidad", "Nombre", "Anzahl", "次数") \
   X(REMINDER_N,    "Reminder %d", "Lembrete %d", "Aviso %d", "Rappel %d", "Erinnerung %d", "提醒 %d") \
   X(MIN_BEFORE,    "%d min before", "%d min antes", "%d min antes", "%d min avant", "%d Min. vorher", "提前 %d 分钟") \

@@ -5,6 +5,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "reminders.h"
+#include "weather.h"
 
 #define LOG(...) Serial.printf(__VA_ARGS__)
 
@@ -84,6 +85,7 @@ void wifiOff();
 // Phone setup (portal.cpp): badge hotspot + QR code + web page.
 enum class SetupResult { Saved, Cancelled, TimedOut };
 SetupResult runWifiSetup();
+SetupResult runCitySetup(String &query);
 
 enum class Chime { Meeting, Reminder };
 enum class Ringtone : uint8_t { Drops, Call, Pulse, Short, Count };
@@ -112,6 +114,7 @@ struct Settings {
   bool countdown = true;
   MenuEffect menuEffect = MenuEffect::None;  // opt in to rapid panel scans
   BatteryDisplay batteryDisplay = BatteryDisplay::Both;
+  uint8_t weatherEnabled = 0;  // only an explicit 1 opts into location lookup
 };
 extern Settings cfg;
 
@@ -174,6 +177,9 @@ struct View {
   Mood mood = Mood::Normal;
   Holiday holiday{};
   ReminderPlan reminders{};
+  int endChoice = 0;  // ConfirmEnd only: OK, Cancel
+  weather::Conditions conditions{};
+  weather::Period period = weather::Period::Morning;
 };
 
 uint32_t viewHash(const View &v);
@@ -194,6 +200,7 @@ struct MenuItem {
 };
 void epdOn();
 void epdOff();
+void closeMenuDisplay();
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full);
 void drawCarousel(Str title, const MenuItem *items, int n, int cursor, bool full, int step);
 void drawLines(const char *title, const char *const *lines, int n, bool full);
@@ -208,4 +215,4 @@ extern bool uiSyncing;   // show "Syncing..." instead of the sleep mark
 void runMenu();
 bool pollMenuPress();
 void waitRelease();
-bool waitEndConfirmation(uint32_t scheduledEnd);
+bool waitEndConfirmation(View &prompt);

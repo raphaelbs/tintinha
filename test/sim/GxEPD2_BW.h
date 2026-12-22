@@ -10,7 +10,7 @@ struct GxEPD2_154_D67 {
   uint8_t command = 0;
   bool motion = false, driving = false;
   sim::Frame black{};
-  unsigned char remaining[40000]{};
+  uint8_t level[40000]{};
   void (*busy)(const void *) = nullptr;
   GxEPD2_154_D67(int, int, int, int) {}
   void setBusyCallback(void (*f)(const void *)) { busy = f; }
@@ -40,14 +40,22 @@ struct GxEPD2_154_D67 {
       assert(!(black[i] & data[i]));
       const uint8_t target = (panel[i] & ~black[i]) | data[i];
       if (motion) {
-        // Independent scalar oracle for the firmware's packed counters.
+        // Start at a settled black (0) or white (8). A short drive can
+        // move one level, even when the target reversed on the last scan.
         const uint8_t drive = black[i] | data[i];
         any |= drive;
         for (int b = 0; b < 8; b++) {
-          uint8_t &left = remaining[i * 8 + b];
-          if ((target ^ panel[i]) & (1 << b)) left = 8;
-          assert((left > 0) == ((drive & (1 << b)) != 0));
-          if (left) left--;
+          uint8_t &ink = level[i * 8 + b];
+          const int bit = 1 << b;
+          if (!driving) ink = (panel[i] & bit) ? 8 : 0;
+          const int goal = (target & bit) ? 8 : 0;
+          assert((ink != goal) == ((drive & bit) != 0));
+          if (drive & bit) {
+            const int delta = (data[i] & bit) ? 1 : -1;
+            ink += delta;
+            sim::board.netDrive[i * 8 + b] += delta;
+            assert(ink <= 8);
+          }
         }
       }
       panel[i] = target;

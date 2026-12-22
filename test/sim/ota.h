@@ -17,19 +17,45 @@ struct Restart {};
 using esp_err_t = int;
 constexpr int ESP_OK = 0, ESP_FAIL = -1, ESP_ERR_HTTPS_OTA_IN_PROGRESS = 1;
 constexpr int HTTP_METHOD_HEAD = 1, HTTP_EVENT_ON_HEADER = 2;
+constexpr int HTTP_METHOD_GET = 3, HTTP_EVENT_ON_DATA = 4;
 inline const char *esp_err_to_name(int) { return "error"; }
 inline void esp_crt_bundle_attach() {}
-struct esp_http_client_event_t { int event_id; const char *header_key, *header_value; };
+struct esp_http_client_event_t {
+  int event_id;
+  const char *header_key, *header_value;
+  void *user_data = nullptr;
+  const void *data = nullptr;
+  int data_len = 0;
+};
 struct esp_http_client_config_t {
   const char *url;
   int method, timeout_ms, buffer_size, buffer_size_tx;
   bool disable_auto_redirect, keep_alive_enable;
   void (*crt_bundle_attach)();
   esp_err_t (*event_handler)(esp_http_client_event_t *);
+  void *user_data;
 };
 using esp_http_client_handle_t = const esp_http_client_config_t *;
 inline esp_http_client_handle_t esp_http_client_init(esp_http_client_handle_t c) { return c; }
 inline int esp_http_client_perform(esp_http_client_handle_t c) {
+  if (c->method == HTTP_METHOD_GET) {
+    assert(c->disable_auto_redirect && c->crt_bundle_attach && c->timeout_ms <= 5000);
+    auto &d = sim::board;
+    const String url = c->url;
+    d.weatherRequests.push_back(url);
+    const String *data = nullptr;
+    if (url.startsWith("https://ipwho.is/?")) data = &d.ipLocation;
+    if (url.startsWith("https://geocoding-api.open-meteo.com/v1/search?")) data = &d.cityResults;
+    if (url.startsWith("https://api.open-meteo.com/v1/forecast?")) data = &d.forecast;
+    assert(data);
+    // Exercise fragmented JSON, including boundaries inside UTF-8 sequences.
+    for (size_t i = 0; i < data->size(); i += 37) {
+      esp_http_client_event_t e{HTTP_EVENT_ON_DATA, nullptr, nullptr, c->user_data,
+                                data->data() + i, (int)min<size_t>(37, data->size() - i)};
+      if (c->event_handler(&e) != ESP_OK) return ESP_FAIL;
+    }
+    return d.weatherCode ? ESP_OK : ESP_FAIL;
+  }
   assert(c->method == HTTP_METHOD_HEAD && c->disable_auto_redirect && c->crt_bundle_attach);
   sim::board.updates++;
   sim::ota.requests.emplace_back(c->url);
@@ -40,7 +66,9 @@ inline int esp_http_client_perform(esp_http_client_handle_t c) {
   }
   return reply.code ? ESP_OK : ESP_FAIL;
 }
-inline int esp_http_client_get_status_code(esp_http_client_handle_t c) { return sim::ota.replies[c->url].code; }
+inline int esp_http_client_get_status_code(esp_http_client_handle_t c) {
+  return c->method == HTTP_METHOD_GET ? sim::board.weatherCode : sim::ota.replies[c->url].code;
+}
 inline void esp_http_client_cleanup(esp_http_client_handle_t) {}
 
 using esp_ota_img_states_t = int;

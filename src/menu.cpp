@@ -86,13 +86,6 @@ static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u) {
   return Key::None;
 }
 
-bool waitEndConfirmation(uint32_t scheduledEnd) {
-  const uint32_t now = rtcNow();
-  if (!now || now >= scheduledEnd) return false;
-  const uint32_t seconds = min<uint32_t>(END_CONFIRM_S, scheduledEnd - now);
-  return waitKey(seconds * 1000u) == Key::Select;
-}
-
 void waitRelease() {
   while (digitalRead(PIN_BTN_PWR) == LOW || digitalRead(PIN_BTN_BOOT) == LOW) delay(10);
   delay(30);
@@ -102,6 +95,26 @@ static int move(int &cursor, Key k, int n) {
   const int step = k == Key::Down ? 1 : k == Key::Up ? -1 : 0;
   cursor = (cursor + n + step) % n;
   return step;
+}
+
+// Use the normal menu controls without extending the confirmation window.
+// Return the final selection in prompt so the next partial update starts
+// from the image the user actually saw.
+bool waitEndConfirmation(View &prompt) {
+  const uint32_t now = rtcNow();
+  if (!now || now >= prompt.cur->e) return false;
+  const uint32_t limit = min<uint32_t>(END_CONFIRM_S, prompt.cur->e - now) * 1000u;
+  const uint32_t start = millis();
+  for (;;) {
+    const uint32_t elapsed = millis() - start;
+    if (elapsed >= limit) return false;
+    const Key k = waitKey(limit - elapsed);
+    if (k == Key::None || k == Key::Back || millis() - start >= limit) return false;
+    if (k == Key::Select) return prompt.endChoice == 0;
+    const View before = prompt;
+    move(prompt.endChoice, k, 2);
+    renderSwap(before, false, prompt, false);
+  }
 }
 
 static void setRow(Row &r, const char *text, const char *value = "", int8_t check = -1) {
@@ -396,6 +409,107 @@ static bool updateSettings() {
   });
 }
 
+// A weather-only request must not overwrite the calendar's last error.
+static bool withWeatherWifi(const std::function<bool()> &request) {
+  const char *wait[] = {tr(S_WEATHER_WAIT)};
+  drawLines(tr(S_WEATHER), wait, 1, false);
+  char previous[sizeof st.lastErr];
+  memcpy(previous, st.lastErr, sizeof previous);
+  const bool ok = connectWifi() && request();
+  wifiOff();
+  memcpy(st.lastErr, previous, sizeof previous);
+  return ok;
+}
+
+static bool weatherMessage(Str message) {
+  const char *lines[] = {tr(message), "", tr(S_PRESS_ANY)};
+  drawLines(tr(S_WEATHER), lines, 3, false);
+  return waitKey() == Key::None;
+}
+
+static bool refreshWeather(weather::Request request, const weather::City *choice = nullptr, int network = -1) {
+  const bool ok = withWeatherWifi([&] {
+    return (network < 0 || st.netIdx == network) && weather::refresh(rtcNow(), request, choice);
+  });
+  return !ok && weatherMessage(S_NO_WEATHER);
+}
+
+static bool pickCity() {
+  String query;
+  const auto result = runCitySetup(query);
+  if (result != SetupResult::Saved) return result == SetupResult::TimedOut;
+  static weather::City cities[weather::MAX_CITIES];
+  int n = 0;
+  if (!withWeatherWifi([&] {
+        n = weather::search(query.c_str(), cities);
+        return n >= 0;
+      })) return weatherMessage(S_NO_WEATHER);
+  if (!n) return weatherMessage(S_NO_CITY);
+  const int network = st.netIdx;
+  static Row rows[weather::MAX_CITIES + 1];
+  for (int i = 0; i < n; ++i) {
+    const auto &c = cities[i];
+    char name[96];
+    snprintf(name, sizeof name, "%.47s%s%.31s", c.name, c.region[0] ? ", " : "", c.region);
+    setRow(rows[i], name, c.country);
+  }
+  setRow(rows[n], tr(S_BACK));
+  int cursor = 0;
+  for (;;) {
+    drawList(tr(S_PICK_CITY), rows, n + 1, cursor, false);
+    const Key k = waitKey();
+    if (k == Key::None) return true;
+    if (k == Key::Back || (k == Key::Select && cursor == n)) return false;
+    if (k == Key::Select) return refreshWeather(weather::Request::Refresh, &cities[cursor], network);
+    move(cursor, k, n + 1);
+  }
+}
+
+static bool weatherSettings() {
+  return settingsGroup(S_WEATHER, [](Row *rows) {
+    setRow(rows[0], tr(S_WEATHER), tr(cfg.weatherEnabled ? S_ON : S_OFF));
+    int n = 1;
+    if (cfg.weatherEnabled) {
+      const auto &city = weather::city();
+      const auto now = weather::at(rtcNow());
+      char temp[12] = "--";
+      if (now.known()) snprintf(temp, sizeof temp, "%d°C", (int)now.celsius);
+      setRow(rows[n++], tr(S_CITY), city.name[0] ? city.name : "--");
+      setRow(rows[n++], tr(S_CORRECT_CITY), "QR");
+      setRow(rows[n++], tr(S_DETECT_CITY));
+      setRow(rows[n++], tr(S_REFRESH_WX), temp);
+    } else {
+      setRow(rows[n++], tr(S_WX_SOURCE), "ipwho.is");
+    }
+    setRow(rows[n++], tr(S_SOURCES), "Open-Meteo");
+    return n;
+  }, [](int c) {
+    if (c == 0) {
+      cfg.weatherEnabled = !cfg.weatherEnabled;
+      weather::load();
+      return cfg.weatherEnabled && refreshWeather(weather::Request::Refresh);
+    }
+    if (cfg.weatherEnabled) {
+      if (c == 1) {
+        const auto &city = weather::city();
+        const auto now = weather::at(rtcNow());
+        const char *lines[] = {city.name, city.region, city.country, "",
+                               tr(now.known() ? (Str)(S_WX_CLEAR + (int)now.sky - 1) : S_NO_WEATHER),
+                               "Open-Meteo", "", tr(S_PRESS_ANY)};
+        drawLines(tr(S_CITY), lines, 8, false);
+        return waitKey() == Key::None;
+      }
+      if (c == 2) return pickCity();
+      if (c == 3) return refreshWeather(weather::Request::Locate);
+      if (c == 4) return refreshWeather(weather::Request::Refresh);
+    }
+    const char *lines[] = {tr(S_WEATHER), "Open-Meteo · CC BY 4.0", "open-meteo.com",
+                           tr(S_WX_SOURCE), "ipwho.is", tr(S_CITY), "GeoNames · CC BY", tr(S_PRESS_ANY)};
+    drawLines(tr(S_SOURCES), lines, 8, false);
+    return waitKey() == Key::None;
+  });
+}
+
 static bool settingsMenu() {
   int cursor = 0, step = 0;
   for (;;) {
@@ -405,7 +519,9 @@ static bool settingsMenu() {
     const MenuItem items[] = {
       {S_GROUP_SYNC, sync}, {S_GROUP_WHICH}, {S_REMINDERS, cfg.reminders.count ? count : tr(S_OFF)},
       {S_TONES}, {S_GROUP_SCREEN, tr((Str)(S_THEME_CLASSIC + cfg.theme))},
-      {S_UPDATES, tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF)}, {S_W_BACK}
+      {S_UPDATES, tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF)},
+      {S_WEATHER, cfg.weatherEnabled && weather::city().name[0] ? weather::city().name :
+                  tr(cfg.weatherEnabled ? S_ON : S_OFF)}, {S_W_BACK}
     };
     constexpr int n = sizeof items / sizeof items[0];
     drawCarousel(S_SETTINGS, items, n, cursor, false, step);
@@ -421,6 +537,7 @@ static bool settingsMenu() {
         case S_TONES: timedOut = toneSettings(); break;
         case S_GROUP_SCREEN: timedOut = screenSettings(); break;
         case S_UPDATES: timedOut = updateSettings(); break;
+        case S_WEATHER: timedOut = weatherSettings(); break;
         default: return false;
       }
       if (timedOut) return true;
@@ -593,5 +710,5 @@ void runMenu() {
   // Schedule or work-hour changes: re-plan from a fresh sync right away.
   if (before.syncMin != cfg.syncMin || before.workStart != cfg.workStart ||
       before.workEnd != cfg.workEnd || before.weekends != cfg.weekends) st.nextSyncAt = 0;
-  epdOff();
+  closeMenuDisplay();
 }

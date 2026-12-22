@@ -135,6 +135,19 @@ class MenuIcon {
         line(-6, -2, 0, 4);
         line(6, -2, 0, 4);
         break;
+      case S_WEATHER:  // sun behind a cloud
+        for (int d : {-1, 1}) {
+          line(5 + 6 * d, -5, 5 + 8 * d, -5);
+          line(5, -5 + 6 * d, 5, -5 + 8 * d);
+          line(5 + 5 * d, -10, 5 + 6 * d, -11);
+        }
+        dot(5, -5, 4);
+        dot(-2, 3, 8, true);
+        dot(-2, 3, 6);
+        dot(-8, 6, 4);
+        dot(5, 6, 4);
+        box(-8, 5, 14, 6);
+        break;
       case S_W_BACK:
         box(-5, -6, 16, 17, 7);
         box(-6, -3, 14, 11, 5, true);

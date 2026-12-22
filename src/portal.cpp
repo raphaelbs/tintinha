@@ -1,4 +1,4 @@
-// Add a Wi-Fi network from a phone.
+// Add a Wi-Fi network or correct the weather city from a phone.
 //
 // 1. The badge scans nearby networks, then starts its own hotspot "Badge-XXXX"
 //    with a random password and shows a QR code for it.
@@ -28,7 +28,7 @@ static String htmlEscape(const String &s) {
 }
 
 static const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>Meeting Badge</title>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Tintinha</title>
 <style>body{font:17px system-ui,sans-serif;max-width:420px;margin:24px auto;padding:0 16px}
 h1{font-size:22px}label{display:block;margin:16px 0 6px;font-weight:600}
 input{width:100%;box-sizing:border-box;font-size:17px;padding:10px;border:1px solid #888;border-radius:8px}
@@ -55,6 +55,15 @@ static String messagePage(const char *title, const String &text) {
   return p;
 }
 
+static String cityPage() {
+  String p = FPSTR(PAGE_HEAD);
+  p += "<h1>" + String(tr(S_CORRECT_CITY)) + "</h1><p>" + tr(S_CITY_HINT) +
+       "</p><form method=post action=/save><label for=q>" + tr(S_CITY) +
+       "</label><input id=q name=q required minlength=2 maxlength=80 autocomplete=address-level2>"
+       "<button>" + tr(S_SEARCH) + "</button></form><p><small>Open-Meteo · GeoNames</small></p></body></html>";
+  return p;
+}
+
 static bool anyButton() {
   if (digitalRead(PIN_BTN_BOOT) != LOW && digitalRead(PIN_BTN_PWR) != LOW) return false;
   delay(30);
@@ -63,12 +72,10 @@ static bool anyButton() {
   return pressed;
 }
 
-SetupResult runWifiSetup() {
+static String nearbyNetworks() {
   // 1. Nearby networks for the page's suggestion list, strongest first, no duplicates.
   const char *scanning[] = {tr(S_LOOKING_1), tr(S_LOOKING_2)};
   drawLines(tr(S_ADD_WIFI), scanning, 2, false);
-  WiFi.persistent(false);
-  WiFi.mode(WIFI_STA);
   const int found = WiFi.scanNetworks(false, false, false, 200);
   int order[32], n = 0;
   for (int r = 0; r < found && n < 32; r++) order[n++] = r;
@@ -83,6 +90,14 @@ SetupResult runWifiSetup() {
     listed++;
   }
   WiFi.scanDelete();
+  return options;
+}
+
+static SetupResult setupFromPhone(String *cityQuery) {
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_STA);
+  String options;
+  if (!cityQuery) options = nearbyNetworks();
 
   // 2. Our own hotspot with a random password (no look-alike characters).
   uint8_t mac[6];
@@ -103,8 +118,21 @@ SetupResult runWifiSetup() {
 
   bool saved = false;
   String newSsid, newPass;
-  server.on("/", HTTP_GET, [&] { server.send(200, "text/html", formPage(options)); });
+  server.on("/", HTTP_GET, [&] { server.send(200, "text/html", cityQuery ? cityPage() : formPage(options)); });
   server.on("/save", HTTP_POST, [&] {
+    if (cityQuery) {
+      String query = server.arg("q");
+      query.trim();
+      if (query.length() < 2 || query.length() > 80) {
+        server.send(400, "text/html", messagePage(tr(S_W_CHECK), String(tr(S_CITY_HINT)) +
+                    " <a href=/>" + tr(S_W_BACK) + "</a>"));
+        return;
+      }
+      *cityQuery = query;
+      server.send(200, "text/html", messagePage(tr(S_CITY), tr(S_CITY_SENT)));
+      saved = true;
+      return;
+    }
     const String s = server.arg("s"), p = server.arg("p"), c = server.arg("c");
     if (s.length() < 1 || s.length() > 32 || (p.length() && (p.length() < 8 || p.length() > 63))) {
       server.send(400, "text/html",
@@ -135,13 +163,18 @@ SetupResult runWifiSetup() {
   char l2[48];
   snprintf(l2, sizeof l2, tr(S_OR_OPEN), ip.toString().c_str());
   const char *lines[] = {tr(S_SCAN_PHONE), l2};
-  drawQrScreen(tr(S_ADD_WIFI), qr, lines, 2, false);
+  drawQrScreen(tr(cityQuery ? S_CORRECT_CITY : S_ADD_WIFI), qr, lines, 2, false);
   LOG("setup hotspot %s up\n", apName);
 
   SetupResult result = SetupResult::TimedOut;
   const uint32_t t0 = millis();
-  uint32_t savedAt = 0;
+  uint32_t savedAt = 0, alertCheck = 0;
   while (millis() - t0 < SETUP_TIMEOUT_MS) {
+    // The phone may take several minutes to join. Keep cached reminders
+    // running just as they do while waiting for a key in the normal menu.
+    const uint32_t elapsed = millis() - t0;
+    if (elapsed >= alertCheck)
+      alertCheck = elapsed + min<uint32_t>(MENU_TIMEOUT_S * 1000u, menuAlertDelayMs());
     dns.processNextRequest();
     server.handleClient();
     if (saved && !savedAt) savedAt = millis();
@@ -165,6 +198,9 @@ SetupResult runWifiSetup() {
     return result;
   }
 
+  // City lookup happens on the badge, after this temporary AP has closed.
+  if (cityQuery) return result;
+
   // 3. Save and test.
   addNet(newSsid.c_str(), newPass.c_str());
   char l0[64];
@@ -186,3 +222,6 @@ SetupResult runWifiSetup() {
   while (!anyButton() && millis() - t2 < 60000) delay(20);
   return SetupResult::Saved;
 }
+
+SetupResult runWifiSetup() { return setupFromPhone(nullptr); }
+SetupResult runCitySetup(String &query) { return setupFromPhone(&query); }

@@ -31,6 +31,11 @@ struct String : std::string {
   String substring(int a, int b) const { return substr(a, b - a); }
   bool isEmpty() const { return empty(); }
   int indexOf(char ch, int from) const { return (int)find(ch, from); }
+  int indexOf(const String &s) const { return (int)find(s); }
+  void trim() {
+    erase(0, find_first_not_of(" \r\n\t"));
+    erase(find_last_not_of(" \r\n\t") + 1);
+  }
   void remove(int i) { erase(i); }
   bool startsWith(const char *s) const { return find(s) == 0; }
 };
@@ -54,6 +59,12 @@ struct Device {
   int interruptPin = -1;
   void (*fallingEdge)() = nullptr;
   String events = "[]";
+  int network = -1, weatherCode = 200;
+  String ipLocation, cityQuery, cityResults, forecast;
+  bool hotspot = false;
+  String form;
+  int submitStatus = 0;
+  std::vector<String> weatherRequests;
   std::map<std::string, std::vector<uint8_t>> flash;
   std::vector<Press> presses;
   std::vector<int> tones;
@@ -62,6 +73,7 @@ struct Device {
   Frame panel{};
   std::vector<Frame> frames;
   std::vector<Frame> scans;  // individual drives, before the final HOLD
+  std::array<int16_t, 40000> netDrive{};
   std::vector<size_t> holds;
   uint32_t scanMs = 0;
   std::vector<uint32_t> toneTimes;

@@ -74,7 +74,7 @@ Saved passwords are stored unencrypted in the board's flash. Anyone holding the 
 ## 4. Using it
 
 The **status bar** runs across the top of the screen.
-- On the left, filled signal bars indicate a fresh calendar and outlined bars indicate stale data. **zZ** is the sleep indicator. During a reminder, this space shows a bell, the minutes left and the start time.
+- On the left, filled signal bars indicate a fresh calendar and outlined bars indicate stale data. **zZ** indicates sleep. Classic and Door sign can use this space for the temperature and a short weather label when it fits. A reminder takes priority and shows a bell, minutes left and start time.
 - On the right, choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound → Battery**. The bar changes immediately. A lightning bolt appears when a computer is connected over USB. With no battery, all three layouts read **USB**.
 
 **Awake or asleep?** The small **green LED** lights up while the badge is awake, including during sync, drawing, playback and menu navigation. The screen holds the last image through deep sleep, even during a countdown.
@@ -129,6 +129,7 @@ The **status bar** runs across the top of the screen.
 | Settings → Updates → Automatic | Once a day, after a sync, install a newer firmware from GitHub Releases with 30%+ battery or on the cable. Updates wait while a reminder is imminent or visible and during meetings. |
 | Settings → Updates → Check now | Look for a newer firmware right away and offer to install it |
 | Settings → Updates → Version | The firmware running now |
+| Settings → Weather | Enable weather, see the city, correct it by QR code, locate by IP, refresh the forecast or view sources |
 | Battery | Chart of the charge over the last days, with time on the cable marked. A point is saved only when the badge wakes up anyway (syncs, meetings, buttons), so it costs no extra battery. The history starts over if the battery runs completely flat. |
 | Info | Battery, last and next sync, meeting counts, last error |
 
@@ -140,9 +141,29 @@ Settings, per-meeting choices, saved networks and the calendar link are saved in
 
 Each animated step has up to six poses. A new press can skip to the last pose. A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. With **None** selected, this uses two ordinary screen updates. Scheduled syncs and countdown ticks never play the animation.
 
-The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A changed pixel gets up to eight short drive pulses toward its latest color. Each step ends with an idle scan and the menu still does a full clean after 20 changes.
+The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A full transition takes eight short pulses. If a pixel reverses after two pulses, for example, it gets two pulses back. Each step ends with an idle scan. The menu does a full refresh after 20 changes.
+
+Leaving **3D drop** clears the icon column with a brief black and white pass using the regular list refresh. This happens even on timeout or when switching away from **3D drop**. The normal full status repaint follows. The brief flash on the left is intentional.
 
 Fast e-paper updates are experimental. [InkBoy warns about image retention and possible panel damage](https://github.com/kuslota/InkBoy#readme). The long-term effect on this badge is unknown. Choose **None** to disable the short animation pulses. The examples in the README illustrate the poses, and their timing can differ from a real panel.
+
+### Weather and time of day
+
+Open **Settings → Weather** and tap **BOOT** on **Weather** to turn it on. It starts off, including on badges upgraded from older firmware. The first lookup uses the connection's public IP address to estimate a city. You can view the city and region under **City**.
+
+1. If the estimate is wrong, select **Change city** and scan the QR code on the badge. This joins the badge's temporary Wi-Fi hotspot. Open [the local setup page](http://192.168.4.1) if your phone does not open it automatically.
+2. Enter a city, optionally followed by a comma and region. The badge closes the hotspot and uses a saved network to look up the name.
+3. Pick a match on the badge with **PWR** and confirm with **BOOT**. The choice is saved separately for each network. **Locate by IP** repeats automatic detection. **Refresh** keeps the selected city and fetches a new forecast.
+
+Tintinha combines morning, afternoon and night with nine weather conditions. The forecast's daylight flag distinguishes day from night. Noon comes from the calendar's time zone. Without a valid forecast, the morning starts at 05:00, afternoon at 12:00 and night at 18:00. The badge hides the temperature and weather symbols until data returns. Time changes the scene without adding a clock to the display.
+
+The badge stores 24 hourly estimates. After three hours it can refresh them on the next successful calendar sync. Pending reminders and imminent meeting alerts take precedence. Changes to cached conditions wake the display without a separate Wi-Fi connection. With manual sync enabled, use **Sync now** or **Weather → Refresh** when you want fresh data. A failed request keeps unexpired weather for the same city and leaves calendar alerts alone.
+
+#### Privacy and sources
+
+[IPWhois](https://ipwhois.io/documentation) sees your public IP during automatic detection. A manual search sends the entered name to [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), which uses [GeoNames](https://www.geonames.org/export/). Forecast requests send the city's coordinates rounded to two decimal places to [Open-Meteo](https://open-meteo.com/en/docs). The badge never includes network credentials, SSIDs or calendar data in these requests. Turning off Weather stops these requests. Forgetting a network also removes its city and forecast.
+
+Weather data from [Open-Meteo](https://open-meteo.com/) is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tintinha rounds temperatures to whole degrees Celsius and groups weather codes into illustrated conditions. Wind at 32 km/h or above gets its own scene in otherwise dry, clear or cloudy conditions. The built-in forecast endpoint is for [non-commercial use](https://open-meteo.com/en/terms).
 
 ### Reminders before a meeting
 
@@ -168,14 +189,14 @@ Open **Settings → Ringtones**, then **Reminders** or **Start**. Browse silentl
 
 ### Finishing a meeting early
 
-While the badge shows **In a meeting**, tap **BOOT** and release it. When **Meeting over?** appears, tap **BOOT** again to confirm. Press **PWR** or wait 10 seconds to cancel. The prompt expires when the meeting ends, even if another starts immediately. To sync during a meeting, use **PWR → Sync now**.
+While the badge shows **In a meeting**, tap **BOOT** and release it. The **Meeting over?** menu opens with **OK** selected. Tap **BOOT** again to confirm. Tap **PWR** to move to **Cancel**, then **BOOT** to select it. Holding **BOOT** also cancels. The prompt expires after ten seconds or at the scheduled end, whichever comes first. Moving the selection does not extend that window. To sync during a meeting, use **PWR → Sync now**.
 
 Confirmation removes that occurrence from the badge, even offline. The badge shows **Free** or the next meeting already in progress. Google Calendar, guests and your choices for the rest of a recurring series are unchanged. The badge remembers the last 48 confirmed occurrences by series key and start time so a sync or restart won't bring them back.
 
 ## How it saves battery
 
 - **Waking:** the board sleeps almost all the time. The PCF85063 RTC chip wakes it for reminders, optional countdown updates and the start and end of each meeting that alerts. These wakes use Wi-Fi only if a sync is also due.
-- **Syncing:** Wi-Fi turns on only for calendar syncs. That's every 30 minutes during work hours, then once at the start of the next workday.
+- **Background sync** uses Wi-Fi every 30 minutes during work hours by default, then at the start of the next workday. Optional weather requests use the same connection. Explicit actions such as changing the city or checking for updates can turn on Wi-Fi immediately.
 - **Fast reconnect:** it remembers the Wi-Fi access point and channel, so reconnecting skips the network scan.
 - **Screen:** it redraws only when what it shows actually changes. The panel and the audio chip have their power cut during sleep.
 
@@ -220,11 +241,13 @@ pio run
 bash test/simulate.sh .pio/screens
 ```
 
-The tests run the reminder scheduler and the badge's wake, menu, drawing and audio code with a simulated clock, calendar and peripherals. The optional output directory receives 200 × 200 PBM screens, intermediate poses and mono WAV recordings from the firmware's 32 kHz audio output. An independent per-pixel check validates the motion masks, pulse count and final hold. No board, calendar credentials or USB upload are needed. The tests can't measure physical button timing, e-paper ghosting, speaker volume or radio performance.
+Use `bash test/simulate.sh .pio/screens-en en` for English captures like the ones in the README. The simulator runs the wake, menu, drawing, weather and audio code with simulated peripherals, a fictional calendar and local HTTP fixtures. The optional output directory receives 200 × 200 PBM screens, intermediate poses and mono WAV recordings from the firmware's 32 kHz audio output.
+
+An independent per-pixel check validates the motion masks, pulse counts and final hold. It checks for zero net drive after a complete rotation and an interrupted reversal. The tests also cover the column cleanup on exit, 27 weather scenes, per-network city selection, outages, reminder timing and both confirmation choices. They require no board, calendar credentials or USB upload. They cannot measure physical button timing, e-paper ghosting, speaker volume or radio performance.
 
 ## Tintinha
 
-Tintinha is a little ink drop. Her mood follows your calendar, battery and Wi-Fi:
+Tintinha is a little ink drop. Her mood follows your calendar, battery and Wi-Fi. The [weather scenes](#weather-and-time-of-day) add props to her normal, happy and sleeping expressions.
 
 | Mood | When |
 | --- | --- |
@@ -239,6 +262,6 @@ Tintinha is a little ink drop. Her mood follows your calendar, battery and Wi-Fi
 | Happy | 2 hours or more free ahead |
 | Normal | Anything else |
 
-She only changes when the badge wakes up anyway, plus a few extra wakes a day (start and end of work hours, 16:00, midnight and 2 hours before a meeting).
+The badge checks these moods at the start and end of work hours, at 16:00, at midnight and two hours before a meeting. Enabling Weather adds checks when the period or cached forecast changes.
 
 The holidays are those of the country that goes with the language: Português = Brazil, English = USA (federal), Español = Spain (national), Français = France, Deutsch = Germany (national), 中文 = China. Chinese lunar holidays come from a table that covers 2025 to 2035. Costumes: party hat (New Year), Santa hat (Christmas), carnival mask, bunny ears (Easter), a flag (civic holidays), hard hat (Labor Day), balloon, flower, crown (Reyes), red lantern (Spring Festival, Mid-Autumn) and sunglasses (other days off).

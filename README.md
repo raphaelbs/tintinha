@@ -1,109 +1,124 @@
 <h1 align="center">Tintinha</h1>
 
-<p align="center">Uma gotinha de tinta que acompanha seu Google Agenda num crachá de papel eletrônico.</p>
+<p align="center">A tiny ink drop that wears headphones when you're in a meeting.</p>
 
 <p align="center">
-  <img src="docs/lembrete.png" width="30%" alt="Tintinha livre, com um sino e a contagem de 10 minutos até a reunião das 10h">
-  <img src="docs/reuniao.png" width="30%" alt="Tintinha de fones diz Foco! durante a reunião de produto">
-  <img src="docs/cansada.png" width="30%" alt="Na terceira reunião seguida, a Tintinha sua e diz Cansei...">
+  <img src="docs/lembrete.png" width="30%" alt="Tintinha is free, with ten minutes to go before a 10 AM product review">
+  <img src="docs/reuniao.png" width="30%" alt="Tintinha puts on headphones and shows the meeting end time">
+  <img src="docs/cansada.png" width="30%" alt="Tintinha looks tired after three meetings in a row">
 </p>
 
 <p align="center">
-  <a href="SETUP.md">Guia de instalação em inglês</a> ·
-  <a href="SETUP.md#updates-over-wi-fi">Atualizações por Wi-Fi</a> ·
-  <a href="SETUP.md#testing-before-a-push">Simulador</a>
+  <a href="SETUP.md">Build your badge</a> ·
+  <a href="https://github.com/raphaelbs/tintinha/releases/latest">Latest firmware</a> ·
+  <a href="SETUP.md#testing-before-a-push">Run the simulator</a>
 </p>
 
-Quando a Tintinha põe os fones, quem passa pela sua mesa vê que você está em reunião e a que horas ela termina. Na terceira reunião seguida, a gotinha já está suando. Se a conversa acabar mais cedo, dois toques tiram os fones.
+Tintinha is a desk sign for Google Calendar. Put the 1.54-inch e-paper badge on your desk or by your door. People walking by can see when you'll be free, and you can hear a reminder before your next call. By the third meeting in a row, even the ink drop needs a break.
 
-Para ativar o tema, aperte **PWR**, vá até **Ajustes → Tela e som → Tema** e toque em **BOOT** até aparecer **Tintinha**.
+The badge downloads your schedule over Wi-Fi, then uses its own clock for reminders and meeting changes. The screen stays readable while the board sleeps. Once your calendar has synced, a Wi-Fi outage won't silence reminders for the meetings it already knows about.
 
-## Uma reunião às 10h
+## Get started
 
-| Quando | O que acontece no crachá |
+- **Building your first badge?** The [setup guide](SETUP.md) walks you through the [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), the [Google Apps Script relay](relay/Code.gs) and Wi-Fi setup from your phone.
+- **Already running v1.2.1 or later?** Open **Settings → Updates → Check now** and choose **Install**. After the restart, tap **PWR** to see the version in the lower-right corner of the menu. **Settings → Updates → Version** shows it in larger type.
+- **Want the ink drop?** Choose **Settings → Screen & sound → Theme → Tintinha**. Choose **Classic** for a text schedule or **Door sign** for large **COME IN** and **BUSY** messages. Turn off **Show titles** to keep meeting names private.
+
+## Two buttons
+
+| Button | On the status screen | In a menu |
+| --- | --- | --- |
+| Tap **PWR** | Open the menu | Move down |
+| Hold **PWR** | Open the menu | Move up |
+| Tap **BOOT** | Sync while free, or ask to finish the current meeting | Select |
+| Hold **BOOT** | Enter USB mode for 60 seconds | Go back |
+
+### A 10 AM meeting
+
+Reminders are off by default. Open **Settings → Reminders → Count** and tap **BOOT** twice. The first two reminders are already set to **10 minutes** and **1 minute** before the meeting. You can set up to five, each from 1 to 60 minutes ahead.
+
+| Time | What happens |
 | --- | --- |
-| 9h50 | A Tintinha ainda está livre. O toque **Gotas** avisa que faltam 10 minutos. A barra mostra o sino, **10 min** e **10:00**. |
-| 9h51 a 9h58 | Os minutos vão diminuindo na barra, em silêncio. |
-| 9h59 | O sino fica preenchido e toca o último lembrete. |
-| 10h | Soa o toque **Chamada**. Ela coloca os fones, diz “Foco!” e mostra até quando você estará em reunião. |
-| Terminou antes? | Toque em **BOOT**, espere “A reunião acabou?” e toque em **BOOT** de novo. Para cancelar, aperte **PWR** ou espere 10 segundos. |
+| 09:50 | The **Drops** chime plays. A bell, **10 min** and **10:00** take the place of the signal and sleep icons. |
+| 09:51–09:58 | The countdown changes silently each minute, without turning on Wi-Fi. |
+| 09:59 | The bell fills in and the last reminder plays. |
+| 10:00 | The **Call** chime plays. Tintinha puts on her headphones and shows when the meeting ends. |
 
-Os lembretes começam desligados. Para receber os dois do exemplo, vá em **Ajustes → Lembretes → Quantidade** e toque duas vezes em **BOOT**. Os horários de 10 e 1 minuto antes já vêm preenchidos. Você pode configurar até cinco lembretes, de 1 a 60 minutos antes.
+To save battery, turn off **Settings → Reminders → Countdown**. You'll see the reminder number, such as **1/2**, alongside the start time. Use **Meetings** to choose which calendar events should change your status and trigger alerts.
 
-Do primeiro aviso até a reunião, o sino e a contagem ocupam o espaço dos ícones de rede e repouso. O crachá acorda a cada minuto para atualizar a barra, sem precisar de Wi-Fi. Para poupar bateria, desligue **Ajustes → Lembretes → Contagem**. A barra passa a indicar qual aviso chegou, por exemplo **1/2**, junto da hora da reunião.
+**Finished early?** Tap **BOOT** to open [Meeting over?](docs/meeting-over.png). **OK** is selected, so a second tap of **BOOT** takes the headphones off. To cancel, tap **PWR** to highlight **Cancel**, then tap **BOOT**. Holding **BOOT** or waiting ten seconds also cancels.
 
-Em **Reuniões**, você escolhe quais compromissos mudam seu status. Encerrar cedo vale só para aquela ocorrência no crachá. O Google Agenda e os próximos encontros da série ficam intactos. Se outra reunião já estiver em andamento, a Tintinha continua de fones.
+This only ends the current occurrence on your badge. Your calendar, guests and future meetings stay unchanged. If another meeting is already in progress, Tintinha keeps her headphones on.
 
-## Uma gota a cada clique
+## Rain in the morning, clear skies by lunch
 
 <p align="center">
-  <img src="docs/gota-3d.gif" width="30%" alt="No carrossel vertical, Ajustes desce, vira uma gota e respinga ao pousar">
-  <img src="docs/gota.gif" width="30%" alt="Uma gota com o ícone selecionado cai do alto e respinga no centro do Menu">
-  <img src="docs/giro-3d.gif" width="30%" alt="Os ícones de Ajustes giram em perspectiva e o de Toques vem para a frente">
+  <img src="docs/morning.png" width="30%" alt="A rainy morning at 18 degrees Celsius, with a mug and umbrella">
+  <img src="docs/afternoon.png" width="30%" alt="A sunny afternoon at 28 degrees Celsius, with sunglasses and a flower">
+  <img src="docs/night.png" width="30%" alt="A cloudy night at 15 degrees Celsius, with a crescent moon and a lantern">
 </p>
 
-O **Menu** e os **Ajustes** funcionam como um carrossel. O ícone grande no centro é a opção selecionada. Toque em **PWR** para avançar ou segure para ir à opção anterior. **BOOT** abre a opção e, se você segurar, volta uma tela.
+Turn on **Settings → Weather** to give Tintinha 27 scenes. Morning, afternoon and night each have a drawing for clear skies, a few clouds, overcast skies, fog, drizzle, rain, thunderstorms, snow and wind. She carries coffee in the morning, a flower in the afternoon and a lantern at night. Meetings, holidays and battery warnings still get their own expressions.
 
-Em **Ajustes → Tela e som → Efeito do menu**, toque em **BOOT** até aparecer o efeito que você quer. Segure **BOOT** para voltar aos Ajustes e experimente com **PWR**.
+Weather is off by default. When you enable it, [IPWhois](https://ipwhois.io/documentation) estimates the city from your public IP address. If it picks the wrong city, open [**Weather → Change city**](docs/weather-settings.png), scan the QR code, type the city on your phone and choose a match on the badge. Tintinha remembers your choice for each Wi-Fi network.
 
-- **Gota 3D** gira o carrossel na vertical. Um toque traz o próximo ícone de cima. Ele cresce, vira uma gota e respinga ao pousar. Segure **PWR** para subir.
-- **Gota** faz o ícone cair no centro, com as opções vizinhas nas laterais.
-- **Giro 3D** traz os ícones das laterais para a frente em perspectiva.
-- **Nenhum** é a opção inicial. A atualização preserva o efeito que você já escolheu.
+[Open-Meteo](https://open-meteo.com/en/docs) supplies hourly forecasts for the city's rounded coordinates. City search uses [GeoNames](https://www.geonames.org/) through [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api). The badge keeps your Wi-Fi name, password and calendar out of these requests. [How location, caching and attribution work](SETUP.md#weather-and-time-of-day).
 
-As animações acima mostram os quadros do simulador em ritmo ilustrativo. O [modo rápido do painel](SETUP.md#menu-effects) é experimental. Se perceber rastros, escolha **Nenhum**.
+## A drop with every tap
 
-## Um toque para sincronizar
+<p align="center">
+  <img src="docs/gota-3d.gif" width="30%" alt="The Settings icon tilts forward, drops and splashes in the vertical carousel">
+  <img src="docs/gota.gif" width="30%" alt="The selected menu icon drops into the center and splashes">
+  <img src="docs/giro-3d.gif" width="30%" alt="The Settings carousel turns sideways to bring Ringtones to the front">
+</p>
 
-Com o crachá em repouso, fora de uma reunião, toque em **BOOT**. Uma gotinha vira duas setas e a barra mostra **Sincronizando** enquanto a Tintinha busca a agenda. Se houver um lembrete, a animação ocupa só o lugar do sino. Você continua vendo quanto tempo falta e a hora da reunião.
+Under **Settings → Screen & sound → Menu effect**, tap **BOOT** to cycle through **None**, **3D drop**, **Ink drop** and **3D spin**. Hold **BOOT** to return and try it with **PWR**. In **3D drop**, a tap brings the next icon down from above. Hold **PWR** to move back up.
 
-Em **Ajustes → Tela e som → Bateria**, toque em **BOOT** para alternar entre **Ambos**, **Porcentagem** e **Ícone**. A barra muda na hora. O crachá salva a preferência quando você sai do menu.
+Fast animation is [experimental](SETUP.md#menu-effects). The badge briefly clears the drop's column when you exit the vertical carousel. If an outline lingers, select **None**, the default. The simulator shows the intended frames, and a physical panel may look different.
 
 <details>
-<summary><strong>Ver a sincronização, o lembrete e as opções de bateria</strong></summary>
+<summary><strong>Sync feedback and battery display</strong></summary>
 
 <p align="center">
-  <img src="docs/sincronizar.gif" width="30%" alt="Ao tocar em BOOT, uma gota vira duas setas ao lado de Sincronizando">
-  <img src="docs/sincronizar-lembrete.gif" width="30%" alt="As setas substituem o sino e mantêm 10 min e 10:00 na barra">
-  <img src="docs/bateria.gif" width="30%" alt="A opção Bateria alterna entre ambos, só a porcentagem e só o ícone">
+  <img src="docs/sincronizar.gif" width="30%" alt="A drop turns into sync arrows after a tap of BOOT">
+  <img src="docs/sincronizar-lembrete.gif" width="30%" alt="The sync arrows replace the bell while the countdown stays visible">
+  <img src="docs/bateria.gif" width="30%" alt="The battery setting cycles through Both, Percentage and Icon">
 </p>
+
+Tap **BOOT** while free. A drop turns into arrows before Wi-Fi connects. During a reminder, only the bell changes, leaving the countdown and meeting time visible.
+
+Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage** or **Icon**. The top bar changes immediately.
 
 </details>
 
-## Escolha o toque da Tintinha
-
-Em **Ajustes → Toques**, escolha **Lembretes** ou **Início**. Percorra a [lista de toques](docs/pulso.png) em silêncio com **PWR**. Toque em **BOOT** para escolher e ouvir. Qualquer botão interrompe o som. A escolha fica salva ao sair do menu.
-
-| Toque | Como soa |
-| --- | --- |
-| Gotas | Três notas que sobem, duas vezes. É o padrão dos lembretes e dura 2,3 s. |
-| Chamada | Duas notas que descem, três vezes. É o padrão do início da reunião e dura cerca de 3,5 s. |
-| Pulso | Quatro sequências de duas notas curtas e uma longa. Dura 5,4 s. |
-| Curto | O aviso original, de uma nota para lembretes e duas para o início. |
-| Silencioso | Só o aviso na tela. Vale apenas para o tipo de aviso escolhido. |
-
 <details>
-<summary><strong>Por que ela pediu uma recarga? E de onde veio o confete?</strong></summary>
+<summary><strong>Pick a sound for each alert</strong></summary>
 
-<p align="center">
-  <img src="docs/fome.png" width="30%" alt="Tintinha com fome pede para carregar a bateria">
-  <img src="docs/sexta.png" width="30%" alt="Tintinha joga confete e comemora a sexta-feira">
-  <img src="docs/natal.png" width="30%" alt="Tintinha com gorro de Natal no feriado">
-</p>
+Open **Settings → Ringtones** and choose **Reminders** or **Start**. Browse the [sound list](docs/pulso.png) silently with **PWR**. Tap **BOOT** to select and preview a sound. Either button stops playback.
 
-Com menos de 20% de bateria, ela fica com fome. Na sexta, a partir das 16h, tem confete. Nos feriados, ela se fantasia de acordo com o país do idioma escolhido. Fora do expediente, ela tira uma soneca.
-
-[Veja todos os humores e feriados](SETUP.md#tintinha).
+| Sound | What you'll hear |
+| --- | --- |
+| Drops | Three rising notes, twice. The default reminder lasts about 2.3 seconds. |
+| Call | Three falling notes, three times. The default start alert lasts about 3.5 seconds. |
+| Pulse | Four groups of three short notes and a long note, about 5.4 seconds in all. |
+| Short | One note for a reminder or two for a meeting start. |
+| Silent | The screen changes without sound for that alert. |
 
 </details>
 
-## Coloque a sua para funcionar
+<details>
+<summary><strong>Why is she hungry? And where did the confetti come from?</strong></summary>
 
-O crachá usa a placa [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.com/esp32-s3-epaper-1.54.htm). Uma [integração em Google Apps Script](relay/Code.gs) reúne as agendas pessoal e de trabalho. O relógio da placa acorda o crachá nos horários programados. Depois da sincronização, os lembretes funcionam até sem Wi-Fi.
+<p align="center">
+  <img src="docs/fome.png" width="30%" alt="At ten percent battery, Tintinha asks for a charge">
+  <img src="docs/sexta.png" width="30%" alt="Tintinha throws confetti on Friday afternoon">
+  <img src="docs/natal.png" width="30%" alt="Tintinha wearing a Santa hat on Christmas Day">
+</p>
 
-- **Primeiro uso** — siga o [guia de configuração](SETUP.md) para conectar a agenda e cadastrar o Wi-Fi pelo celular.
-- **Crachá já configurado** — abra **Ajustes → Atualizações → Verificar agora** e escolha **Instalar** quando houver uma versão nova.
-- **Versão instalada** — aperte **PWR**. A versão fica no canto inferior direito do **Menu** e dos **Ajustes**. Para ler em tamanho maior, abra **Ajustes → Atualizações → Versão**.
-- **Na porta ou na mesa** — desative **Mostrar títulos** para preservar a privacidade. Quem prefere letras grandes pode escolher o tema **Placa**.
+Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holidays she dresses for the occasion, based on the selected language. Outside working hours she takes a nap. [Meet all her moods](SETUP.md#tintinha).
 
-As telas acima saíram do [simulador](test/simulate.sh) com uma agenda fictícia. O GitHub [compila o firmware e roda os testes](.github/workflows/release.yml) antes de publicar cada atualização.
+</details>
+
+## Before a release
+
+The [simulator](test/simulate.sh) runs the firmware with a fictional calendar, simulated buttons and a 200 × 200 display. It produced every screen on this page. The [release workflow](.github/workflows/release.yml) builds the ESP32 firmware and runs the tests before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi).

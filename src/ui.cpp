@@ -20,6 +20,7 @@ bool uiCharging = false;
 bool uiSyncing = false;
 static bool epdPowered = false;
 static bool shownKnown = false;  // display buffer == what the panel shows
+static bool dropShown = false;  // remember the strip even if a submenu changes the effect
 static int partialCount = 0;
 
 // ---------------------------------------------------------------- fast mask updates
@@ -150,6 +151,7 @@ void epdOn() {
   display.setRotation(0);
   epdPowered = true;
   shownKnown = false;
+  dropShown = false;
   partialCount = 0;
 }
 
@@ -185,9 +187,10 @@ static void present(bool full, const std::function<void()> &draw) {
   else fullRefresh();
 }
 
-// InkBoy's monochrome approach: a change earns eight short pulses toward
-// the new color. Reversing a pixel replaces its old target. Three bit planes
-// count down the seven remaining pulses for eight pixels at a time.
+// Three bit planes count the outstanding pulses for eight pixels at a time.
+// A full transition takes eight scans. If we reverse with p left, we only
+// need to undo the 8-p scans already sent. After this scan that leaves 7-p
+// (invert all three bits). Restarting at seven biases the moving edges.
 static bool motionScan(uint8_t *counts) {
   bool any = false;
   for (int i = 0; i < FRAME_BYTES; i++) {
@@ -197,9 +200,9 @@ static bool motionScan(uint8_t *counts) {
     const uint8_t pending = lo | mid | hi;
     const uint8_t drive = pending | changed;
     const uint8_t borrow = pending & ~lo;
-    hi = (hi ^ (borrow & ~mid)) | changed;
-    mid = (mid ^ borrow) | changed;
-    lo = (lo ^ pending) | changed;
+    hi ^= (borrow & ~mid) | changed;
+    mid ^= borrow | changed;
+    lo ^= drive;
     maskB[i] = drive & ~target;
     maskW[i] = drive & target;
     prevFrame[i] = target;
@@ -211,6 +214,11 @@ static bool motionScan(uint8_t *counts) {
 
 constexpr int MOTION_STEPS = 6;
 
+static void watchMenuKeys(const void *) {
+  pollMenuPress();
+  delay(1);
+}
+
 // One bounded burst per click. Only the carousels can queue the next
 // menu press and skip ahead. BOOT feedback must not consume menu input.
 static bool animateTransition(const std::function<void(int)> &draw, bool inMenu, int firstPose = 1) {
@@ -219,7 +227,7 @@ static bool animateTransition(const std::function<void(int)> &draw, bool inMenu,
   if (!counts) return false;
   partialCount++;
   memcpy(prevFrame, display._buffer, FRAME_BYTES);
-  if (inMenu) display.epd2.setBusyCallback([](const void *) { pollMenuPress(); delay(1); });
+  if (inMenu) display.epd2.setBusyCallback(watchMenuKeys);
   fastBegin(FRAMES_MOTION);
   for (int pose = firstPose; pose <= MOTION_STEPS; pose++) {
     if (inMenu && pollMenuPress()) pose = MOTION_STEPS;
@@ -462,9 +470,24 @@ static void drawStatusBar(const char *title = nullptr, const View *view = nullpt
     }
     // Status screens are the last thing drawn before deep sleep, so they carry
     // the sleep mark. (While awake, the green LED is on.)
-    useFont(Font::Bold);
-    at(32, 15);
-    put("zZ");
+    if (view && view->conditions.known() && cfg.theme != THEME_PET) {
+      const auto &c = view->conditions;
+      char temp[12];
+      snprintf(temp, sizeof temp, "%d°C", (int)c.celsius);
+      useFont(Font::Bold);
+      at(32, 15);
+      put(temp);
+      const char *label = tr((Str)(S_WX_CLEAR + (int)c.sky - 1));
+      useFont(Font::Compact);
+      if (curX + 6 + textWidth(label) < right - 3) {
+        at(curX + 6, 14);
+        put(label);
+      }
+    } else {
+      useFont(Font::Bold);
+      at(32, 15);
+      put("zZ");
+    }
   }
   if (number || pct < 0) {
     useFont(Font::Regular);
@@ -502,7 +525,12 @@ uint32_t viewHash(const View &v) {
   h = fnv(h, &cfg.lang, 1);
   h = fnv(h, &cfg.theme, 1);
   h = fnv(h, &cfg.batteryDisplay, 1);
+  h = fnv(h, &cfg.weatherEnabled, 1);  // even the offline fallback has its own props
   h = fnv(h, &v.mood, 1);
+  h = fnv(h, &v.period, 1);
+  h = fnv(h, &v.conditions.sky, 1);
+  h = fnv(h, &v.conditions.celsius, 1);
+  h = fnv(h, &v.conditions.daylight, 1);
   if (v.reminders.start) {
     h = fnv(h, &v.reminders.start, sizeof v.reminders.start);
     const uint8_t minutes = cfg.countdown ? v.reminders.minutesLeft(v.now) : 0;
@@ -772,7 +800,9 @@ static void drawCostume(Costume c, int cx, int cy) {
   }
 }
 
-static void drawPet(Mood m, Costume costume, int cx, int cy) {
+#include "weather_art.h"
+
+static void drawPet(Mood m, Costume costume, int cx, int cy, bool scene) {
   // ground shadow
   display.drawFastHLine(cx - 24, cy + 37, 49, BLK);
   for (int x = cx - 32; x <= cx + 32; x += 3) display.drawPixel(x, cy + 39, BLK);
@@ -837,6 +867,7 @@ static void drawPet(Mood m, Costume costume, int cx, int cy) {
   // extras around her
   switch (m) {
     case Mood::Sleep:
+      if (scene) break;
       useFont(Font::Bold), textColor(BLK);
       at(cx + 34, cy - 30), put("z");
       useFont(Font::Large), at(cx + 46, cy - 46), put("Z");
@@ -866,7 +897,9 @@ static void drawPet(Mood m, Costume costume, int cx, int cy) {
       display.fillTriangle(cx + 46, cy - 34, cx + 56, cy - 34, cx + 44, cy - 12, BLK);
       break;
     case Mood::Party: confetti(cx, cy); break;
-    case Mood::Happy: sparkle(cx + 46, cy - 40), sparkle(cx - 50, cy - 30); break;
+    case Mood::Happy:
+      if (!scene) { sparkle(cx + 46, cy - 40); sparkle(cx - 50, cy - 30); }
+      break;
     default: break;
   }
   drawCostume(costume, cx, cy);
@@ -889,8 +922,17 @@ static void drawPetView(const View &v) {
   display.fillScreen(WHT);
   drawStatusBar(v);
   const int cx = 112, cy = 102;
-  drawPet(v.mood, v.holiday.costume, cx, cy);
-  speechBubble(tr((Str)(S_MOOD_NORMAL + (int)v.mood)), cx - 38, cy - 36);
+  // Keep headphones, battery and network warnings, holidays and Friday
+  // celebrations recognizable. They still get the temperature beside them.
+  const bool scene = cfg.weatherEnabled &&
+      (v.mood == Mood::Normal || v.mood == Mood::Happy || v.mood == Mood::Sleep);
+  if (scene) weatherArt::sky(v.period, v.conditions.sky);
+  drawPet(v.mood, v.holiday.costume, cx, cy, scene);
+  if (scene) weatherArt::dress(v, cx, cy);
+  if (v.conditions.known()) weatherArt::reading(v.conditions);
+  const Str message = scene && v.mood != Mood::Sleep ? (Str)(S_MORNING + (int)v.period)
+                                                     : (Str)(S_MOOD_NORMAL + (int)v.mood);
+  speechBubble(tr(message), cx - 38, cy - 36);
 
   // status below her
   textColor(BLK);
@@ -1016,7 +1058,8 @@ static void drawReminder(const View &v, int right) {
   put(label);
 }
 
-static void drawEndPrompt(const Event &meeting) {
+static void drawEndPrompt(const View &prompt) {
+  const Event &meeting = *prompt.cur;
   display.fillScreen(WHT);
   drawStatusBar(tr(S_MEETINGS));
   textColor(BLK);
@@ -1035,17 +1078,23 @@ static void drawEndPrompt(const Event &meeting) {
   display.drawFastHLine(8, 115, 184, BLK);
 
   for (int i = 0; i < 2; i++) {
-    const int y = 125 + 36 * i;
-    const char *key = i ? "PWR" : "BOOT";
-    if (i) display.drawRoundRect(8, y, 60, 28, 5, BLK);
-    else display.fillRoundRect(8, y, 60, 28, 5, BLK);
-    useFont(Font::Bold);
-    textColor(i ? BLK : WHT);
-    at(38 - textWidth(key) / 2, y + 20);
-    put(key);
-    textColor(BLK);
-    at(80, y + 20);
-    put(tr(i ? S_CANCEL : S_CONFIRM));
+    const int y = 123 + 35 * i;
+    const bool selected = prompt.endChoice == i;
+    const uint16_t ink = selected ? WHT : BLK;
+    if (selected) display.fillRoundRect(8, y, 184, 32, 6, BLK);
+    for (int d = -1; d <= 1; ++d) {
+      if (i == 0) {
+        display.drawLine(19, y + 16 + d, 24, y + 21 + d, ink);
+        display.drawLine(24, y + 21 + d, 34, y + 11 + d, ink);
+      } else {
+        display.drawLine(21, y + 11 + d, 32, y + 22 + d, ink);
+        display.drawLine(21, y + 22 + d, 32, y + 11 + d, ink);
+      }
+    }
+    useFont(selected ? Font::Bold : Font::Regular);
+    textColor(ink);
+    at(46, y + 22);
+    put(tr(i ? S_CANCEL : S_OK));
   }
 }
 
@@ -1059,7 +1108,7 @@ static void drawView(const View &v) {
       else if (v.screen == Screen::Free) drawFree(v);
       else drawBusy(v);
       break;
-    case Screen::ConfirmEnd: drawEndPrompt(*v.cur); break;
+    case Screen::ConfirmEnd: drawEndPrompt(v); break;
     case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(S_PRESS_BOOT)); break;
     case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;
     case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;
@@ -1068,7 +1117,9 @@ static void drawView(const View &v) {
 
 void render(const View &v) {
   epdOn();
+  if (v.screen == Screen::ConfirmEnd) display.epd2.setBusyCallback(watchMenuKeys);
   present(true, [&] { drawView(v); });
+  display.epd2.setBusyCallback(nullptr);
   epdOff();
 }
 
@@ -1089,7 +1140,11 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
   uiSyncing = toSyncing;
   compose([&] { drawView(to); });
   uiSyncing = false;
-  fastScan(prevFrame, FRAMES_STATIC);
+  // Preserve a second tap even if it ends while the panel is still busy.
+  const bool prompt = to.screen == Screen::ConfirmEnd;
+  if (prompt) display.epd2.setBusyCallback(watchMenuKeys);
+  fastScan(prevFrame, prompt && from.screen == Screen::ConfirmEnd ? FRAMES_MENU : FRAMES_STATIC);
+  display.epd2.setBusyCallback(nullptr);
   shownKnown = true;
   epdOff();
 }
@@ -1358,6 +1413,7 @@ static void menuVersion() {
 }
 
 void drawCarousel(Str title, const MenuItem *items, int n, int cursor, bool full, int step) {
+  if (cfg.menuEffect == MenuEffect::Drop3D) dropShown = true;
   auto draw = [&](int pose) {
     display.fillScreen(WHT);
     drawStatusBar(tr(title));
@@ -1372,6 +1428,20 @@ void drawCarousel(Str title, const MenuItem *items, int n, int cursor, bool full
   };
   if (step && !full && cfg.menuEffect != MenuEffect::None && animateTransition(draw, true)) return;
   present(full, [&] { draw(MOTION_STEPS); });
+}
+
+void closeMenuDisplay() {
+  // A normal full refresh alone can leave the rim of the moving drop.
+  // Sweep its column once, like moving a list selection across those rows.
+  // The regular full status refresh follows, even after a menu timeout.
+  if (dropShown && shownKnown && fastBuffers()) {
+    for (uint16_t color : {BLK, WHT}) {
+      memcpy(prevFrame, display._buffer, FRAME_BYTES);
+      display.fillRect(0, BAR_H, 87, 181 - BAR_H, color);
+      fastScan(prevFrame, FRAMES_MENU);
+    }
+  }
+  epdOff();
 }
 
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full) {

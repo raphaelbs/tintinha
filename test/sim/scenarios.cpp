@@ -14,29 +14,41 @@ using sim::Frame;
 using sim::Press;
 
 void loadNetworks() {}
-int netCount() { return 0; }
-const WifiNet &netAt(int) { static WifiNet net{}; return net; }
+int netCount() { return board.network < 0 ? 0 : 2; }
+const WifiNet &netAt(int i) {
+  static const WifiNet nets[] = {{"Home-test", "pw-test"}, {"Office-test", "pw-test"}};
+  assert(i >= 0 && i < netCount());
+  return nets[i];
+}
 void forgetNet(int) {}
 const char *calendarUrl() { return "https://example.invalid/?t=test"; }
 static Frame atWifiStart;
 bool connectWifi() {
+  assert(!board.hotspot);
   atWifiStart = board.panel;
   board.connections++;
   delay(board.networkDelay);
+  if (board.network >= 0) {
+    st.wifiCached = board.online;
+    if (board.online) st.netIdx = board.network;
+  }
   return board.online;
 }
 void wifiOff() {}
-SetupResult runWifiSetup() { return SetupResult::Cancelled; }
+void addNet(const char *, const char *) { assert(false && "unexpected network change"); }
+void setCalendarUrl(const char *) { assert(false && "unexpected calendar change"); }
 
 constexpr uint32_t start = 1797858000;  // Monday 10:00 in UTC-3
 constexpr int boot = PIN_BTN_BOOT, pwr = PIN_BTN_PWR, alarm = PIN_RTC_INT;
 constexpr int reminderFrames = (2300 + 60) * 32, meetingFrames = (3460 + 60) * 32;
 static const char *output;
+static Lang sampleLanguage = LANG_PT;
 
 static String meeting(int offset, uint32_t key = 3141592653u, int duration = 1800) {
   char json[200];
-  snprintf(json, sizeof json, R"({"s":%u,"e":%u,"k":%u,"g":2,"t":"Reunião de produto"})",
-           start + offset, start + offset + duration, key);
+  const char *title = sampleLanguage == LANG_EN ? "Product review" : "Reunião de produto";
+  snprintf(json, sizeof json, R"({"s":%u,"e":%u,"k":%u,"g":2,"t":"%s"})",
+           start + offset, start + offset + duration, key, title);
   return json;
 }
 
@@ -71,6 +83,7 @@ static void wake(uint32_t time, int pin = alarm, std::vector<Press> presses = {}
   board.presses = presses;
   board.frames.clear();
   board.scans.clear();
+  board.netDrive.fill(0);
   board.holds.clear();
   board.fullRefreshes = 0;
   board.tones.clear();
@@ -101,7 +114,7 @@ static void init(const String &events, int count = 2, int theme = THEME_PET) {
   sim::ota = {};
   board.events = events;
   cfg = Settings{};
-  cfg.lang = LANG_PT;
+  cfg.lang = sampleLanguage;
   cfg.theme = theme;
   cfg.syncMin = 0;
   cfg.reminders.count = count;
@@ -133,10 +146,11 @@ static void checkTurn(const std::string &title, int initial, int firstScan, bool
   const std::string prefix = (still ? "still-" : cfg.menuEffect == MenuEffect::Spin ? "spin-" :
                               cfg.menuEffect == MenuEffect::Drop3D ? "drop3d-" : "") + title;
   const int direction = reverse ? -1 : 1;
-  assert(board.holds.size() == (still ? 0 : firstScan + 8u));
-  for (int i = 0; i < 7; i++) {
+  const int count = title == "main" ? 7 : 8;
+  assert(board.holds.size() == (still ? 0 : firstScan + count + 1u));
+  for (int i = 0; i < count; i++) {
     const Frame &from = board.frames.at(initial + i), &to = board.frames.at(initial + i + 1);
-    const std::string name = prefix + "-" + std::to_string((7 + direction * (i + 1)) % 7);
+    const std::string name = prefix + "-" + std::to_string((count + direction * (i + 1)) % count);
     assert(from != to);
     if (!reverse) capture(name, to);
     if (still) continue;
@@ -172,19 +186,21 @@ static void carousel(MenuEffect effect) {
   Buttons m;
   m.down(7); m.up(); m.select();  // wrap to Meetings, long PWR to Exit
   wake(start - 1100, pwr, m.presses);
-  assert(board.frames.size() == 10 && board.fullRefreshes == 2);
+  const int cleaning = effect == MenuEffect::Drop3D ? 2 : 0;
+  assert(board.frames.size() == 10u + cleaning && board.fullRefreshes == 2);
   assert(board.frames[0] == board.frames[7] && board.frames[6] == board.frames[8]);
   checkTurn("main", 0, 0);
   Buttons s;
-  s.settings(); s.down(7); s.up(); s.select(); s.back();
+  s.settings(); s.down(8); s.up(); s.select(); s.back();
   wake(start - 1050, pwr, s.presses);
-  assert(board.frames.size() == 15 && board.fullRefreshes == 2);
-  assert(board.frames[4] == board.frames[11] && board.frames[3] == board.frames[13]);
+  assert(board.frames.size() == 16u + cleaning && board.fullRefreshes == 2);
+  assert(board.frames[4] == board.frames[12] && board.frames[3] == board.frames[14]);
   checkTurn("settings", 4, 3);
   if (effect == MenuEffect::Spin || effect == MenuEffect::Drop3D) {
     Buttons rm, rs;
     rs.settings();
     for (int i = 0; i < 8; i++) { rm.up(); rs.up(); }
+    rs.up();
     rm.back(); rs.back(); rs.back();
     wake(start - 1000, pwr, rm.presses);
     checkTurn("main", 0, 0, true);
@@ -192,6 +208,44 @@ static void carousel(MenuEffect effect) {
     checkTurn("settings", 4, 3, true);
   }
   assert(board.connections == 1 && board.tones.empty());
+}
+
+static void checkDropExit() {
+  const size_t end = board.frames.size();
+  const auto &before = board.frames.at(end - 4);
+  const auto &dark = board.frames.at(end - 3), &light = board.frames.at(end - 2);
+  for (int y = 0; y < 200; ++y)
+    for (int x = 0; x < 200; ++x) {
+      const bool inside = x < 87 && y >= 20 && y < 181;
+      assert(lit(dark, x, y) == (inside ? false : lit(before, x, y)));
+      assert(lit(light, x, y) == (inside ? true : lit(before, x, y)));
+    }
+}
+
+static void dropGhosting() {
+  init("[" + meeting(0) + "]");
+  cfg.menuEffect = MenuEffect::Drop3D;
+  saveSettings();
+  const Frame sleeping = board.panel;
+  for (int dir : {-1, 1}) {
+    Buttons b;
+    for (int i = 0; i < 14; ++i) dir < 0 ? b.up() : b.down();
+    if (dir > 0) b.back();  // otherwise let the menu time out
+    wake(start - 1100, pwr, b.presses);
+    assert(board.holds.size() == 14 && board.frames[0] == board.frames[14]);
+    for (int pulses : board.netDrive) assert(pulses == 0);
+    checkDropExit();
+    assert(board.panel == sleeping && board.fullRefreshes == 2);
+  }
+  // Interrupt the descent, then reverse it with a long PWR.
+  board.scanMs = 30;
+  wake(start - 980, pwr, {{pwr,0}, {pwr,1700}, {pwr,1910,750}, {boot,3500,700}});
+  assert(board.holds.size() == 2 && board.holds[0] < 13);
+  assert(board.frames[0] == board.frames[2]);
+  for (int pulses : board.netDrive) assert(pulses == 0);
+  checkDropExit();
+  assert(board.panel == sleeping && board.connections == 1);
+  puts("PASS  zero net short pulses on all 40000 pixels after two rotations and interrupted reverse, localized exit wash");
 }
 
 static void motionSettings() {
@@ -211,6 +265,7 @@ static void motionSettings() {
   assert(cfg.menuEffect == MenuEffect::Drop3D && board.holds.empty());
   wake(start - 900, pwr, b.presses);
   assert(cfg.menuEffect == MenuEffect::Ink && board.holds.size() == 7);
+  checkDropExit();  // changing the effect must not skip the old column
   // A new tap during the fall must advance exactly one more position.
   board.scanMs = 30;
   wake(start - 800, pwr, {{pwr,0}, {pwr,1700}, {pwr,1910}, {boot,3000,700}});
@@ -253,7 +308,7 @@ static void menuAndUpgrade() {
   static_assert(offsetof(Settings, reminders) == 13);
   board.flash["cfg"].resize(13);
   wake(start - 1100);
-  assert(!cfg.reminders.count && cfg.lang == LANG_PT && cfg.theme == THEME_PET);
+  assert(!cfg.reminders.count && cfg.lang == sampleLanguage && cfg.theme == THEME_PET);
   expectAlarm(start);
 
   std::vector<Press> buttons = {{pwr, 0}};
@@ -378,10 +433,10 @@ static void batterySettings() {
   saved.resize(24);
   wake(start - 1180);
   assert(cfg.batteryDisplay == BatteryDisplay::Both && cfg.menuEffect == MenuEffect::Spin);
-  assert(cfg.lang == LANG_PT && cfg.reminders.count == 2);
+  assert(cfg.lang == sampleLanguage && cfg.reminders.count == 2);
   cfg.menuEffect = MenuEffect::Drop3D;
   saveSettings();
-  saved.back() = 255;
+  saved.at(24) = 255;
   wake(start - 1160);
   assert(cfg.batteryDisplay == BatteryDisplay::Both && cfg.menuEffect == MenuEffect::Drop3D);
   const auto original = board.panel;
@@ -494,8 +549,9 @@ static void bootFeedback() {
   st.nextSyncAt = start - 590;
   wake(start - 590);
   assert(board.holds.empty() && board.tones == std::vector<int>{reminderFrames});
-  wake(start + 90, boot, {{boot, 0}, {pwr, 1000}});
-  assert(board.frames.size() == 2 && board.holds.empty());  // confirmation, then cancel
+  wake(start + 1);
+  wake(start + 90, boot, {{boot, 0}, {pwr, 1000}, {boot, 1500}});
+  assert(board.frames.size() == 3 && board.holds.empty());  // confirmation, then cancel
   wake(start + 110, boot, {{boot, 0, 1400}});
   assert(board.holds.empty() && board.ms >= MAINTENANCE_S * 1000);
   puts("PASS  BOOT drop before Wi-Fi, slow/failed sync, countdown, still mode and other wake paths");
@@ -510,7 +566,8 @@ static void powerDuringSync() {
   board.networkDelay = 1000;
   for (uint32_t press : {240u, 900u}) {  // during the drop, then during Wi-Fi
     wake(start - 1100 + press / 10, boot, {{boot, 0}, {pwr, press}, {boot, 2200, 700}});
-    assert(board.frames.size() == 3 && board.holds.size() == 1);
+    assert(board.frames.size() == 5 && board.holds.size() == 1);
+    checkDropExit();
     assert(board.frames[0] == atWifiStart && board.frames[1] != sleeping && board.panel == sleeping);
     assert(board.fullRefreshes == 2 && board.ms < 4000);
   }
@@ -731,8 +788,14 @@ static void earlyFinish() {
   const auto prompt = board.frames[0];
   assert(prompt != busy && !board.flash.count("ended"));
   capture("confirm", prompt);
-  wake(start + 320, boot, {{boot, 0}, {pwr, 1200}});
+  wake(start + 320, boot, {{boot, 0}, {pwr, 1200}, {boot, 1700}});
   assert(board.ms < 2000 && board.panel == busy && !board.flash.count("ended"));
+  assert(board.frames.size() == 3 && board.frames.front() == prompt);
+  const auto cancel = board.frames.at(1);
+  capture("cancel", cancel);
+  assert(!memcmp(prompt.data(), cancel.data(), 120 * 25));
+  assert(!lit(prompt, 164, 138) && lit(prompt, 164, 173));
+  assert(lit(cancel, 164, 138) && !lit(cancel, 164, 173));
   wake(start + 330, boot, {{boot, 0}, {boot, 1200, 750}});
   assert(board.panel == busy && !board.flash.count("ended"));
   wake(start + 360, boot, {{boot, 0}, {boot, 1200}});
@@ -755,6 +818,131 @@ static void earlyFinish() {
   puts("PASS  timeout, cancel, long second press, confirm, re-sync, restart and next occurrence");
 }
 
+static void petMoods() {
+  init("[" + meeting(-3600, 11) + "," + meeting(-1800, 12) + "," + meeting(0, 13) + "]");
+  wake(start + 1);
+  const Frame tired = board.panel;
+  capture("tired", tired);
+  wake(start + 4 * 86400);  // Christmas
+  const Frame holiday = board.panel;
+  capture("christmas", holiday);
+  wake(start + 18 * 86400 + 7 * 3600);  // Friday at 17:00
+  const Frame friday = board.panel;
+  capture("friday", friday);
+  board.adc = 1780;
+  wake(start + 19 * 86400);
+  capture("hungry", board.panel);
+  assert(tired != holiday && holiday != friday && friday != board.panel && board.connections == 1);
+  puts("PASS  back-to-back meetings, holidays, Friday afternoons and battery priority");
+}
+
+static void weatherScenes() {
+  using namespace weather;
+  init("[" + meeting(0) + "]");
+  cfg.weatherEnabled = true;
+  View v{Screen::Free};
+  v.battPct = 65;
+  v.now = start - 1200;
+  Event next = st.ev[0];
+  v.next = &next;
+  std::vector<Frame> art;
+  for (int p = 0; p < 3; ++p) {
+    next.s = start + (p == 2 ? 24 : p == 1 ? 5 : 0) * 3600;
+    next.e = next.s + 1800;
+    v.now = p == 2 ? start + 11 * 3600 : next.s - 1200;
+    v.period = (Period)p;
+    v.mood = p == 2 ? Mood::Sleep : Mood::Normal;
+    v.conditions = {};
+    render(v);
+    const Frame plain = board.panel;
+    for (int k = 1; k < (int)Sky::Count; ++k) {
+      static constexpr int temps[] = {0, 25, 23, 19, 13, 16, 18, 21, -3, 15};
+      v.conditions = {(Sky)k, (int8_t)(temps[k] + (p == 1 ? 3 : p == 2 ? -4 : 0)), (uint8_t)(p != 2)};
+      render(v);
+      assert(!memcmp(board.panel.data(), plain.data(), 500));
+      assert(!memcmp(&board.panel[145 * 25], &plain[145 * 25], 55 * 25));
+      capture("weather-" + std::to_string(p) + "-" + std::to_string(k), board.panel);
+      Frame picture = board.panel;
+      // Every combination must be distinguishable without relying on
+      // the temperature, label or speech bubble.
+      for (int y = 0; y < 145; ++y)
+        memset(&picture[25 * y], 0, y < 68 ? 13 : 7);
+      for (const auto &other : art) assert(picture != other);
+      art.push_back(picture);
+    }
+  }
+  assert(art.size() == 27);
+  v.next = &st.ev[0];
+  v.now = start - 1200;
+  for (auto m : {Mood::Focus, Mood::Tired, Mood::Sick, Mood::Hungry, Mood::Eating,
+                 Mood::Holiday, Mood::Party, Mood::Happy}) {
+    v.mood = m;
+    v.holiday.costume = m == Mood::Holiday ? C_FLAG : C_NONE;
+    v.period = Period::Morning;
+    v.conditions = {};
+    render(v);
+    const Frame special = board.panel;
+    v.conditions = {Sky::Rain, 18, 1};
+    render(v);
+    if (m != Mood::Happy) {
+      for (int y = 20; y < 145; ++y)
+        assert(!memcmp(&board.panel[25 * y + 8], &special[25 * y + 8], 17));
+    }
+    capture("weather-mood-" + std::to_string((int)m), board.panel);
+  }
+  v.mood = Mood::Normal;
+  v.now = start - 599;
+  v.reminders.consider(cfg.reminders, v.now, start);
+  render(v);
+  capture("weather-reminder", board.panel);
+  const Frame active = board.panel;
+  v.reminders = {};
+  render(v);
+  assert(!memcmp(&active[500], &board.panel[500], 4500));
+  for (int lang = 0; lang < LANG_COUNT; ++lang) {
+    cfg.lang = lang;
+    for (auto t : {THEME_PET, THEME_DOOR, THEME_CLASSIC}) {
+      cfg.theme = t;
+      uiCharging = true;
+      v.battPct = 100;
+      v.conditions = {Sky::Storm, -10, 1};
+      render(v);
+      const Frame storm = board.panel;
+      capture("weather-lang-" + std::to_string(lang) + "-" + std::to_string(t), storm);
+      v.conditions = {};
+      render(v);
+      checkPower(board.panel, storm);
+      if (t != THEME_PET) assert(!memcmp(&storm[500], &board.panel[500], 4500));
+    }
+  }
+  uiCharging = false;
+  puts("PASS  27 distinct weather scenes, all six languages, special moods, reminders and three themes");
+}
+
+static void endMenu() {
+  init("[" + meeting(0) + "]");
+  cfg.menuEffect = MenuEffect::Drop3D;
+  saveSettings();
+  wake(start + 1);
+  const auto busy = board.panel;
+  wake(start + 240, boot, {{boot, 0}, {pwr, 8600}});
+  assert(board.ms >= 10000 && board.ms < 11000 && board.panel == busy);
+  assert(board.frames.size() == 3 && board.fullRefreshes == 0);
+  const auto ok = board.frames.front(), cancel = board.frames[1];
+  wake(start + 270, boot, {{boot, 0}, {pwr, 700, 750}, {boot, 1900}});
+  assert(board.panel == busy && board.frames[1] == cancel && !board.flash.count("ended"));
+  // BOOT while the e-paper panel is updating the selection still cancels.
+  board.scanMs = 160;
+  wake(start + 300, boot, {{boot, 0}, {pwr, 1100}, {boot, 1320}});
+  assert(board.ms < 4000 && board.panel == busy && !board.flash.count("ended"));
+  board.scanMs = 0;
+  wake(start + 330, boot, {{boot, 0}, {pwr, 800}, {pwr, 1500}, {boot, 2300}});
+  assert(board.frames.size() == 4 && board.frames[0] == ok && board.frames[1] == cancel);
+  assert(board.frames[2] == ok && board.panel != busy && board.flash.count("ended"));
+  assert(board.connections == 1 && !st.n && board.tones.empty());
+  puts("PASS  end menu defaults to OK, PWR wraps both ways, BOOT selects during refresh, fixed timeout");
+}
+
 static void overlapping() {
   init("[" + meeting(0) + "," + meeting(300, 62) + "]");
   wake(start + 401);
@@ -775,7 +963,7 @@ static void overlapping() {
   init("[" + meeting(0) + "," + meeting(1800, 62) + "]");
   wake(start + 1741);  // the second meeting's one-minute reminder
   assert(board.tones == std::vector<int>{reminderFrames});
-  wake(start + 1798, boot, {{boot, 0}, {boot, 1900, 200}});
+  wake(start + 1798, boot, {{boot, 0}, {pwr, 550}, {pwr, 1150}, {boot, 1900, 200}});
   assert(st.n == 2 && !board.flash.count("ended"));
   assert(board.tones == std::vector<int>{meetingFrames});
   expectAlarm(start + 3600);
@@ -836,21 +1024,22 @@ static void privacyAndControls() {
   for (uint8_t lang = 0; lang < LANG_COUNT; lang++) {
     cfg.lang = lang;
     saveSettings();
-    wake(start + 300 + 10 * lang, boot, {{boot, 0}, {pwr, 1100}});
-    assert(board.frames.size() == 2 && st.n == 1);
+    wake(start + 300 + 10 * lang, boot, {{boot, 0}, {pwr, 1100}, {boot, 1700}});
+    assert(board.frames.size() == 3 && st.n == 1);
     capture("confirm-" + std::to_string(lang), board.frames.front());
+    capture("cancel-" + std::to_string(lang), board.frames.at(1));
   }
   cfg.lang = LANG_PT;
   cfg.showTitles = false;
   saveSettings();
-  wake(start + 370, boot, {{boot, 0}, {pwr, 1100}});
+  wake(start + 370, boot, {{boot, 0}, {pwr, 1100}, {boot, 1700}});
   const auto hidden = board.frames.front();
   capture("private", hidden);
   cfg.showTitles = true;
   cfg.theme = THEME_DOOR;
   saveSettings();
   strcpy(st.ev[0].t, "Private");
-  wake(start + 380, boot, {{boot, 0}, {pwr, 1100}});
+  wake(start + 380, boot, {{boot, 0}, {pwr, 1100}, {boot, 1700}});
   assert(board.frames.front() == hidden);
   wake(start + 390, boot, {{boot, 0, 1400}});
   assert(board.ms >= MAINTENANCE_S * 1000 && st.n == 1 && !board.flash.count("ended"));
@@ -913,10 +1102,14 @@ static void menuUpdate() {
   puts("PASS  actual buttons through Settings, Updates, Check now and Install to a simulated OTA restart");
 }
 
+#include "weather_cases.h"
+
 int main(int argc, char **argv) {
   output = argc > 1 ? argv[1] : nullptr;
+  if (argc > 2 && !strcmp(argv[2], "en")) sampleLanguage = LANG_EN;
   for (auto effect : {MenuEffect::Ink, MenuEffect::Spin, MenuEffect::None, MenuEffect::Drop3D}) carousel(effect);
   puts("PASS  both carousels, wraparound, ink drop, 3D spin, vertical 3D drop, still mode, pixel pulses and HOLD");
+  dropGhosting();
   motionSettings();
   menuStart();
   menuAndUpgrade();
@@ -932,10 +1125,18 @@ int main(int argc, char **argv) {
   previewControls(Chime::Meeting);
   puts("PASS  silent scrolling, preview stop with either button, saved ringtone and mute for both alerts");
   earlyFinish();
+  endMenu();
+  petMoods();
+  weatherScenes();
+  weatherTest::schedule();
+  weatherTest::locations();
+  weatherTest::cancelPortal();
+  weatherTest::outages();
   overlapping();
   fullHistory();
   syncAndSound();
   privacyAndControls();
   otaRename();
   menuUpdate();
+  return 0;
 }
