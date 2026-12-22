@@ -10,7 +10,8 @@ const reference = process.argv[3];
 const server = http.createServer((req, res) => {
   const file = req.url === '/tintinha/' ? 'index.html' : req.url.slice('/tintinha/'.length);
   const mime = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css',
-    html: 'text/html', wasm: 'application/wasm', svg: 'image/svg+xml', woff2: 'font/woff2' };
+    html: 'text/html', wasm: 'application/wasm', webp: 'image/webp',
+    svg: 'image/svg+xml', woff2: 'font/woff2' };
   const type = mime[path.extname(file).slice(1)];
   if (!req.url.startsWith('/tintinha/') || !/^(fonts\/)?[\w.-]+$/.test(file) || !type) {
     return res.writeHead(404).end();
@@ -59,11 +60,36 @@ async function observe(page, url) {
     };
   });
   await page.goto(url);
+  await page.locator('.case').evaluate(img => img.decode());
   await page.waitForSelector('[data-state="sleep"]');
   return async () => {
     assert.deepEqual(await page.evaluate(() => log.failures), []);
     assert.deepEqual(errors, []);
   };
+}
+
+// The switch centers and display opening are measured on the CAD projection.
+async function checkCase(page) {
+  const shell = await page.locator('.case').boundingBox();
+  const screen = await page.locator('canvas').boundingBox();
+  assert(Math.abs(screen.width - shell.width / 2) < 1);
+  assert(Math.abs(screen.height - screen.width) < 1);
+  assert(Math.abs(screen.x - shell.x - shell.width * 11.25 / 54) < 1);
+  assert(Math.abs(screen.y - shell.y - shell.height * 26 / 72) < 1);
+  const caps = {};
+  for (const [id, y] of [['boot', 45.7], ['power', 56.2]]) {
+    const button = await page.locator('#' + id).boundingBox();
+    const label = await page.locator('#' + id + ' span').boundingBox();
+    const cap = { x: shell.x + shell.width * 49 / 54, y: shell.y + shell.height * y / 72 };
+    assert(button.height >= 44 && button.width >= 44 && label.x > cap.x);
+    assert(label.x + label.width <= page.viewportSize().width);
+    for (const point of [cap, { x: label.x + label.width / 2, y: label.y + label.height / 2 }]) {
+      const hit = await page.evaluate(({x, y}) => document.elementFromPoint(x, y)?.closest('button')?.id, point);
+      assert.equal(hit, id, id + ' cap and label should both work');
+    }
+    caps[id] = cap;
+  }
+  return caps;
 }
 
 async function pixels(page) {
@@ -89,6 +115,7 @@ async function compare(page, name) {
 async function run(browser, url) {
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const check = await observe(p, url);
+  await checkCase(p);
   const click = selector => p.locator(selector).click();
   const afterSleep = async action => {
     const n = await p.evaluate(() => log.sleeps.length);
@@ -271,12 +298,15 @@ async function mobile(browser, url) {
   const check = await observe(p, url);
   const width = () => p.evaluate(() => document.querySelector('canvas').getBoundingClientRect().width);
   const original = await width();
+  await checkCase(p);
   await p.tap('#zoom');
   assert(await width() > original);
+  for (const key of ['boot', 'power']) assert(await p.isVisible('#' + key));
   await p.tap('#zoom');
-  await p.tap('#power');
+  const { power } = await checkCase(p);
+  await p.touchscreen.tap(power.x, power.y);
   await p.waitForFunction(() => log.frames.length === 2);
-  await p.tap('#power');
+  await p.tap('#power span');
   await p.waitForFunction(() => log.frames.at(-1).kind === 3);
   await p.tap('#frames-tab');
   await p.tap('#previous');
@@ -289,13 +319,15 @@ async function mobile(browser, url) {
   await p.fill('#title', 'W'.repeat(40));
   await p.tap('#event-form .primary');
   await p.waitForSelector('[data-state="sleep"]');
-  for (const [width, height] of [[320, 670], [768, 1024], [844, 390], [1024, 768], [1440, 900]]) {
+  for (const [width, height] of [[320, 670], [568, 320], [768, 1024], [844, 390], [1024, 768], [1440, 900]]) {
     await p.setViewportSize({ width, height });
+    await p.evaluate(() => scrollTo(0, 0));
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+    await checkCase(p);
   }
   await check();
   await p.close();
-  console.log('PASS touch, mobile frame inspection, zoom and responsive layout');
+  console.log('PASS case alignment, side buttons, touch, mobile frame inspection, zoom and responsive layout');
 }
 
 (async () => {

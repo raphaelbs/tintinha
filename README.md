@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://raphaelbs.github.io/tintinha/"><strong>Try Tintinha in your browser</strong></a> ·
   <a href="SETUP.md">Build your badge</a> ·
+  <a href="#print-the-case">Print the case</a> ·
   <a href="https://github.com/raphaelbs/tintinha/releases/latest">Latest firmware</a>
 </p>
 
@@ -146,10 +147,20 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
 
 </details>
 
+## Print the case
+
+<p align="center">
+  <a href="docs/case/"><img src="docs/case/images/case.jpg" width="560" alt="Gotinha Direta R2 from the front and back, with an orange scarf, side buttons, a pocket clip and an opening for GPIO"></a>
+</p>
+
+The black drop in the [simulator](https://raphaelbs.github.io/tintinha/) is **Gotinha Direta R2**, a printable replacement for the white case on the non-touch Waveshare V2. BOOT has one dot and POWER has two. The clip uses the two brass standoffs that came with the board, and the rear GPIO header stays accessible.
+
+Start with the [small fit test](docs/case/optional/speaker-and-screw-fit-test.stl), then print the [six STL files](docs/case/stl/). Follow the [assembly guide](docs/case/) or [download the illustrated PDF](docs/case/assembly-guide.pdf). The guide also covers two backs without a clip. This revision has been checked in CAD and still needs a physical fit test.
+
 ## Before a release
 
 The [browser simulator](https://raphaelbs.github.io/tintinha/) runs the badge's C++ through WebAssembly. Edit calls in **Agenda** or change weather, power and connectivity in **Device**. In **Frames**, step through an animation. Switch between **Ideal** for the original drawing and **E-paper** for an estimate of ink settling and ghosting. The browser uses simulated Wi-Fi, city searches and updates. [How it works and how to build it](web/README.md).
 
-The [native simulator](test/simulate.sh) produced every badge screen on this page. [Run it locally](SETUP.md#testing-before-a-push) and open `motion.html` to compare the drawing and both display masks through the final hold. The [release workflow](.github/workflows/release.yml) builds and tests the ESP32 firmware before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi). The [Simulator workflow](.github/workflows/pages.yml) checks the browser's pixels and audio against the native run before updating GitHub Pages.
+The [native simulator](test/simulate.sh) produced the screen captures and time lapses on this page. [Run it locally](SETUP.md#testing-before-a-push) and open `motion.html` to compare the drawing and both display masks through the final hold. The [release workflow](.github/workflows/release.yml) builds and tests the ESP32 firmware before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi). The [Simulator workflow](.github/workflows/pages.yml) checks the browser's pixels and audio against the native run before updating GitHub Pages.
 
 Two Codex skills live in this repository. Use [`$tintinha-animations`](.agents/skills/tintinha-animations/SKILL.md) to design a transition or trace residual ink on the display. Use [`$tintinha-ota`](.agents/skills/tintinha-ota/SKILL.md) to simulate an upgrade from an older badge and verify the published firmware.

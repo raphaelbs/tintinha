@@ -31,10 +31,7 @@
       </div>
       <div class="bench">
         <div class="device">
-          <div class="face">
-            <div class="mark"><img src="drop.svg" alt="">Tintinha</div>
-            <div class="led" aria-hidden="true"></div>
-          </div>
+          <img class="case" src="gotinha-r2.webp" width="1080" height="1440" alt="Gotinha Direta R2, a black drop-shaped case with an orange scarf" draggable="false">
           <div class="bezel">
             <div class="screen">
               <canvas width="200" height="200" aria-label="Tintinha's 200 by 200 pixel display" role="img">Tintinha needs a browser that supports WebAssembly and Canvas.</canvas>
@@ -43,15 +40,15 @@
             </div>
           </div>
           <div class="keypad">
-            <button id="power" aria-keyshortcuts="p ArrowDown" aria-label="Power" title="Menu or down · Hold to move up"><svg aria-hidden="true"><use href="icons.svg#power"/></svg>POWER</button>
-            <div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-            <button id="boot" aria-keyshortcuts="b" aria-label="Boot" title="Sync or select · Hold to go back"><svg aria-hidden="true"><use href="icons.svg#sync"/></svg>BOOT</button>
+            <button id="boot" aria-keyshortcuts="b" aria-label="Boot" title="Sync or select · Hold to go back"><span><svg aria-hidden="true"><use href="icons.svg#sync"/></svg>BOOT</span></button>
+            <button id="power" aria-keyshortcuts="p ArrowDown" aria-label="Power" title="Menu or down · Hold to move up"><span><svg aria-hidden="true"><use href="icons.svg#power"/></svg>POWER</span></button>
           </div>
         </div>
         <div id="notice" role="status" hidden></div>
       </div>
       <div class="foot">
         <div class="hints"><span><kbd>P</kbd> Menu / Down</span><span><kbd>B</kbd> Sync / Select</span></div>
+        <a href="https://github.com/raphaelbs/tintinha/tree/main/docs/case" target="_blank" rel="noopener">Print this case<svg aria-hidden="true"><use href="icons.svg#external"/></svg></a>
         <span class="version">Firmware <output id="version">…</output></span>
       </div>
     </section>
@@ -186,7 +183,7 @@
   </dialog>
   <dialog id="help-dialog" aria-labelledby="help-heading">
     <h2 id="help-heading">Badge controls</h2>
-    <p>Tap the buttons on the badge or use your keyboard.</p>
+    <p>Tap either orange button or its label. BOOT has one dot, POWER has two. You can also use the keyboard.</p>
     <h3><kbd>P</kbd> POWER</h3>
     <p>Open the menu or move down. Hold to move up.</p>
     <h3><kbd>B</kbd> BOOT</h3>

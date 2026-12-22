@@ -2,6 +2,8 @@
 
 [Open the simulator](https://raphaelbs.github.io/tintinha/) on a phone or a computer. The clock starts paused at **09:45** on a Monday. The two calls are fictional. You can try the badge without setting up Wi-Fi, a Google account or a calendar.
 
+The simulator uses the [Gotinha Direta R2 case](../docs/case/). Tap the upper orange button (BOOT, one dot) or the lower one (POWER, two dots). The lines and labels beside the buttons respond to the same taps and long presses. Enlarge the display for a closer look. Both keys stay available.
+
 ## Try a few minutes on the badge
 
 1. Turn on sound, choose **60×** and press **Play**. At 09:50 the ten-minute reminder should sound. The clock speeds up between RTC alarms and runs in real time while the badge is awake. Use **+1m**, **+15m** or **+1h** to jump straight to a later state. A jump can skip alerts.
@@ -26,6 +28,8 @@ The demo starts with weather, animation and two reminders enabled and automatic 
 [build.sh](build.sh) compiles the firmware and its Arduino display and font libraries to WebAssembly with [Emscripten](https://emscripten.org/). The [worker](site/worker.js) calls the actual `setup()` for each wake. [Asyncify](https://emscripten.org/docs/porting/asyncify.html) lets C++ pause for button edges, panel waits and sleep without blocking the page. The original code chooses which meetings to show, schedules alarms, draws every pixel, handles menus and generates the 32 kHz audio.
 
 [bridge.cpp](bridge.cpp) and the [shared test peripherals](../test/sim/) provide the RTC, GPIO, flash, battery, I²S output and network fixtures. A fictional phone submits the QR setup forms locally. Wi-Fi networks, city lookup, weather, calendar and update responses are simulated. The browser loads the site assets, including fonts, from the same origin. No credentials are needed. The browser build excludes `src/networks.cpp` and its optional secrets file.
+
+The [case render](site/gotinha-r2.webp) comes from the printable parts. Its 1080 × 1440 image represents a 54 × 72 mm view. A 27 mm display begins at (11.25, 26) mm from the upper left. The live canvas fits that opening. The [pressed keys](site/gotinha-keys.webp) cover only the two caps, so pressing a button leaves the firmware drawing untouched.
 
 ### Inspect a transition
 
