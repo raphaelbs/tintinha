@@ -162,8 +162,10 @@ async function run(browser, url) {
   await click('#ideal');
   await compare(p, 'drop3d-main-5');
   await click('#live');
+  // The button icons may have slid away while the frames were being inspected.
+  const holds = await p.evaluate(() => log.frames.filter(f => f.kind === 3).length);
   await hold('p');
-  await p.waitForFunction(() => log.frames.filter(f => f.kind === 3).length === 6);
+  await p.waitForFunction(n => log.frames.filter(f => f.kind === 3).length > n, holds);
   await compare(p, 'drop3d-main-4');
   await afterSleep(() => hold('b'));
   assert((await pixels(p)).equals(initial));

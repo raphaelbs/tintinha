@@ -49,7 +49,7 @@ Try the **Sleeping** scenario and tap **Bip**. Tintinha peeks at the calendar un
 
 ## Two buttons
 
-**Bip** is the top button, with one dot on the printed case. **Pop** is the bottom one, with two. The board labels them BOOT and PWR. Their jobs change with the screen, and the simulator shows the current one beside each button.
+**Bip** is the top button, with one dot on the printed case. **Pop** is the bottom one, with two. The board labels them BOOT and PWR. Their jobs change with the screen, so small drops with an icon appear beside them on the screen when you click and leave after one second. The simulator also names the current job beside each button.
 
 | Button | On the status screen | In a menu |
 | --- | --- | --- |

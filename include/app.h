@@ -247,6 +247,8 @@ void drawQrScreen(const char *title, const char *qrText, const char *const *line
 extern int uiBattPct;
 extern bool uiCharging;  // USB connected to a computer (charging)
 extern bool uiSyncing;   // sync takes priority in the speech bubble
+extern bool uiTapped;    // this sync answers a tap, so show what the buttons do
+void hideMenuKeys();     // slide the button icons off a menu screen
 
 // ---------------------------------------------------------------- menu (menu.cpp)
 void runMenu();

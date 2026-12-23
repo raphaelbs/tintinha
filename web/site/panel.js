@@ -55,10 +55,15 @@ export function capture(frame) {
   frame.trail = new Uint8ClampedArray(40000);
   // Keep a separate history so the slider can compare the same scan at
   // different strengths. A full refresh discards accumulated residuals.
+  // Inking an area and going straight back to the same picture, both at regular
+  // strength, is how the badge cleans up. On a real panel that removed a trace.
+  const before = history.at(-2);
+  const cleaned = frame.kind === 1 && prev?.kind === 1 && before?.bits.every((b, i) => b === frame.bits[i]);
   for (let i = 0; i < 40000; i++) {
     const drive = frame.pulses ? frame.pulses[i ^ 7] / 8
       : Number(!!(frame.bits[i >> 3] & (128 >> (i & 7))));
-    const persistence = !prev || !frame.kind ? 0 : frame.kind === 2 ? .86 : .45;
+    const wiped = cleaned && (prev.bits[i >> 3] ^ frame.bits[i >> 3]) & (128 >> (i & 7));
+    const persistence = !prev || !frame.kind || wiped ? 0 : frame.kind === 2 ? .86 : .45;
     frame.trail[i] = 255 * drive * (1 - persistence) + (prev?.trail[i] || 0) * persistence;
   }
   history.push(frame);

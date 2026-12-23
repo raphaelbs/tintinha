@@ -60,7 +60,7 @@ static void interruptions() {
                      sim::Response{302, base + "tag/v0.0.1"}, sim::Response{503, ""}}) {
     ota.replies[base + "latest"] = reply;
     wake(start - 1170 + board.updates * 5, boot, {{boot,0}});
-    assert(board.frames.size() == 2 && board.panel == sleeping && !st.fails && !st.lastErr[0]);
+    assert(board.frames.size() == 2 + CLEAN_FRAMES && board.panel == sleeping && !st.fails && !st.lastErr[0]);
   }
   assert(board.updates == 3 && board.connections == 4 && ota.download.empty());
   board.online = false;
@@ -69,7 +69,7 @@ static void interruptions() {
 
   prepare();
   ota.delayMs = 1200;
-  wake(start - 1120, boot, {{boot,0}, {pwr,700}, {boot,2400,700}});
+  wake(start - 1120, boot, {{boot,0}, {pwr,700}, {boot,1900,700}});
   assert(board.holds.size() == 1 && board.fullRefreshes == 2 && sameAboveTimeline(board.panel, sleeping));
   assert(board.updates == 1 && board.ms < 5000 && ota.download.empty());
   // A BOOT tap during lookup or still held when the dialog opens is not consent.
@@ -85,7 +85,7 @@ static void interruptions() {
   prepare();
   ota.delayMs = 3000;
   wake(start - 602, boot, {{boot,0}});  // an alert comes due while looking up the release
-  assert(board.updates == 1 && ota.download.empty() && board.frames.size() == 2);
+  assert(board.updates == 1 && ota.download.empty() && board.frames.size() == 2 + CLEAN_FRAMES);
   assert(board.tones == std::vector<int>{reminderFrames});
   wake(start + 1);
   wake(start + 10, boot, {{boot,0}, {boot,900}});
@@ -185,7 +185,7 @@ static void automatic() {
   ota.download.clear();
   wake(start - 1080, boot, {{boot,0}});
   assert(board.updates == 3 && board.ms < 3000 && ota.download.empty());
-  assert(board.frames.size() == 2 && !board.flash.count("pending"));
+  assert(board.frames.size() == 2 + CLEAN_FRAMES && !board.flash.count("pending"));
   puts("PASS  eligible scheduled updates still install and the next BOOT skips a rolled-back version");
 }
 

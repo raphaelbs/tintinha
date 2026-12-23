@@ -119,7 +119,7 @@ static void shortMeetings() {
       const auto before = board.panel;
       wake(now + 10, boot, {{boot, 0}});
       assert(board.connections == 3 && board.tones.empty() && board.panel == before);
-      checkBubbleChange(before, atWifiStart);
+      checkBubbleChange(before, atWifiStart, false, 5, true);
       capture("morning-sync", atWifiStart);
     }
   }
@@ -294,12 +294,12 @@ static void sleepyBoot() {
       board.networkDelay = 1750;
       wake(now + 5, boot, {{boot, 0}});
       assert(board.panel == sleeping && !board.fullRefreshes && board.holds.empty());
-      assert(board.frames.size() == 2 && atWifiStart == board.frames[0]);
+      assert(board.frames.size() == 2 + CLEAN_FRAMES && atWifiStart == board.frames[0]);
       assert(atWifiStart != sleeping && !uiSyncing && board.tones.empty());
       int changed = 0;
       for (int y = 0; y < 200; ++y)
         for (int x = 0; x < 200; ++x) {
-          if (lit(sleeping, x, y) == lit(atWifiStart, x, y)) continue;
+          if (lit(sleeping, x, y) == lit(atWifiStart, x, y) || nearKeys(x, y)) continue;
           if (x >= 73 && y >= 14 && y < 149) ++changed;
           else assert(x < 73 && y >= 5 && y < 44);
         }

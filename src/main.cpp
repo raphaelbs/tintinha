@@ -664,6 +664,7 @@ static void remember(const View &v, uint32_t hash) {
 static void showStatus(const View &v, float vbat, StatusChange change) {
   const uint32_t h = viewHash(v);
   const bool syncing = change == StatusChange::SyncStart || change == StatusChange::BootTap;
+  if (syncing) uiTapped = change == StatusChange::BootTap;
   View previous{};
   const View *from = shownView(v, h, vbat, previous);
   // The sleepy scene is a full illustration, not an icon animation.

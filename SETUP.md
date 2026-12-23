@@ -94,13 +94,14 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 | **! Offline** | The last successful sync is more than two hours old. Check **Info** for the time and last error. |
 
 **Buttons while it sleeps**
-- Tap **Bip** during a meeting to finish it early. Outside a meeting, tap **Bip** to sync the calendar and [check for firmware](#updates-over-wi-fi). During the day, **Just a drop!** temporarily replaces the greeting or countdown. With animations enabled, the drop turns into two arrows. The meeting time stays visible. Hold **Bip** for about 1 s to stay awake for flashing.
+- Tap **Bip** during a meeting to finish it early. Outside a meeting, tap **Bip** to sync the calendar and [check for firmware](#updates-over-wi-fi). During the day, **Just a drop!** temporarily replaces the greeting or countdown. With animations enabled, the drop turns into two arrows. The meeting time stays visible. While a tapped sync runs, drops beside the buttons show **sync** for **Bip** and **menu** for **Pop**. Hold **Bip** for about 1 s to stay awake for flashing.
 - **Pop**: open the menu.
 
 **In the menu**
 - **Menu** and **Settings** enlarge the selected icon. Dots show your position. Highlight **Info** to see the installed version below its name, even offline. It also appears beside **Updates → Check now**.
 - Tap **Pop** (bottom) to go forward or down. Hold it to go back one item or up. Navigation wraps at both ends.
 - Tap **Bip** (top) to select or toggle. Hold it to go back one level.
+- Two small ink drops on the right edge show what each button does: **↵** beside **Bip** selects, **↓** near **Pop** moves on. They cover the screen only briefly. After one second without a click they leave, and the next click brings them back. Questions keep them until you answer.
 - The menu closes by itself after 45 s.
 
 | Menu item | What it does |
@@ -162,13 +163,15 @@ Toggle [**Settings → Screen & sound → Animations**](docs/animations.png) wit
 
 Each animated step has up to six poses. When you tap quickly, the badge can skip to the last pose of a step. It queues up to 16 button actions in order while the panel refreshes. From **Meetings**, three taps of **Pop** highlight **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**. Tap **Bip** to select.
 
-A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. With animations off, the badge uses two ordinary screen updates. Scheduled syncs, timeline ticks and countdown ticks never play the animation.
+A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. With animations off, the badge uses two ordinary screen updates. Either way, two more clean the area of the button drops at the end. Scheduled syncs, timeline ticks and countdown ticks never play the animation.
 
 The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A full transition takes eight short pulses. If a pixel reverses after two pulses, for example, it gets two pulses back. Each step ends with an idle scan. The menu does a full refresh after 20 changes.
 
 When the **3D drop** lands, the driver finishes moving any unsettled pixels toward the last image. The simulator checks that the controller never requests an earlier label or outline again during that step. Faint traces can still depend on the physical panel.
 
-Leaving an animated menu clears the icon column with a brief black and white pass using the regular list refresh. This also happens on timeout or if you switch off animations during the same visit. The normal full status repaint follows. The brief flash on the left is intentional.
+The button drops arrive in the same screen update as your click, so they add no refresh of their own. With animations on, they slide in with the carousel and slide out later. Lists show them in one step. With animations off, one small partial update removes them. A drop is solid while it moves and gets its icon at the end, so few pixels change color twice. Once they are gone, the badge inks just their area and draws it again to clear any shadow. That brief blink is intentional. It also happens after a sync you started with **Bip**.
+
+Leaving an animated menu clears the icon column and the corner beside the buttons with a brief black and white pass using the regular list refresh. This also happens on timeout or if you switch off animations during the same visit. The normal full status repaint follows. The brief flash in those two areas is intentional.
 
 Fast e-paper updates are experimental. [InkBoy warns about image retention and possible panel damage](https://github.com/kuslota/InkBoy#readme). The long-term effect on this badge is unknown. Turn off **Animations** to disable the short animation pulses. The examples in the README illustrate the poses, and their timing can differ from a real panel.
 

@@ -37,7 +37,7 @@ The canvas is always 200 × 200. The expand button magnifies it. **Frames** keep
 
 - **Ideal** shows the original one-bit GFX buffer. Each bit is white when set.
 - **E-paper** uses the simulated controller's eight drive steps per pixel, a short full-refresh flash and an adjustable residual image. The slider changes the estimate for the same recorded scan. At zero, the drive levels can still be gray before the final hold.
-- **Full refresh** resets residual ink. **Partial refresh** drives changed pixels. **Short drive** records one animation scan. **Hold** ends the burst after settling. The timing model budgets 460 ms for a full refresh after startup, 92 ms for a partial refresh and 26 ms per short scan. Reduced motion suppresses the simulated flash.
+- **Full refresh** resets residual ink. So does inking an area and going straight back to the same picture with two partial refreshes, which cleared a trace in one report from a real badge. **Partial refresh** drives changed pixels. **Short drive** records one animation scan. **Hold** ends the burst after settling. The timing model budgets 460 ms for a full refresh after startup, 92 ms for a partial refresh and 26 ms per short scan. Reduced motion suppresses the simulated flash.
 
 The inspector checks the mask-derived target against the firmware drawing. For a reproducible failure, record the scenario, time, firmware version, settings, button sequence and first affected scan. Check the [native pulse replay](../SETUP.md#testing-before-a-push) as well. Optical retention, contrast, real button latency, volume and battery life require measurements on a physical badge.
 

@@ -12,6 +12,7 @@ constexpr float LOW_BATT_V = 3.45f;      // small warning on screen
 constexpr float CRITICAL_BATT_V = 3.30f; // "charge me" screen, stop syncing
 constexpr int MAINTENANCE_S = 60;        // hold BOOT on wake: stay awake for flashing
 constexpr int MENU_TIMEOUT_S = 45;       // menu closes after this long without a key
+constexpr uint32_t KEYS_MS = 1000;       // button icons leave the menu after this long without a key
 constexpr int CONFIRM_S = 10;            // fixed window for confirmations
 constexpr int LONG_PRESS_MS = 600;
 

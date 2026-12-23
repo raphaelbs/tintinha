@@ -93,6 +93,7 @@ static void wake(uint32_t time, int pin = alarm, std::vector<Press> presses = {}
   board.fullRefreshes = 0;
   board.tones.clear();
   board.toneTimes.clear();
+  uiTapped = false;
   cfg = Settings{};  // the firmware reloads NVS on every wake
   inactive = {};
   if (pin < 0) st = {};
@@ -148,10 +149,23 @@ static bool lit(const Frame &f, int x, int y) {
   return f[25 * y + x / 8] & (128 >> (x % 8));
 }
 
+// While the timeline is visible, returning from a dialog in another
+// minute advances the scale. Everything above the pin must stay put.
+static bool sameAboveTimeline(const Frame &a, const Frame &b) {
+  return !memcmp(a.data(), b.data(), 164 * 25);
+}
+
+// The ink drops beside the buttons, with their white rim.
+static bool nearKeys(int x, int y) { return x >= 180 && y >= 129; }
+
 // The landing is the last of six poses and the first of up to eight
 // pulses towards the final image. A queued tap can skip earlier poses.
 constexpr size_t DROP_POSES = 6, DRIVE_PULSES = 8;
 constexpr size_t TURN_SCANS = DROP_POSES - 1 + DRIVE_PULSES;
+// Idle in a menu: the button drops leave, their area is inked, then cleared.
+constexpr int HIDE_FRAMES = 3;
+// After a tapped sync the status comes back first. Then the same area is cleaned.
+constexpr int CLEAN_FRAMES = 2;
 
 static void checkLanding(const Frame &target, size_t begin, size_t end) {
   // v1.7.0 briefly redrew earlier text and icons after landing. Check every
@@ -208,7 +222,7 @@ static void checkTurn(const std::string &title, int initial, int firstScan, bool
       const auto &pose = board.scans.at(j);
       // The top icon can tilt into the first 20 rows, but the battery
       // and the footer stay fixed except for the page dots.
-      const int dotsLeft = title == "main" ? 52 : 91;
+      const int dotsLeft = title == "main" ? 52 : 80;
       assert(!memcmp(pose.data(), from.data(), 8 * 25));
       for (int y = 0; y < 20; ++y)
         for (int x = 134; x < 200; ++x) assert(lit(pose, x, y) == lit(from, x, y));
@@ -268,10 +282,18 @@ static void checkDropExit() {
   const auto &dark = board.frames.at(end - 3), &light = board.frames.at(end - 2);
   for (int y = 0; y < 200; ++y)
     for (int x = 0; x < 200; ++x) {
-      const bool inside = (x < 48 && y >= 8 && y < 185) || (x < 58 && y >= 72 && y < 124);
+      const bool inside = (x < 48 && y >= 8 && y < 185) || (x < 58 && y >= 72 && y < 124) ||
+                          (x >= 176 && y >= 128);
       assert(lit(dark, x, y) == (inside ? false : lit(before, x, y)));
       assert(lit(light, x, y) == (inside ? true : lit(before, x, y)));
     }
+}
+
+// Short pulses must add up to the difference between two settled images.
+static void checkNetDrive(const Frame &from, const Frame &to) {
+  for (int y = 0; y < 200; ++y)
+    for (int x = 0; x < 200; ++x)
+      assert(board.netDrive[(25 * y + x / 8) * 8 + 7 - x % 8] == 8 * (!!lit(to, x, y) - !!lit(from, x, y)));
 }
 
 static void dropGhosting() {
@@ -284,8 +306,10 @@ static void dropGhosting() {
     for (int i = 0; i < 14; ++i) dir < 0 ? b.up() : b.down();
     if (dir > 0) b.back();  // otherwise let the menu time out
     wake(start - 1100, pwr, b.presses);
-    assert(board.holds.size() == 14 && board.frames[0] == board.frames[14]);
-    for (int pulses : board.netDrive) assert(pulses == 0);
+    // Before the menu times out, the button drops slide away.
+    const size_t last = dir < 0 ? 15 : 14;
+    assert(board.holds.size() == last && board.frames[0] == board.frames[14]);
+    checkNetDrive(board.frames[0], board.frames[last]);
     checkDropExit();
     assert(board.panel == sleeping && board.fullRefreshes == 2);
   }
@@ -314,6 +338,116 @@ static void dropGhosting() {
   wake(start - 930, pwr, b.presses);
   assert(board.frames.at(2) == second && board.panel == sleeping);
   puts("PASS  captions and icons stay put after landing, taps during settling are preserved");
+}
+
+// The icons beside the buttons come with a click and leave after one idle
+// second, without a redraw of their own on the way in.
+static void buttonDrops() {
+  // Tip and base of the lower drop, where no menu screen has anything else.
+  const auto present = [](const Frame &f) { return !lit(f, 190, 178) && !lit(f, 190, 197); };
+  for (auto motion : {Motion::Off, Motion::On}) {
+    const bool moving = motion == Motion::On;
+    init("[" + meeting(5 * 3600) + "]");
+    cfg.motion = motion;
+    saveSettings();
+    const Frame sleeping = board.panel;
+    Buttons quick;
+    quick.down(); quick.back();
+    wake(start - 1100, pwr, quick.presses);
+    const Frame first = board.frames.at(0), second = board.frames.at(1);
+    assert(present(first) && present(second));
+
+    // Idle, then click again. The drops leave, their area is inked and cleared
+    // once, and the click brings them back in its own drawing.
+    Buttons slow;
+    slow.t = 6000;
+    slow.down(); slow.back();
+    wake(start - 1050, pwr, slow.presses, moving ? "Icons" : nullptr);
+    const Frame idle = board.frames.at(1), inked = board.frames.at(2);
+    assert(board.frames.at(0) == first && board.frames.at(3) == idle && board.frames.at(4) == second);
+    assert(board.frames.size() == (moving ? 8u : 6u) && board.fullRefreshes == 2);
+    assert(board.holds.size() == (moving ? 2u : 0u) && board.panel == sleeping);
+    for (int y = 0; y < 200; ++y)
+      for (int x = 0; x < 200; ++x) {
+        if (nearKeys(x, y)) assert(lit(idle, x, y));
+        else assert(lit(idle, x, y) == lit(first, x, y));
+        // The cleanup covers every pixel the drops ever inked, and little else.
+        if (!nearKeys(x, y)) assert(lit(inked, x, y) == lit(idle, x, y));
+        bool touched = !lit(first, x, y) && lit(idle, x, y);
+        for (size_t i = 0; moving && i < board.holds[0]; ++i) touched |= !lit(board.scans[i], x, y) && lit(idle, x, y);
+        if (touched) assert(!lit(inked, x, y));
+      }
+    capture("icons-inked", inked);
+    capture(moving ? "icons-gone" : "icons-gone-still", idle);
+    if (moving) {
+      // Leaving takes at most two color changes per pixel, and only for the
+      // icons and the narrow strip that a drop crosses on its way out.
+      int twice = 0;
+      for (int y = 129; y < 200; ++y)
+        for (int x = 180; x < 200; ++x) {
+          int flips = 0;
+          bool last = lit(first, x, y);
+          for (size_t i = 0; i < board.holds[0]; ++i) {
+            const bool now = lit(board.scans[i], x, y);
+            flips += now != last;
+            last = now;
+          }
+          assert(flips <= 2);
+          twice += flips == 2;
+        }
+      assert(twice <= 2 * (81 + 110));
+      for (int i = 0; i < 6; ++i) {
+        capture("icons-out-" + std::to_string(i), board.scans[i]);
+        capture("icons-in-" + std::to_string(i), board.scans[board.holds[0] + i]);
+      }
+    }
+
+    // A click just before, during or after their way out counts exactly once.
+    // The menu opens at about 1.5 s, so sweep across the moment they leave.
+    board.scanMs = 30;
+    bool before = false, interrupted = false, after = false;
+    for (uint32_t late = 1500 + KEYS_MS - 100; late <= 1500 + KEYS_MS + 700; late += 20) {
+      wake(start - 1000, pwr, {{pwr, 0}, {pwr, late}, {boot, 6000, 700}});
+      const auto &frames = board.frames;
+      assert(frames.at(0) == first && std::count(frames.begin(), frames.end(), second) == 1);
+      // The click waits for nothing but the drawing in progress.
+      const size_t at = std::find(frames.begin(), frames.end(), second) - frames.begin();
+      assert(at == 1 || at == 2 || at == 4);
+      for (size_t i = 1; i < at; ++i) assert(frames[i] == (i == 2 ? inked : idle));
+      assert(frames.size() == at + (moving ? 7 : 5));  // they leave again before the menu closes
+      before |= at == 1;
+      interrupted |= at == 2;
+      after |= at == 4;
+      assert(board.panel == sleeping);
+    }
+    assert(before && interrupted && after);
+    board.scanMs = 0;
+
+    // Settings values run under the drops and must come back whole.
+    Buttons list;
+    list.settings(); list.down(4); list.select();  // Battery is on the row beside Bip
+    const size_t shown = 8;
+    list.t += 4000; list.back(); list.back(); list.back();
+    wake(start - 950, pwr, list.presses);
+    const Frame covered = board.frames.at(shown), values = board.frames.at(shown + 1);
+    int text = 0;
+    for (int y = 0; y < 200; ++y) {
+      for (int x = 0; x < 200; ++x) {
+        if (nearKeys(x, y)) text += y < 154 && !lit(values, x, y);
+        else assert(lit(values, x, y) == lit(covered, x, y));
+      }
+    }
+    assert(text > 10 && present(covered) && !present(values));
+    capture("icons-gone-list", values);
+
+    // A question keeps them until it is answered.
+    wake(start + 5 * 3600 + 1);
+    const Frame busy = board.panel;
+    wake(start + 5 * 3600 + 60, boot, {{boot, 0}});
+    assert(board.ms >= CONFIRM_S * 1000 && board.frames.size() == 2);
+    assert(present(board.frames.at(0)) && sameAboveTimeline(board.panel, busy));
+  }
+  puts("PASS  button icons on click, gone after one idle second, clicks on the way out, values underneath");
 }
 
 static Buttons motionRow() {
@@ -399,15 +533,16 @@ static void rapidMenuTaps() {
   // isolated step to Meetings. Both drops must play all six poses.
   board.scanMs = 30;
   auto pause = burst(40, 6, false);
-  pause.t += 2500;
+  pause.t += 5000;
   pause.down(); pause.back();
   wake(start - 1100, pwr, pause.presses, "PWR");
-  assert(board.holds.size() == 7 && board.frames.at(5) == normal[5]);
-  for (size_t i : {6, 7}) {
-    const auto &target = normal.at(i % 7);
-    assert(board.frames.at(i) == target);
-    assert(board.holds[i - 1] - board.holds[i - 2] == TURN_SCANS);
-    checkLanding(target, board.holds[i - 2], board.holds[i - 1]);
+  // The button drops leave during the pause: one burst and three drawings.
+  assert(board.holds.size() == 8 && board.frames.at(5) == normal[5]);
+  for (auto [frame, hold] : {std::pair{6, 5}, {6 + HIDE_FRAMES + 1, 7}}) {
+    const auto &target = normal.at(frame == 6 ? 6 : 0);
+    assert(board.frames.at(frame) == target);
+    assert(board.holds[hold] - board.holds[hold - 1] == TURN_SCANS);
+    checkLanding(target, board.holds[hold - 1], board.holds[hold]);
   }
   for (int pulses : board.netDrive) assert(pulses == 0);
 
@@ -440,10 +575,10 @@ static void rapidMenuTaps() {
                            {pwr,1810,50}, {pwr,1900,700}, {pwr,2650,50},
                            {pwr,2740,50}, {pwr,2830,50}, {pwr,2920,50},
                            {pwr,3010,50}, {pwr,3100,50}, {boot,11000,700}});
-  assert(board.holds.size() == 9 && board.frames.at(9) == normal[0]);
+  assert(board.holds.size() == 10 && board.frames.at(9) == normal[0]);
   assert(board.frames.at(1) == normal[1] && board.frames.at(2) == normal[2]);
   for (int i = 1; i <= 6; ++i) assert(board.frames.at(i + 2) == normal[i]);
-  for (int pulses : board.netDrive) assert(pulses == 0);
+  checkNetDrive(board.frames.at(9), board.frames.at(10));
   checkDropExit();
 
   // The same navigation works without rapid scans and in ordinary lists.
@@ -608,14 +743,15 @@ static void menuVersion() {
       for (int x = 0; x < 200; ++x) {
         if (lit(frame, x, y)) continue;
         if (submenu && x < 78) { ++text; continue; }
+        if (x > 180) continue;  // the drop of the lower button
         assert(y >= 189 && y <= 195);
-        assert(submenu ? x >= 91 && x <= 187 : x >= 52 && x <= 148);
+        assert(submenu ? x >= 80 && x <= 176 : x >= 52 && x <= 148);
       }
     }
     assert((text > 0) == submenu);
     // The selected dot is solid. All other dots have hollow centers.
     for (int i = 0; i < 7; ++i) {
-      const int x = (submenu ? 97 : 58) + i * 14;
+      const int x = (submenu ? 86 : 58) + i * 14;
       assert(!lit(frame, x, 190));
       assert(lit(frame, x, 192) == (i != selected));
     }
@@ -759,17 +895,11 @@ static void batterySettings() {
   puts("PASS  battery selection, v1.4.0 migration, invalid data, save, reboot, 5%, 100% and USB");
 }
 
-// While the timeline is visible, returning from a dialog in another
-// minute advances the scale. Everything above the pin must stay put.
-static bool sameAboveTimeline(const Frame &a, const Frame &b) {
-  return !memcmp(a.data(), b.data(), 164 * 25);
-}
-
-static void checkBubbleChange(const Frame &a, const Frame &b, bool tick = false, int top = 5) {
+static void checkBubbleChange(const Frame &a, const Frame &b, bool tick = false, int top = 5, bool keys = false) {
   bool changed = false;
   for (int y = 0; y < (tick ? 164 : 200); ++y)
     for (int x = 0; x < 200; ++x) {
-      if (lit(a, x, y) == lit(b, x, y)) continue;
+      if (lit(a, x, y) == lit(b, x, y) || (keys && nearKeys(x, y))) continue;
       assert(x >= 3 && x <= 74 && y >= top && y <= top + 40);
       changed = true;
     }
@@ -794,11 +924,15 @@ static void bootFeedback() {
       wake(now + 10, boot, {{boot, 0}}, mode == BatteryDisplay::Icon ? (reminder ? "Countdown" : "BOOT") : nullptr);
       assert(!uiSyncing && board.connections == before + 1 && board.tones.empty());
       assert(board.fullRefreshes == 0 && board.holds == std::vector<size_t>{13});
-      assert(board.frames.size() == 2 && atWifiStart == board.frames.front());
+      assert(board.frames.size() == 2 + CLEAN_FRAMES && atWifiStart == board.frames.front());
+      assert(board.frames.at(1) == sleeping);
+      for (int y = 0; y < 200; ++y)
+        for (int x = 0; x < 200; ++x)
+          assert(nearKeys(x, y) || lit(board.frames.at(2), x, y) == lit(sleeping, x, y));
       assert(board.panel == sleeping && atWifiStart != sleeping);
       for (int i = 0; i < 13; ++i) {
         const auto &frame = board.scans.at(i);
-        checkBubbleChange(sleeping, frame);
+        checkBubbleChange(sleeping, frame, false, 5, true);
         for (int y = 5; y < 46; ++y)
           for (int x = 3; x <= 74; ++x)
             if (x < 7 || x > 27 || y < 7 || y > 26)
@@ -820,14 +954,14 @@ static void bootFeedback() {
   const auto sleeping = board.panel;
   wake(start - 1150, boot, {{boot, 0}});
   assert(cfg.motion == Motion::Off && board.holds.empty() && board.fullRefreshes == 0);
-  assert(board.frames.size() == 3 && board.frames.at(1) == atWifiStart && board.panel == sleeping);
+  assert(board.frames.size() == 3 + CLEAN_FRAMES && board.frames.at(1) == atWifiStart && board.panel == sleeping);
   assert(board.frames.front() != sleeping && board.frames.front() != atWifiStart);
   cfg.motion = Motion::On;
   saveSettings();
   board.usb = true;  // change the battery indicator so the retained image cannot be reconstructed
   wake(start - 1100, boot, {{boot, 0}});
   assert(board.fullRefreshes == 1 && board.holds == std::vector<size_t>{12});
-  assert(board.frames.size() == 3 && board.frames.at(1) == atWifiStart && !uiSyncing);
+  assert(board.frames.size() == 3 + CLEAN_FRAMES && board.frames.at(1) == atWifiStart && !uiSyncing);
   st.nextSyncAt = start - 590;
   wake(start - 590);
   assert(board.holds.empty() && board.tones == std::vector<int>{reminderFrames});
@@ -927,6 +1061,7 @@ static void countdownOptions() {
 }
 
 static void reminderBalloon() {
+  uiTapped = false;  // a scheduled sync has only the balloon
   init("[" + meeting(0) + "]", 1);
   cfg.reminders.minutes[0] = 60;
   const struct { BatteryDisplay mode; int pct; } power[] = {
@@ -1519,6 +1654,7 @@ int main(int argc, char **argv) {
   for (auto motion : {Motion::Off, Motion::On}) carousel(motion);
   puts("PASS  both carousels, wraparound, 3D drop, still mode, stationary battery, pixel pulses and HOLD");
   dropGhosting();
+  buttonDrops();
   motionSettings();
   rapidMenuTaps();
   motionUpgrade();

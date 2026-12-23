@@ -20,10 +20,12 @@ static GxEPD2_BW<GxEPD2_154_D67, GxEPD2_154_D67::HEIGHT> display(
 int uiBattPct = -1;
 bool uiCharging = false;
 bool uiSyncing = false;
+bool uiTapped = false;
 static bool epdPowered = false;
 static bool shownKnown = false;  // display buffer == what the panel shows
 static bool dropShown = false;  // remember the strip if animations are turned off mid-session
 static int partialCount = 0;
+static bool menuKeysUp = false;  // the button drops are over a menu screen, see keys.h
 
 // ---------------------------------------------------------------- fast mask updates
 // Adapted from InkBoy's SSD1681 driver (MIT License, Copyright (c) 2026 kuslota,
@@ -169,6 +171,7 @@ void epdOff() {
 
 // Draws into the frame buffer without touching the panel.
 static void compose(const std::function<void()> &draw) {
+  menuKeysUp = false;  // a menu screen lays them again
   display.setFullWindow();
   draw();
 }
@@ -223,11 +226,9 @@ static void watchMenuKeys(const void *) {
 
 // One bounded burst per click. A carousel can skip ahead for a pending
 // menu press. BOOT feedback must not consume menu input.
-static bool animateTransition(const std::function<void(int)> &draw, bool inMenu, int firstPose = 1) {
-  if (!shownKnown || partialCount >= CLEAN_AFTER || !fastBuffers()) return false;
+static bool playPoses(const std::function<void(int)> &draw, bool inMenu, int firstPose) {
   auto *counts = (uint8_t *)calloc(3, FRAME_BYTES);
   if (!counts) return false;
-  partialCount++;
   memcpy(prevFrame, display._buffer, FRAME_BYTES);
   fastBegin(FRAMES_MOTION);
   for (int pose = firstPose; pose <= MOTION_STEPS; pose++) {
@@ -241,6 +242,13 @@ static bool animateTransition(const std::function<void(int)> &draw, bool inMenu,
     if (!motionScan(counts)) break;
   }
   free(counts);
+  return true;
+}
+
+static bool animateTransition(const std::function<void(int)> &draw, bool inMenu, int firstPose = 1) {
+  if (!shownKnown || partialCount >= CLEAN_AFTER || !fastBuffers()) return false;
+  if (!playPoses(draw, inMenu, firstPose)) return false;
+  partialCount++;
   return true;
 }
 
@@ -556,6 +564,7 @@ static void drawFlag(int x, int y) {
   }
 }
 
+#include "keys.h"
 #include "status.h"
 
 static void drawPrompt(const View &v) {
@@ -590,9 +599,10 @@ static void drawPrompt(const View &v) {
     at(46, y + 22);
     put(tr(i ? prompt.refuse : prompt.accept));
   }
+  drawKeys(KeyIcon::Enter, KeyIcon::Down);  // they stay until the question is answered
 }
 
-static void drawView(const View &v) {
+static void drawView(const View &v, int keyPose = MOTION_STEPS) {
   uiBattPct = v.battPct;
   switch (v.screen) {
     case Screen::Free:
@@ -602,6 +612,7 @@ static void drawView(const View &v) {
     case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;
     case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;
   }
+  if (uiSyncing && uiTapped) drawKeys(KeyIcon::Sync, KeyIcon::Menu, keyPose);
 }
 
 void render(const View &v) {
@@ -634,6 +645,8 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
   if (prompt) display.epd2.setBusyCallback(watchMenuKeys);
   fastScan(prevFrame, prompt && from.screen == Screen::Confirm ? FRAMES_MENU : FRAMES_STATIC);
   display.epd2.setBusyCallback(nullptr);
+  // This image can stay up for hours, so a tapped sync leaves no shadow on it.
+  if (fromSyncing && uiTapped && !prompt) cleanKeyArea(FRAMES_STATIC, [&] { drawView(to); });
   shownKnown = true;
   epdOff();
 }
@@ -678,14 +691,14 @@ void renderSyncStart(const View *from, const View &v) {
   }
   uiSyncing = true;
   auto draw = [&](int pose) {
-    if (pose == 1) drawView(v);
+    drawView(v, cfg.motion == Motion::Off ? MOTION_STEPS : pose);
     syncPose(v, pose);
   };
   if (!fastBuffers()) {
     present(true, [&] { drawView(v); });
   } else {
     // A changed battery or a cache miss can require a full redraw. Show
-    // the first pose right away, then move only the sync icon.
+    // the first pose right away, then move the sync icon and button drops.
     if (!from) present(true, [&] { draw(1); });
     if (cfg.motion == Motion::Off || !animateTransition(draw, false, from ? 1 : 2)) {
       // Keep rapid scans opt-in. Two standard partials still show feedback.
@@ -798,6 +811,7 @@ static void verticalCarousel(const MenuItem *items, int n, int cursor, int step,
 
 void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, bool full, int step) {
   if (cfg.motion == Motion::On) dropShown = true;
+  const bool keysIn = !menuKeysUp;
   auto draw = [&](int pose) {
     display.fillScreen(WHT);
     verticalCarousel(items, n, cursor, step, pose);
@@ -809,12 +823,13 @@ void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, 
       at(8, 196);
       put(fit(footer, 70));
     }
-    const int center = footer ? 139 : 100;
+    const int center = footer ? 128 : 100;
     for (int i = 0; i < n; i++) {
       const int x = center + 14 * i - (n - 1) * 7;
       if (i == cursor) display.fillRoundRect(x - 6, 189, 13, 7, 3, BLK);
       else display.drawCircle(x, 192, 2, BLK);
     }
+    layMenuKeys(keysIn ? pose : MOTION_STEPS);
   };
   // Also listen on a static step, a full refresh and the final settling scans.
   display.epd2.setBusyCallback(watchMenuKeys);
@@ -826,12 +841,14 @@ void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, 
 void closeMenuDisplay() {
   // A normal full refresh alone can leave the rim of the moving drop.
   // Sweep its column once, like moving a list selection across those rows.
+  // The corner of the button drops gets the same treatment.
   // The regular full status refresh follows, even after a menu timeout.
   if (dropShown && shownKnown && fastBuffers()) {
     for (uint16_t color : {BLK, WHT}) {
       memcpy(prevFrame, display._buffer, FRAME_BYTES);
       display.fillRect(0, DROP_TOP, DROP_EDGE, DROP_END - DROP_TOP, color);
       display.fillRect(DROP_EDGE, DROP_CENTER - 24, DROP_WIDTH - DROP_EDGE, 52, color);
+      display.fillRect(UNDER_X * 8, UNDER_Y, 200 - UNDER_X * 8, 200 - UNDER_Y, color);
       fastScan(prevFrame, FRAMES_MENU);
     }
   }
@@ -881,6 +898,7 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
       textColor(GxEPD_BLACK);
       printCentered(tr(S_NOTHING_HERE), 110);
     }
+    layMenuKeys();
   });
   display.epd2.setBusyCallback(nullptr);
 }

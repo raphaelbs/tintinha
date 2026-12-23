@@ -81,16 +81,19 @@ bool pollMenuPress() {
 
 static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u, bool keepWifi = false) {
   const uint32_t t0 = millis();
-  uint32_t checkAt = 0;
+  uint32_t checkAt = 0, hideAt = KEYS_MS;
   while (millis() - t0 < limit) {
     const bool active = pollMenuPress();
     if (input.size) return input.pop();
     if (active || input.power.raw || input.boot.raw) { delay(5); continue; }
     const uint32_t spent = millis() - t0;
     if (spent >= limit) break;
-    if (spent >= checkAt) checkAt = spent + min(limit - spent, menuAlertDelayMs());
+    if (spent >= hideAt) {
+      hideAt = UINT32_MAX;
+      hideMenuKeys();
+    } else if (spent >= checkAt) checkAt = spent + min(limit - spent, menuAlertDelayMs());
     else if (keepWifi) delay(min<uint32_t>(10, checkAt - spent));  // light sleep loses Wi-Fi
-    else idleUntilKey(checkAt - spent);
+    else idleUntilKey(min(checkAt, hideAt) - spent);
   }
   input = {};
   return Key::None;
