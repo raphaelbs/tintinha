@@ -11,7 +11,7 @@ const server = http.createServer((req, res) => {
   const file = req.url === '/tintinha/' ? 'index.html' : req.url.slice('/tintinha/'.length);
   const mime = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css',
     html: 'text/html', wasm: 'application/wasm', webp: 'image/webp',
-    svg: 'image/svg+xml', woff2: 'font/woff2' };
+    svg: 'image/svg+xml', woff2: 'font/woff2', glb: 'model/gltf-binary' };
   const type = mime[path.extname(file).slice(1)];
   if (!req.url.startsWith('/tintinha/') || !/^(fonts\/)?[\w.-]+$/.test(file) || !type) {
     return res.writeHead(404).end();
@@ -27,7 +27,7 @@ async function observe(page, url) {
   page.on('pageerror', err => errors.push(err.message));
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
   page.on('request', req => {
-    if (!req.url().startsWith(url) && !req.url().startsWith('blob:')) errors.push(req.url());
+    if (!req.url().startsWith(url.split('#')[0]) && !req.url().startsWith('blob:')) errors.push(req.url());
   });
   page.on('response', response => {
     if (response.status() >= 400) errors.push(response.url());
@@ -62,7 +62,8 @@ async function observe(page, url) {
   });
   await page.goto(url);
   await page.locator('.case').evaluate(img => img.decode());
-  await page.waitForSelector('[data-state="sleep"]');
+  // A direct link to the 3D case hides the flat badge.
+  await page.waitForSelector('[data-state="sleep"]', { state: 'attached' });
   return async () => {
     assert.deepEqual(await page.evaluate(() => log.failures), []);
     assert.deepEqual(errors, []);
@@ -522,6 +523,93 @@ async function mobile(browser, url) {
   console.log('PASS case alignment, side buttons, touch, mobile frame inspection, zoom and responsive layout');
 }
 
+// The 3D case runs on the live display. It must load only when asked for.
+async function solid(browser, url) {
+  const p = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+  const files = [];
+  p.on('request', req => files.push(req.url().split('/').pop()));
+  const check = await observe(p, url);
+  p.setDefaultTimeout(60000);
+  const heavy = ['case.js', 'three.js', 'case.glb'];
+  assert(!files.some(file => heavy.includes(file)), 'The 3D case should wait for a click');
+  const caption = () => p.textContent('#caption');
+  const settled = view => p.waitForSelector(`#viewer[data-pose=${view}][data-settled=true]`);
+  const show = async view => { await p.click(`[data-view=${view}]`); await settled(view); };
+  const tags = () => p.locator('.tag:visible').allTextContents();
+  const drawn = async () => (await p.locator('#viewer canvas').screenshot()).toString('base64');
+
+  await p.click('#model');
+  await settled('closed');
+  assert(heavy.every(file => files.includes(file)));
+  assert.equal(await p.getAttribute('#case-tab', 'aria-selected'), 'true');
+  assert(!await p.isVisible('.device'));
+  const closed = await drawn();
+  await p.focus('#viewer canvas');
+  const frames = await p.evaluate(() => log.frames.length);
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('ArrowLeft');
+  await settled('closed');
+  assert.equal(await p.evaluate(() => log.frames.length), frames, 'Arrows turn the model instead of pressing Pop');
+  assert(await drawn() !== closed);
+  await show('closed');
+  assert(await drawn() === closed, 'Closed goes back to its first angle');
+  await p.keyboard.press('p');
+  await p.waitForFunction(n => log.frames.length > n, frames);
+  await p.waitForFunction(() => document.querySelector('#viewer').dataset.settled === 'true');
+  assert(await drawn() !== closed, 'The model shows the menu of the badge');
+
+  await show('open');
+  assert.match(await caption(), /short screws/);
+  assert.deepEqual(await tags(), []);
+  await show('exploded');
+  assert.equal((await tags()).length, await p.locator('[data-part]').count());
+  await p.click('[data-part=battery]');
+  assert.match(await caption(), /^Battery\./);
+  assert.equal(await p.textContent('.tag.picked'), 'Battery');
+  await p.click('.tag >> text=Speaker');
+  assert.equal(await p.getAttribute('[data-part=speaker]', 'aria-pressed'), 'true');
+  await p.locator('#amount').press('Home');
+  await settled('exploded');
+  assert.deepEqual(await tags(), []);
+
+  // Reduced motion opens on the reused parts. The slider covers the whole swap.
+  await show('reuse');
+  assert.match(await caption(), /You reuse all/);
+  assert.equal((await tags()).length, await p.locator('#parts h3.reused + ul [data-part]').count());
+  await p.locator('#amount').press('Home');
+  await settled('reuse');
+  assert.match(await caption(), /white case/);
+  await p.locator('#amount').press('End');
+  await settled('reuse');
+  assert.match(await caption(), /new case/);
+
+  await p.click('#agenda-tab');
+  assert(await p.isVisible('#viewer'), 'The model stays while the scenario is edited');
+  await p.click('#model');
+  assert(await p.isVisible('.device') && !await p.isVisible('#viewer'));
+  for (const href of await p.locator('#parts a').evaluateAll(links => links.map(a => a.href))) {
+    const file = href.split('/docs/case')[1];
+    assert(fs.existsSync(path.join(__dirname, '../docs/case', file)), href);
+  }
+  await check();
+  await p.close();
+
+  // A direct link opens the model, and a phone gets the whole view.
+  const m = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const fine = await observe(m, url + '#3d');
+  m.setDefaultTimeout(60000);
+  await m.waitForSelector('#viewer[data-settled=true]');
+  await m.tap('[data-view=exploded]');
+  await m.waitForSelector('#viewer[data-pose=exploded][data-settled=true]');
+  for (const box of await m.locator('.tag, #views button, .tools button').evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()))) {
+    assert(box.left >= 0 && box.right <= 390);
+  }
+  assert.equal(await m.evaluate(() => document.documentElement.scrollWidth), 390);
+  await fine();
+  await m.close();
+  console.log('PASS 3D case loads on demand, live display, open, exploded, reused parts, keyboard and phone');
+}
+
 (async () => {
   let url = site;
   if (!/^https?:/.test(url)) {
@@ -529,9 +617,15 @@ async function mobile(browser, url) {
     url = 'http://127.0.0.1:' + server.address().port + '/tintinha/';
   }
   const browser = await chromium.launch({ executablePath: process.env.BROWSER });
+  // CI has no graphics card. Only the 3D case needs one, so draw it in software.
+  const drawing = await chromium.launch({
+    executablePath: process.env.BROWSER,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
   try {
     await Promise.all([run(browser, url), visit(browser, url), mobile(browser, url)]);
+    await solid(drawing, url);
   } finally {
-    await browser.close();
+    await Promise.all([browser.close(), drawing.close()]);
   }
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());

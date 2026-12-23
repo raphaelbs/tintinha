@@ -159,7 +159,7 @@ components:
 
 One-bit ink on a daylight sky
 
-The black [Gotinha Direta R2](docs/case/) shell has an orange scarf below the live screen and two orange keys along its right edge. A faint dot grid sits behind it. The firmware draws the character, lettering and timeline inside the screen.
+The black [Gotinha Direta](docs/case/) shell has the name engraved above the live screen, an orange scarf below it and two orange keys along its right edge. A faint dot grid sits behind it. The firmware draws the character, lettering and timeline inside the screen.
 
 The white editor puts the time, playback controls and meeting list together. The clock uses the largest numerals on the page so people can compare it with the next event on the badge.
 
@@ -218,6 +218,8 @@ The 3∶4 case render represents a 54 × 72 mm projection. Align the square canv
 **Tabs and meetings.** Mark the selected tab with heavier text and a 3px underline. Make the entire meeting row editable. Keep the marker, title, timing and pencil together. Truncate long titles and allow timing to wrap.
 
 **Device and Frames.** Show a white thumb on each switch. Move it 18px when checked. Use ink for the range controls. Live stays fully opaque at the latest scan and becomes Go live during inspection. Other disabled buttons use 46% opacity.
+
+**3D case.** The model takes the place of the flat render and shows the live canvas on its display. Keep the Closed, Open, Exploded and What you reuse segments below it, with one line of text above them. Labels sit in two columns joined to their parts by a line. An **accent** dot marks what you print and a **meeting-green** dot marks what you reuse. A selected part turns **blue** in the model, its label and the Case list. Load the model on first use. Reduced motion jumps between views and opens What you reuse on the parts instead of playing the swap.
 
 **Dialogs and feedback.** Place labels above fields and align confirmation actions to the right. Use native input validation. Show sync failures as text in the device panel and in a dark status message over the stage.
 

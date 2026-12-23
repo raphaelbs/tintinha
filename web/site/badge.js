@@ -156,7 +156,7 @@ $('sound').onclick = async () => {
   icon($('sound'), sound ? 'sound' : 'mute');
 };
 
-function press(key, source) {
+export function press(key, source) {
   if (down.has(key)) return;
   live();
   down.set(key, source);
@@ -164,7 +164,7 @@ function press(key, source) {
   send({ type: 'key', key, down: true });
 }
 
-function release(key, source) {
+export function release(key, source) {
   if (down.get(key) !== source) return;
   down.delete(key);
   $(key).classList.remove('pressed');

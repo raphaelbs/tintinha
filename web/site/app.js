@@ -215,6 +215,7 @@ for (const field of all('.scene select, #sky')) field.addEventListener('change',
 
 const tabs = [...all('[role=tab]')];
 function selectTab(active) {
+  if (active.id === 'case-tab') solid(true);
   if (active.id !== 'frames-tab') live();
   for (const tab of tabs) {
     tab.tabIndex = tab === active ? 0 : -1;
@@ -237,6 +238,33 @@ tabs.forEach((tab, i) => {
     }
   };
 });
+
+// The 3D case and its library load on first use. Leaving the Case tab keeps the
+// model on the stage, so a scenario can be edited while the badge is turned.
+let model;
+async function solid(on) {
+  $('model').setAttribute('aria-pressed', on);
+  document.body.classList.toggle('solid', on);
+  $('viewer').hidden = $('views').hidden = !on;
+  if (!on || model) return;
+  try {
+    model = import('./case.js');
+    await model;
+  } catch (error) {
+    console.error(error);
+    model = undefined;
+    $('caption').textContent = 'The 3D case needs WebGL and could not start in this browser.';
+  }
+}
+$('model').onclick = () => {
+  const on = $('model').getAttribute('aria-pressed') !== 'true';
+  if (on) selectTab($('case-tab'));
+  else {
+    solid(false);
+    if ($('case-tab').getAttribute('aria-selected') === 'true') selectTab(tabs[0]);
+  }
+};
+if (location.hash === '#3d') selectTab($('case-tab'));
 
 $('help').onclick = () => dialog('help-dialog');
 $('reset').onclick = () => dialog('reset-dialog');

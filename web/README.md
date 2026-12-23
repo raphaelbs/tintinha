@@ -2,7 +2,7 @@
 
 [Open the simulator](https://raphaelbs.github.io/tintinha/) on a phone or a computer. The clock starts paused at **09:45** on a Monday. The two calls are fictional. You can try the badge without setting up Wi-Fi, a Google account or a calendar.
 
-The simulator uses the [Gotinha Direta R2 case](../docs/case/). Tap the upper orange button (**Bip**, one dot) or the lower one (**Pop**, two dots). On the board they are BOOT and PWR. Their jobs change with the screen, so each label shows what a tap does right now, from **Sync** and **Menu** to **Select** and **Down**. The lines and labels respond to the same taps and long presses. Enlarge the display for a closer look. Both keys stay available.
+The simulator uses the [Gotinha Direta case](../docs/case/). Tap the upper orange button (**Bip**, one dot) or the lower one (**Pop**, two dots). On the board they are BOOT and PWR. Their jobs change with the screen, so each label shows what a tap does right now, from **Sync** and **Menu** to **Select** and **Down**. The lines and labels respond to the same taps and long presses. Enlarge the display for a closer look. Both keys stay available.
 
 ## Try a few minutes on the badge
 
@@ -11,6 +11,19 @@ The simulator uses the [Gotinha Direta R2 case](../docs/case/). Tap the upper or
 3. Choose **Sleeping** and tap **Bip**. Watch the calendar appear in the hammock. In **Late-night reminder**, switch off Wi-Fi in **Device** and advance five minutes to hear the cached alert.
 4. Choose **Firmware update** and tap **Bip**. Tintinha peeks at her calendar, then asks about the new version. Tap **Bip** again to **Install** and watch the drop fill up, or tap **Pop** first for **Not now**. The version is fictional and the badge returns to its original firmware after a mock restart. Nothing is downloaded or flashed.
 5. Tap **Pop**, then tap it five more times in quick succession. From **Meetings**, five taps land on **Battery**. Open **Frames** and step backward through the last motion.
+
+## Turn the case in 3D
+
+Press **3D case** or open the [direct link](https://raphaelbs.github.io/tintinha/#3d). Drag to turn the badge and scroll or pinch to zoom. The arrow keys, **+** and **-** work too when the model has the focus. The firmware keeps drawing on the display of the model, and tapping its two orange buttons works like the flat view.
+
+- **Closed** shows the assembled badge.
+- **Open** swings the back away to show the battery, speaker and wiring.
+- **Exploded** separates every part. The slider sets the distance. Tap a part or its name to find out what it does.
+- **What you reuse** starts with the original white case, takes it off and moves the same parts into the drop. Drag the slider to go back and forth.
+
+The **Case** tab lists what you reuse and what you print, with a link to each file.
+
+## Controls
 
 | Input | Status screen | Menu |
 | --- | --- | --- |
@@ -29,7 +42,13 @@ The demo starts with weather, animation and two reminders enabled and automatic 
 
 [bridge.cpp](bridge.cpp) and the [shared test peripherals](../test/sim/) provide the RTC, GPIO, flash, battery, I²S output and network fixtures. A fictional phone submits the QR setup forms locally. Wi-Fi networks, city lookup, weather, calendar and update responses are simulated. The browser loads the site assets, including fonts, from the same origin. No credentials are needed. The browser build excludes `src/networks.cpp` and its optional secrets file.
 
-The [case render](site/gotinha-r2.webp) comes from the printable parts. Its 1080 × 1440 image represents a 54 × 72 mm view. A 27 mm display begins at (11.25, 26) mm from the upper left. The live canvas fits that opening. The [pressed keys](site/gotinha-keys.webp) cover only the two caps, so pressing a button leaves the firmware drawing untouched.
+The [case render](site/gotinha.webp) comes from the printable parts. Its 1080 × 1440 image represents a 54 × 72 mm view. A 27 mm display begins at (11.25, 26) mm from the upper left. The live canvas fits that opening. The [pressed keys](site/gotinha-keys.webp) cover only the two caps, so pressing a button leaves the firmware drawing untouched.
+
+The [3D model](site/case.glb) was exported from the same CAD, in millimeters, with one node per part. The board and the white case are simplified shapes. [case.js](site/case.js) loads it with a trimmed copy of [three.js](https://threejs.org/) 0.180.0 the first time someone opens the 3D view, so the simulator itself does not wait for either. To update the library, install that version with esbuild 0.25.9 and bundle the [list of exports](three.entry.js):
+
+```bash
+npx esbuild web/three.entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=web/site/three.js
+```
 
 ### Inspect a transition
 
@@ -65,4 +84,4 @@ Open [localhost](http://127.0.0.1:8000/). Serving the folder over HTTP lets the 
 
 [Simulator](../.github/workflows/pages.yml) runs for changes to the browser code, simulation tests or its workflow on `main`, and after a successful [Release](../.github/workflows/release.yml). It compares firmware inputs with the latest reachable release tag. A mixed push waits for the new tag. The deployment job publishes only the static site after the browser checks pass. Changes confined to the simulator do not ship firmware.
 
-The site bundles [Figtree](https://fontsource.org/fonts/figtree) and [Tiny5](https://fontsource.org/fonts/tiny5) under their respective [Figtree](site/fonts/figtree-OFL.txt) and [Tiny5](site/fonts/tiny5-OFL.txt) SIL Open Font Licenses. The badge artwork comes from [Quintal](../art/quintal/README.md).
+The site bundles [Figtree](https://fontsource.org/fonts/figtree) and [Tiny5](https://fontsource.org/fonts/tiny5) under their respective [Figtree](site/fonts/figtree-OFL.txt) and [Tiny5](site/fonts/tiny5-OFL.txt) SIL Open Font Licenses. It also bundles three.js under the [MIT License](site/three-LICENSE.txt). The badge artwork comes from [Quintal](../art/quintal/README.md).

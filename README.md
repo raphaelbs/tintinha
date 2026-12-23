@@ -154,16 +154,16 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
 ## Print the case
 
 <p align="center">
-  <a href="docs/case/"><img src="docs/case/images/case.jpg" width="560" alt="Gotinha Direta R2 from the front and back, with an orange scarf, side buttons, a pocket clip and an opening for GPIO"></a>
+  <a href="docs/case/"><img src="docs/case/images/case.jpg" width="620" alt="Gotinha Direta from the front and back, with the name tintinha above the display, an orange scarf, side buttons and a little bird on the pocket clip"></a>
 </p>
 
-The black drop in the [simulator](https://raphaelbs.github.io/tintinha/) is **Gotinha Direta R2**, a printable replacement for the white case on the non-touch Waveshare V2. Bip has one dot and Pop has two. The clip uses the two brass standoffs that came with the board, and the rear GPIO header stays accessible.
+The black drop in the [simulator](https://raphaelbs.github.io/tintinha/) is **Gotinha Direta**, a printable replacement for the white case on the non-touch Waveshare V2. **You reuse everything that came inside the white case**, down to the screws: board and display, speaker, battery, insulating sheet, standoffs and fasteners.
 
-Start with the [small fit test](docs/case/optional/speaker-and-screw-fit-test.stl), then print the [six STL files](docs/case/stl/). Follow the [assembly guide](docs/case/) or [download the illustrated PDF](docs/case/assembly-guide.pdf). The guide also covers two backs without a clip. This revision has been checked in CAD and still needs a physical fit test.
+[**See it in 3D**](https://raphaelbs.github.io/tintinha/#3d) to turn the case, open the back, take it apart or watch the same parts move from the white case to the drop. The display keeps running the firmware.
 
-Already have the R2 shell? [Download both revised covers (ZIP)](docs/case/r2-covers.zip?raw=true) and print just one. Choose 02 for the existing clip or 02C for a snap-fit back.
+Start with the [small fit tests](docs/case/fit-test/), then print the [STL files](docs/case/stl/) and follow the [assembly guide](docs/case/). It also covers two [backs without a clip](docs/case/optional/). The battery has to sit between the GPIO header and the buttons, so [check yours](docs/case/README.md#check-your-battery) first. This revision was checked in CAD and still needs a physical fit test.
 
-[Guia de montagem em português (PDF)](docs/case/assembly-guide-pt-BR.pdf) · [Como encaixar as duas tampas](docs/case/images/covers-pt-BR.png)
+[Guia de montagem em português](docs/case/README.pt-BR.md)
 
 ## Before a release
 

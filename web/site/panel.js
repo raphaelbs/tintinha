@@ -10,6 +10,9 @@ const history = [];
 let frozen, index, blink, paper = true;
 let ghost = Number($('ghost').value) / 100;
 
+// The 3D case shows this same canvas on its display.
+function painted() { screen.dispatchEvent(new Event('paint')); }
+
 function pixel(frame, i) {
   // Adafruit stores the left pixel in the high bit. The driver counts low bit first.
   const white = frame.bits[i >> 3] & (128 >> (i & 7));
@@ -33,6 +36,7 @@ function paint() {
     rgba[i * 4 + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
+  painted();
   screen.dataset.frame = frame.id;
   screen.dataset.refresh = names[frame.kind];
   screen.dataset.mismatch = frame.mismatch;
@@ -74,9 +78,11 @@ export function capture(frame) {
     // The worker independently waits for BUSY. Never delay a button event.
     ctx.fillStyle = '#363b3b';
     ctx.fillRect(0, 0, 200, 200);
+    painted();
     blink = setTimeout(() => {
       ctx.fillStyle = '#dde0d2';
       ctx.fillRect(0, 0, 200, 200);
+      painted();
       blink = setTimeout(paint, 135);
     }, 115);
   } else paint();
