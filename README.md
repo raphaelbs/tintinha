@@ -159,7 +159,7 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
 
 The black drop in the [simulator](https://raphaelbs.github.io/tintinha/) is **Gotinha Direta**, a printable replacement for the white case on the non-touch Waveshare V2. **You reuse everything that came inside the white case**, down to the screws: board and display, speaker, battery, insulating sheet, standoffs and fasteners.
 
-[**See it in 3D**](https://raphaelbs.github.io/tintinha/#3d) to turn the case, open the back, take it apart or watch the same parts move from the white case to the drop. The display keeps running the firmware.
+[**See it in 3D**](https://raphaelbs.github.io/tintinha/#3d) and turn the case, open the back, take it apart or watch the same parts move from the white case to the drop. The display keeps running the firmware.
 
 Start with the [small fit tests](docs/case/fit-test/), then print the [STL files](docs/case/stl/) and follow the [assembly guide](docs/case/). It also covers two [backs without a clip](docs/case/optional/). The battery has to sit between the GPIO header and the buttons, so [check yours](docs/case/README.md#check-your-battery) first. This revision was checked in CAD and still needs a physical fit test.
 

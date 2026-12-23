@@ -556,46 +556,71 @@ async function system(browser, url) {
   console.log('PASS five more languages on the page and the badge, dark colors');
 }
 
-// The 3D case runs on the live display. It must load only when asked for.
+// The badge opens as a 3D model that runs the live display.
 async function solid(browser, url) {
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
-  const files = [];
-  p.on('request', req => files.push(req.url().split('/').pop()));
   const check = await observe(p, url);
   p.setDefaultTimeout(60000);
-  const heavy = ['case.js', 'three.js', 'case.glb'];
-  assert(!files.some(file => heavy.includes(file)), 'The 3D case should wait for a click');
   const caption = () => p.textContent('#caption');
-  const settled = view => p.waitForSelector(`#viewer[data-pose=${view}][data-settled=true]`);
-  const show = async view => { await p.click(`[data-view=${view}]`); await settled(view); };
+  const settled = view => p.waitForSelector(`.solid #viewer[data-pose=${view}][data-settled=true]`);
+  const show = async view => { await p.click(`#views [data-view=${view}]`); await settled(view); };
   const tags = () => p.locator('.tag:visible').allTextContents();
   const drawn = async () => (await p.locator('#viewer canvas').screenshot()).toString('base64');
+  const boxes = selector => p.locator(selector).evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()));
+  // Names belong beside the model. None may cover another or leave the stage.
+  const tidy = async selector => {
+    const stage = (await boxes('#viewer'))[0];
+    const all = await boxes(selector);
+    all.forEach((a, i) => {
+      assert(a.left >= stage.left - 1 && a.right <= stage.right + 1 && a.top >= stage.top - 1 && a.bottom <= stage.bottom + 1);
+      for (const b of all.slice(i + 1)) {
+        assert(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, 'Two names overlap');
+      }
+    });
+    const length = await p.locator('#viewer path').evaluateAll(all => all.filter(el => el.getBoundingClientRect().width).map(el => el.getTotalLength()));
+    assert(length.length && Math.max(...length) < stage.width * .25, 'A name is far from its part');
+  };
 
-  await p.click('#model');
   await settled('closed');
-  assert(heavy.every(file => files.includes(file)));
-  assert.equal(await p.getAttribute('#case-tab', 'aria-selected'), 'true');
-  assert(!await p.isVisible('.device'));
+  assert(!await p.isVisible('.case') && !await p.isVisible('.bezel'));
   const closed = await drawn();
+  for (const key of ['boot', 'power']) assert(await p.isVisible('#' + key));
+  await tidy('.keypad span');
+  const frames = () => p.evaluate(() => log.frames.length);
+  let n = await frames();
   await p.focus('#viewer canvas');
-  const frames = await p.evaluate(() => log.frames.length);
   await p.keyboard.press('ArrowDown');
   await p.keyboard.press('ArrowLeft');
   await settled('closed');
-  assert.equal(await p.evaluate(() => log.frames.length), frames, 'Arrows turn the model instead of pressing Pop');
+  assert.equal(await frames(), n, 'Arrows turn the model instead of pressing Pop');
   assert(await drawn() !== closed);
+  // The labels follow the keys around to the back.
+  for (let i = 0; i < 16; i++) await p.keyboard.press('ArrowRight');
+  await settled('closed');
+  await tidy('.keypad span');
   await show('closed');
   assert(await drawn() === closed, 'Closed goes back to its first angle');
-  await p.keyboard.press('p');
-  await p.waitForFunction(n => log.frames.length > n, frames);
-  await p.waitForFunction(() => document.querySelector('#viewer').dataset.settled === 'true');
+
+  // Press Pop on its label, then on the key of the model itself.
+  await p.click('#power span');
+  await p.waitForFunction(n => log.frames.length > n, n);
+  await settled('closed');
   assert(await drawn() !== closed, 'The model shows the menu of the badge');
+  await p.waitForFunction(() => document.querySelector('#power b').textContent === 'Down');
+  n = await frames();
+  const dots = await p.locator('#viewer circle').evaluateAll(all => all.map(el => el.getBoundingClientRect()).filter(box => box.width).map(box => [box.x + 1, box.y + 3]));
+  assert.equal(dots.length, 2);
+  await p.mouse.click(dots[1][0], dots[1][1]);
+  await p.waitForFunction(n => log.frames.length > n, n);
 
   await show('open');
   assert.match(await caption(), /short screws/);
   assert.deepEqual(await tags(), []);
+  assert(!await p.isVisible('#boot'));
   await show('exploded');
   assert.equal((await tags()).length, await p.locator('[data-part]').count());
+  await tidy('.tag:visible');
+  await p.click('#case-tab');
   await p.click('[data-part=battery]');
   assert.match(await caption(), /^Battery\./);
   assert.equal(await p.textContent('.tag.picked'), 'Battery');
@@ -609,6 +634,7 @@ async function solid(browser, url) {
   await show('reuse');
   assert.match(await caption(), /You reuse all/);
   assert.equal((await tags()).length, await p.locator('#parts h3.reused + ul [data-part]').count());
+  await tidy('.tag:visible');
   await p.locator('#amount').press('Home');
   await settled('reuse');
   assert.match(await caption(), /white case/);
@@ -616,10 +642,11 @@ async function solid(browser, url) {
   await settled('reuse');
   assert.match(await caption(), /new case/);
 
-  await p.click('#agenda-tab');
-  assert(await p.isVisible('#viewer'), 'The model stays while the scenario is edited');
-  await p.click('#model');
-  assert(await p.isVisible('.device') && !await p.isVisible('#viewer'));
+  // Enlarging still shows the exact pixels.
+  await p.click('#zoom');
+  assert(await p.isVisible('.screen canvas') && !await p.isVisible('#viewer') && await p.isVisible('#boot'));
+  await p.click('#zoom');
+  await show('closed');
   for (const href of await p.locator('#parts a').evaluateAll(links => links.map(a => a.href))) {
     const file = href.split('/docs/case')[1];
     assert(fs.existsSync(path.join(__dirname, '../docs/case', file)), href);
@@ -627,20 +654,23 @@ async function solid(browser, url) {
   await check();
   await p.close();
 
-  // A direct link opens the model, and a phone gets the whole view.
-  const m = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  // Longer names on a phone, from a direct link to the case.
+  const m = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', locale: 'pt-BR' });
   const fine = await observe(m, url + '#3d');
   m.setDefaultTimeout(60000);
-  await m.waitForSelector('#viewer[data-settled=true]');
-  await m.tap('[data-view=exploded]');
-  await m.waitForSelector('#viewer[data-pose=exploded][data-settled=true]');
-  for (const box of await m.locator('.tag, #views button, .tools button').evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()))) {
-    assert(box.left >= 0 && box.right <= 390);
+  assert.equal(await m.getAttribute('#case-tab', 'aria-selected'), 'true');
+  for (const view of ['closed', 'exploded', 'reuse']) {
+    await m.waitForSelector('.solid');
+    await m.tap(`#views [data-view=${view}]`);
+    await m.waitForSelector(`#viewer[data-pose=${view}][data-settled=true]`);
+    for (const box of await m.locator('.tag:visible, .keypad span:visible, #views button, .tools button').evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()))) {
+      assert(box.left >= 0 && box.right <= 390);
+    }
+    assert.equal(await m.evaluate(() => document.documentElement.scrollWidth), 390);
   }
-  assert.equal(await m.evaluate(() => document.documentElement.scrollWidth), 390);
   await fine();
   await m.close();
-  console.log('PASS 3D case loads on demand, live display, open, exploded, reused parts, keyboard and phone');
+  console.log('PASS 3D badge by default, keys on the model and their labels, names beside parts, reused parts, enlarged pixels, phone');
 }
 
 (async () => {
@@ -649,8 +679,9 @@ async function solid(browser, url) {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     url = 'http://127.0.0.1:' + server.address().port + '/tintinha/';
   }
-  const browser = await chromium.launch({ executablePath: process.env.BROWSER });
-  // CI has no graphics card. Only the 3D case needs one, so draw it in software.
+  // Most checks measure the flat badge, which is what a browser without WebGL shows.
+  const browser = await chromium.launch({ executablePath: process.env.BROWSER, args: ['--disable-3d-apis'] });
+  // CI has no graphics card. Draw the 3D badge in software.
   const drawing = await chromium.launch({
     executablePath: process.env.BROWSER,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],

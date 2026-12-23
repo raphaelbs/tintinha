@@ -14,14 +14,14 @@ The simulator uses the [Gotinha Direta case](../docs/case/). Tap the upper orang
 
 ## Turn the case in 3D
 
-Press **3D case** or open the [direct link](https://raphaelbs.github.io/tintinha/#3d). Drag to turn the badge and scroll or pinch to zoom. The arrow keys, **+** and **-** work too when the model has the focus. The firmware keeps drawing on the display of the model, and tapping its two orange buttons works like the flat view.
+The badge opens as a 3D model. Drag to turn it and scroll or pinch to zoom. The arrow keys, **+** and **-** work too when the model has the focus. The firmware draws on the display of the model. Tap an orange button or its label, which follows the button as the model turns. The expand button shows the exact pixels of the display. Browsers without WebGL keep a flat picture with the same two buttons.
 
 - **Closed** shows the assembled badge.
 - **Open** swings the back away to show the battery, speaker and wiring.
 - **Exploded** separates every part. The slider sets the distance. Tap a part or its name to find out what it does.
 - **What you reuse** starts with the original white case, takes it off and moves the same parts into the drop. Drag the slider to go back and forth.
 
-The **Case** tab lists what you reuse and what you print, with a link to each file.
+A [direct link](https://raphaelbs.github.io/tintinha/#3d) opens the **Case** tab, which lists what you reuse and what you print, with a link to each file.
 
 ## Controls
 
@@ -44,9 +44,9 @@ The demo starts with weather, animation and two reminders enabled and automatic 
 
 [bridge.cpp](bridge.cpp) and the [shared test peripherals](../test/sim/) provide the RTC, GPIO, flash, battery, I²S output and network fixtures. A fictional phone submits the QR setup forms locally. Wi-Fi networks, city lookup, weather, calendar and update responses are simulated. The browser loads the site assets, including fonts, from the same origin. No credentials are needed. The browser build excludes `src/networks.cpp` and its optional secrets file.
 
-The [case render](site/gotinha.webp) comes from the printable parts. Its 1080 × 1440 image represents a 54 × 72 mm view. A 27 mm display begins at (11.25, 26) mm from the upper left. The live canvas fits that opening. The [pressed keys](site/gotinha-keys.webp) cover only the two caps, so pressing a button leaves the firmware drawing untouched.
+The [case render](site/gotinha.webp) comes from the printable parts. Its 1080 × 1440 image represents a 54 × 72 mm view. A 27 mm display begins at (11.25, 26) mm from the upper left. The live canvas fits that opening. This flat view stands in while the 3D model loads and when there is no WebGL. The [pressed keys](site/gotinha-keys.webp) cover only the two caps, so pressing a button leaves the firmware drawing untouched.
 
-The [3D model](site/case.glb) was exported from the same CAD, in millimeters, with one node per part. The board and the white case are simplified shapes. [case.js](site/case.js) loads it with a trimmed copy of [three.js](https://threejs.org/) 0.180.0 the first time someone opens the 3D view, so the simulator itself does not wait for either. To update the library, install that version with esbuild 0.25.9 and bundle the [list of exports](three.entry.js):
+The [3D model](site/case.glb) was exported from the same CAD, in millimeters, with one node per part. The board and the white case are simplified shapes. [case.js](site/case.js) loads it with a trimmed copy of [three.js](https://threejs.org/) 0.180.0 after the page starts, so the simulator itself does not wait for either. To update the library, install that version with esbuild 0.25.9 and bundle the [list of exports](three.entry.js):
 
 ```bash
 npx esbuild web/three.entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=web/site/three.js

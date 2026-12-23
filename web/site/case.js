@@ -1,4 +1,4 @@
-// The 3D case. app.js loads this module, three.js and the model on first use.
+// The 3D badge. app.js loads this module, three.js and the model after the page.
 import * as T from './three.js';
 import { press, release } from './badge.js';
 import { t as say } from './i18n.js';
@@ -35,9 +35,9 @@ const reused = ['board', 'speaker', 'battery', 'insulator', 'standoffs', 'pointe
 
 // Camera angles in degrees, then the room the model needs around its center.
 const views = {
-  closed: { angle: [28, 76], size: [50, 66], center: [0, 0, 0] },
+  closed: { angle: [21, 82], size: [46, 62], center: [0, 0, 0] },
   open: { angle: [214, 64], size: [76, 100], center: [0, -15, -22] },
-  exploded: { angle: [32, 64], size: [104, 134], center: [0, 0, 3], flat: 1 },
+  exploded: { angle: [32, 64], size: [104, 126], center: [0, 0, 3], flat: 1 },
   reuse: { angle: [32, 66], size: [92, 128], center: [0, 0, 1], flat: 1 },
 };
 const captions = {
@@ -64,11 +64,15 @@ viewer.prepend(canvas);
 
 const scene = new T.Scene();
 scene.environment = new T.PMREMGenerator(renderer).fromScene(new T.RoomEnvironment(), .04).texture;
-scene.environmentIntensity = .75;
+scene.environmentIntensity = .8;
 const camera = new T.PerspectiveCamera(26, 1, 10, 3000);
-const lamp = new T.DirectionalLight('#fff4e6', 1.9);
+const lamp = new T.DirectionalLight('#fff4e6', 1.6);
 lamp.position.set(-90, 130, 120);
 camera.add(lamp);
+// A low light from the other side picks out the engraved name and the bird.
+const graze = new T.DirectionalLight('#dfeaff', .6);
+graze.position.set(150, 60, 25);
+camera.add(graze);
 scene.add(camera);
 const root = new T.Group();
 scene.add(root);
@@ -79,7 +83,7 @@ controls.enableDamping = !reduce.matches;
 controls.dampingFactor = .09;
 
 const parts = {};
-let view, picked, flight, playing, dirty = true, last = 0, sizes = [1, 1];
+let view, picked, flight, playing, dirty = true, last = 0, sizes = [1, 1], shift = 0, side = 1;
 
 function invalidate() {
   dirty = true;
@@ -99,21 +103,38 @@ for (const node of [...model.children]) {
   const group = new T.Group();
   const center = node.position.clone();
   const materials = [];
+  const outline = [];
   node.traverse(mesh => {
     if (!mesh.isMesh) return;
     mesh.material = mesh.material.clone();
     mesh.userData.part = node.name;
     materials.push(mesh.material);
+    outline.push(...extremes(mesh, node));
   });
   group.add(node);
   root.add(group);
-  parts[node.name] = { group, center, materials, offset: new T.Vector3(), swing: 0, opacity: 1, goal: { offset: new T.Vector3() } };
+  parts[node.name] = { group, center, materials, outline, offset: new T.Vector3(), swing: 0, opacity: 1, goal: { offset: new T.Vector3() } };
 }
 const display = new T.Mesh(new T.PlaneGeometry(27, 27), new T.MeshBasicMaterial({ map: picture, toneMapped: false }));
 display.position.set(0, 26.2, 4.5);
 display.userData.part = 'screen';
 parts.screen.group.add(display);
 parts.screen.materials.push(display.material);
+
+// A few points on the skin of a part. Together they give its silhouette.
+function extremes(mesh, node) {
+  const { position } = mesh.geometry.attributes;
+  const found = [];
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+    let best = -Infinity, at = 0;
+    for (let i = 0; i < position.count; i += 2) {
+      const reach = position.getX(i) * x + position.getY(i) * y + position.getZ(i) * z;
+      if (reach > best) { best = reach; at = i; }
+    }
+    if (x || y || z) found.push(new T.Vector3().fromBufferAttribute(position, at).multiply(node.scale).add(node.position));
+  }
+  return found;
+}
 
 function owner(name) {
   return Object.keys(members).find(id => members[id].includes(name)) || name;
@@ -189,10 +210,15 @@ function settle(dt) {
   return { moving, labels: target.labels };
 }
 
-// The distance at which this view fits the stage, leaving a side for labels.
+const flat = name => views[name].flat;
+const rail = () => sizes[0] < 480 ? 74 : 134;
+
+// The distance at which this view fits the stage.
 function distance() {
   const [w, h] = views[view].size;
-  const aspect = sizes[0] / sizes[1];
+  // Leave a side free for Bip and Pop, or both sides for the names.
+  const room = view === 'closed' ? rail() : flat(view) ? Math.min(230, sizes[0] * .42) : 0;
+  const aspect = Math.max(80, sizes[0] - room) / sizes[1];
   const half = Math.tan(camera.fov * Math.PI / 360);
   return Math.max(h / 2 / half, w / 2 / half / aspect) * 1.04 + 25;
 }
@@ -210,8 +236,21 @@ function fly(dt) {
   camera.position.setFromSpherical(orbit);
 }
 
-// Labels sit in two columns. A line joins each one to its part.
+// Each label sits beside its part, just outside the silhouette of the model.
 const lines = viewer.querySelector('svg');
+const svg = name => document.createElementNS('http://www.w3.org/2000/svg', name);
+function leader() {
+  const group = svg('g');
+  const path = svg('path'), dot = svg('circle');
+  dot.setAttribute('r', 3);
+  group.append(path, dot);
+  lines.append(group);
+  return { group, draw(x, y, at) {
+    path.setAttribute('d', `M${x} ${y}L${at.x} ${at.y}`);
+    dot.setAttribute('cx', at.x);
+    dot.setAttribute('cy', at.y);
+  } };
+}
 const tags = new Map();
 for (const row of document.querySelectorAll('[data-part]')) {
   const id = row.dataset.part;
@@ -219,48 +258,119 @@ for (const row of document.querySelectorAll('[data-part]')) {
   tag.className = 'tag' + (reused.includes(id) ? ' reused' : '');
   tag.textContent = row.dataset.tag || row.querySelector('strong').textContent;
   tag.onclick = () => pick(id);
-  const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  lines.append(line);
   $('tags').append(tag);
-  tags.set(id, { tag, line, row, side: 0 });
+  tags.set(id, { tag, line: leader(), row, side: 0 });
+}
+const keys = [['boot', 20], ['power', 9.5]].map(([name, y]) =>
+  ({ button: $(name), line: leader(), face: new T.Vector3(22.6, y, -1.65), part: parts[name] }));
+
+function place(vector, part) {
+  point.copy(vector).applyMatrix4(part.group.matrixWorld).project(camera);
+  return { x: (point.x + 1) * sizes[0] / 2, y: (1 - point.y) * sizes[1] / 2 };
+}
+
+// Convex outline of the projected points of a part.
+function hull(points) {
+  const sorted = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+  const half = list => {
+    const out = [];
+    for (const p of list) {
+      while (out.length > 1) {
+        const a = out.at(-2), b = out.at(-1);
+        if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) > 0) break;
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+// How far an outline reaches to one side between two heights.
+function reach(outline, top, bottom, side) {
+  let best = -Infinity;
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length];
+    const [from, to] = a.y < b.y ? [a, b] : [b, a];
+    if (to.y < top || from.y > bottom) return;
+    const at = y => to.y === from.y ? 0 : T.MathUtils.clamp((y - from.y) / (to.y - from.y), 0, 1);
+    for (const f of [at(top), at(bottom)]) best = Math.max(best, side * lerp(from.x, to.x, f));
+  });
+  return best;
+}
+
+function spread(column, gap, h) {
+  column.sort((a, b) => a.at.y - b.at.y);
+  let y = -Infinity;
+  for (const item of column) item.y = y = Math.max(item.at.y, y + gap, gap / 2);
+  let limit = h - gap / 2;
+  for (const item of column.reverse()) { item.y = Math.min(item.y, limit); limit = item.y - gap; }
 }
 
 function label(show) {
   const [w, h] = sizes;
-  const columns = { '-1': [], 1: [] };
+  const small = w < 480;
   // A short stage has no room for every name. The caption still has them.
   const roomy = h > (view === 'exploded' ? 200 : 115);
+  const outlines = {};
+  if (show) for (const [name, part] of Object.entries(parts)) {
+    if (part.opacity > .5 && name !== 'wires') outlines[name] = hull(part.outline.map(p => place(p, part)));
+  }
+  const columns = { '-1': [], 1: [] };
   for (const [id, item] of tags) {
     const on = show && (view === 'exploded' || reused.includes(id)) && (roomy || id === picked);
     item.tag.hidden = !on;
-    item.line.style.display = on ? '' : 'none';
+    item.line.group.style.display = on ? '' : 'none';
     if (!on) { item.side = 0; continue; }
-    const list = (members[id] || [id]).map(name => {
-      const part = parts[name];
-      point.copy(part.center).applyMatrix4(part.group.matrixWorld).project(camera);
-      return { x: (point.x + 1) * w / 2, y: (1 - point.y) * h / 2 };
-    });
+    const own = (members[id] || [id]).flatMap(name => outlines[name] || []);
+    const middle = own.reduce((sum, p) => sum + p.x, 0) / own.length - w / 2;
     // Keep a label on its side until the part is clearly on the other one.
-    const x = list.reduce((sum, p) => sum + p.x, 0) / list.length - w / 2;
     if (!item.side) item.side = Number(item.row.dataset.side);
-    else if (x * item.side < -.13 * w) item.side *= -1;
-    item.at = list.sort((a, b) => (b.x - a.x) * item.side)[0];
+    else if (middle * item.side < -.08 * w) item.side *= -1;
+    item.at = own.reduce((best, p) => (p.x - best.x) * item.side > 0 ? p : best);
     columns[item.side].push(item);
   }
   for (const side of [-1, 1]) {
-    const column = columns[side].sort((a, b) => a.at.y - b.at.y);
-    const gap = Math.min(w < 480 ? 27 : 36, (h - 24) / Math.max(1, column.length));
-    let y = 0;
-    for (const item of column) { item.y = y = Math.max(item.at.y, y + gap, gap / 2 + 4); }
-    let limit = h - gap / 2 - 4;
-    for (const item of column.reverse()) { item.y = Math.min(item.y, limit); limit = item.y - gap; }
-    for (const item of column) {
+    spread(columns[side], Math.min(small ? 27 : 34, (h - 8) / Math.max(1, columns[side].length)), h);
+    for (const item of columns[side]) {
       const width = item.tag.offsetWidth;
-      const x = side < 0 ? 0 : w - width;
+      let edge = -Infinity;
+      for (const outline of Object.values(outlines)) edge = Math.max(edge, reach(outline, item.y - 15, item.y + 15, side));
+      edge = Math.max(edge, item.at.x * side) + (small ? 12 : 26);
+      const x = T.MathUtils.clamp(side < 0 ? -edge - width : edge, 0, w - width);
       item.tag.style.transform = `translate(${x}px, ${item.y}px) translateY(-50%)`;
-      const from = side < 0 ? width + 2 : x - 2;
-      item.line.setAttribute('d', `M${from} ${item.y}h${side * -8}L${item.at.x} ${item.at.y}`);
+      item.line.draw(side < 0 ? x + width : x, item.y, item.at);
     }
+  }
+
+  // Bip and Pop keep the labels of the flat badge, now tied to the model.
+  const using = view === 'closed';
+  for (const key of keys) {
+    key.line.group.style.display = using ? '' : 'none';
+    key.at = place(key.face, key.part);
+  }
+  if (!using) return;
+  const turn = (keys[0].at.x + keys[1].at.x) / 2 - place(middle, parts.front).x;
+  if (Math.abs(turn) > .05 * w) side = Math.sign(turn);
+  // Turned away, the keys are out of sight. Point at the edge they are behind.
+  const behind = keys.map(key => {
+    point.copy(key.face).applyMatrix4(key.part.group.matrixWorld);
+    return camera.position.x < point.x;
+  }).every(Boolean);
+  const body = ['front', 'cover', 'clip'].map(name => hull(parts[name].outline.map(p => place(p, parts[name]))));
+  const edge = y => Math.max(...body.map(outline => reach(outline, y - 21, y + 21, side)));
+  if (behind) for (const key of keys) key.at.x = side * edge(key.at.y);
+  const column = keys.slice();
+  spread(column, 50, h);
+  for (const { button, line, at, y } of column) {
+    const width = button.offsetWidth;
+    const from = side * Math.max(side * at.x, edge(y)) + side * (small ? 14 : 34);
+    const x = T.MathUtils.clamp(from - (side < 0 ? width : 0), 0, w - width);
+    button.style.setProperty('--x', x + 'px');
+    button.style.setProperty('--y', y - button.offsetHeight / 2 + 'px');
+    line.group.classList.toggle('behind', behind);
+    line.draw(side < 0 ? x + width : x, y, at);
   }
 }
 
@@ -268,13 +378,16 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000);
   last = now;
-  if (viewer.hidden) return;
+  if (viewer.hidden || document.body.classList.contains('zoomed')) return;
   if (playing) advance(dt);
   fly(dt);
   if (controls.update()) dirty = true;
   if (!dirty && !flight) return;
   const { moving, labels } = settle(dt);
-  dirty = moving || !!flight || !!playing;
+  const goal = view === 'closed' ? side * rail() / 2 : 0;
+  shift = reduce.matches || Math.abs(goal - shift) < .3 ? goal : lerp(shift, goal, 1 - Math.exp(-dt * 6));
+  camera.setViewOffset(...sizes, shift, 0, ...sizes);
+  dirty = moving || !!flight || !!playing || shift !== goal;
   scene.updateMatrixWorld();
   renderer.render(scene, camera);
   label(labels);
@@ -307,7 +420,7 @@ export function pick(id) {
     const on = key === picked;
     row.setAttribute('aria-pressed', on);
     tag.classList.toggle('picked', on);
-    line.classList.toggle('picked', on);
+    line.group.classList.toggle('picked', on);
     for (const name of members[key] || [key]) {
       for (const material of parts[name].materials) material.emissive?.set(on ? '#1d5fc4' : '#000');
     }
@@ -427,8 +540,11 @@ for (const { row } of tags.values()) row.onclick = () => pick(row.dataset.part);
 
 view = 'closed';
 measure();
-camera.position.setFromSphericalCoords(distance() * 1.15, T.MathUtils.degToRad(80), T.MathUtils.degToRad(-12));
+// Start where the flat render was taken, so one takes over from the other.
+shift = rail() / 2;
+camera.position.setFromSphericalCoords(distance(), T.MathUtils.degToRad(90), T.MathUtils.degToRad(17.7));
 controls.minDistance = distance() * .35;
 controls.maxDistance = distance() * 1.7;
 show('closed');
+renderer.compile(scene, camera);
 requestAnimationFrame(frame);

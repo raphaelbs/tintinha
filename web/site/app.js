@@ -216,7 +216,6 @@ for (const field of all('.scene select, #sky')) field.addEventListener('change',
 
 const tabs = [...all('[role=tab]')];
 function selectTab(active) {
-  if (active.id === 'case-tab') solid(true);
   if (active.id !== 'frames-tab') live();
   for (const tab of tabs) {
     tab.tabIndex = tab === active ? 0 : -1;
@@ -240,32 +239,21 @@ tabs.forEach((tab, i) => {
   };
 });
 
-// The 3D case and its library load on first use. Leaving the Case tab keeps the
-// model on the stage, so a scenario can be edited while the badge is turned.
-let model;
-async function solid(on) {
-  $('model').setAttribute('aria-pressed', on);
-  document.body.classList.toggle('solid', on);
-  $('viewer').hidden = $('views').hidden = !on;
-  if (!on || model) return;
+// The badge opens as a 3D model. The flat render stands in while the model
+// loads, and stays when the browser has no WebGL.
+async function solid() {
+  const probe = document.createElement('canvas').getContext('webgl2');
+  if (!probe) return;
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
+  $('views').hidden = $('viewer').hidden = false;
   try {
-    model = import('./case.js');
-    await model;
+    await import('./case.js');
+    document.body.classList.add('solid');
   } catch (error) {
-    console.error(error);
-    model = undefined;
-    $('caption').textContent = t('The 3D case needs WebGL and could not start in this browser.');
+    console.warn(error);
+    $('views').hidden = $('viewer').hidden = true;
   }
 }
-$('model').onclick = () => {
-  const on = $('model').getAttribute('aria-pressed') !== 'true';
-  if (on) selectTab($('case-tab'));
-  else {
-    solid(false);
-    if ($('case-tab').getAttribute('aria-selected') === 'true') selectTab(tabs[0]);
-  }
-};
-if (location.hash === '#3d') selectTab($('case-tab'));
 
 $('help').onclick = () => dialog('help-dialog');
 $('reset').onclick = () => dialog('reset-dialog');
@@ -279,3 +267,5 @@ $('confirm-reset').onclick = () => {
 for (const button of all('[data-close]')) button.onclick = () => button.closest('dialog').close();
 
 choose('morning');
+if (location.hash === '#3d') selectTab($('case-tab'));
+solid();

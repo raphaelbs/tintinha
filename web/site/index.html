@@ -35,7 +35,6 @@
           <button id="paper" aria-pressed="true" title="Approximate ink and refresh timing">E-paper</button>
           <button id="ideal" aria-pressed="false" title="Exact black and white framebuffer">Ideal</button>
         </div>
-        <button id="model" aria-pressed="false" aria-label="3D case" title="Turn the case around, open it or take it apart"><svg aria-hidden="true"><use href="icons.svg#cube"/></svg><span class="wide">3D case</span><span class="narrow">3D</span></button>
         <button class="icon" id="sound" aria-label="Sound" title="Turn sound on" aria-pressed="false"><svg aria-hidden="true"><use href="icons.svg#mute"/></svg></button>
         <button class="icon" id="zoom" title="Enlarge display" aria-label="Enlarge display" aria-pressed="false"><svg aria-hidden="true"><use href="icons.svg#enlarge"/></svg></button>
       </div>
@@ -58,7 +57,7 @@
         <div id="notice" role="status" hidden></div>
       </div>
       <div id="views" hidden>
-        <p id="caption" role="status">Loading the 3D case…</p>
+        <p id="caption" role="status"></p>
         <label id="slide" hidden><span id="near">Together</span><input type="range" id="amount" min="0" max="100" step="any" value="100"><span id="far">Apart</span></label>
         <div class="mode" role="group" aria-label="View of the case">
           <button data-view="closed" aria-pressed="true">Closed</button>
