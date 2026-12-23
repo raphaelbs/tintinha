@@ -105,6 +105,11 @@ WRAP("_Z12drawUpdatingPKci", updating, (const char *version, int pct)) {
   any("Wait");
   real_updating(version, pct);
 }
+WRAP("_Z16drawUpdateFailedv", failed, ()) {
+  any("Wait");
+  real_failed();
+  any("Back");
+}
 WRAP("_Z16drawBatteryChartv", chart, ()) {
   any("Wait");
   real_chart();

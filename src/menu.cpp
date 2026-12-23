@@ -443,8 +443,8 @@ static bool screenSettings() {
 bool offerInstall(const char *latest, const View *status) {
   char current[48], available[48];
   snprintf(current, sizeof current, tr(S_CURRENT_VERSION), fwVersion());
-  snprintf(available, sizeof available, tr(S_NEW_VERSION), latest);
-  const Confirmation question{S_UPDATES, S_INSTALL_NOW, current, available, S_INSTALL, true};
+  snprintf(available, sizeof available, "v%s", latest);
+  const Confirmation question{S_UPDATE_NEWS, S_UPDATE_NEWS, available, current, S_INSTALL, true, S_NOT_NOW, true};
   View prompt{Screen::Confirm};
   prompt.battPct = uiBattPct;
   prompt.dialog = &question;
@@ -468,8 +468,7 @@ bool offerInstall(const char *latest, const View *status) {
   drawUpdating(version, 0);
   otaInstall(version, [](int pct) { drawUpdating(version, pct); });  // restarts on success
   wifiOff();
-  const char *res[] = {tr(S_UPDATE_FAILED), "", "", tr(S_PRESS_ANY)};
-  drawLines(tr(S_UPDATES), res, 4, true);
+  drawUpdateFailed();
   const bool expired = waitKey((status ? CONFIRM_S : MENU_TIMEOUT_S) * 1000u) == Key::None;
   if (status) {
     epdOff();

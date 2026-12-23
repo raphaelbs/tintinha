@@ -47,11 +47,12 @@ async function observe(page, url) {
     window.Worker = class extends Worker {
       constructor(...args) {
         super(...args);
+        window.badge = this;
         this.addEventListener('message', ({ data }) => {
           if (data.type === 'sleep') log.sleeps.push(data);
           if (data.type === 'audio') log.audio.push(data.mono);
           if (data.type === 'frame') {
-            log.frames.push({ kind: data.kind, bits: data.bits });
+            log.frames.push({ kind: data.kind, bits: data.bits, bip: document.querySelector('#boot b').textContent });
             if (data.mismatch) log.failures.push(data.mismatch);
           }
           if (data.type === 'error') log.failures.push(data.detail);
@@ -104,6 +105,22 @@ async function pixels(page) {
     }
     return Array.from(bytes);
   }));
+}
+
+// Black pixels inside a rectangle.
+function ink(bits, x0, y0, x1, y1) {
+  const result = [];
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) if (bits[y * 25 + (x >> 3)] & 128 >> (x & 7)) result.push(y * 200 + x);
+  }
+  return result;
+}
+
+// The drawings of recorded frames, with ink set as in pixels().
+async function drawings(page, from) {
+  const frames = await page.evaluate(from => log.frames.slice(from).map(f =>
+    ({ kind: f.kind, bip: f.bip, bits: Array.from(f.bits, byte => byte ^ 255) })), from);
+  return frames.map(f => ({ ...f, bits: Buffer.from(f.bits) }));
 }
 
 async function compare(page, name) {
@@ -267,7 +284,7 @@ await preset('night');
   assert.equal(await p.isChecked('#update'), false);
   assert.equal(await p.textContent('#version'), version);
   await check();
-  console.log('PASS offer, cancel, offer again, install and restart without an OTA download');
+  console.log('PASS offer, not now, offer again, install and restart without an OTA download');
   // Drive the actual badge menus, then let a fresh worker restore NVS.
   await preset('morning');
   await waitForDraw(() => click('#power'));
@@ -355,8 +372,44 @@ async function visit(browser, url) {
   await p.keyboard.press('b', { delay: 60 });
   await jobs('Wait', 'Menu');
   await jobs('Install', 'Down');
+  assert.equal(await p.getAttribute('#boot', 'aria-label'), 'Bip: Install. Hold: Not now');
+  await press('p', 'Not now', 'Down');
+  await press('b', 'Sync', 'Menu');
   await check();
   console.log('PASS live button names, battery history in several scenarios and confirmations');
+
+  // Both the sync and Updates > Check now lead to the same download.
+  const install = async () => {
+    // The label comes before the drawing. Let the question finish first.
+    await jobs('Install', 'Down');
+    await p.waitForFunction(() => log.frames.at(-1).bip === 'Install');
+    const from = await p.evaluate(() => log.frames.length);
+    await p.keyboard.press('b', { delay: 60 });
+    await jobs('Wait', 'Wait');
+    await p.waitForFunction(n => log.frames.length >= n + 5, from);
+    const steps = (await drawings(p, from)).slice(0, 5);
+    assert.deepEqual(steps.map(f => f.bip), Array(5).fill('Wait'), 'No button works while the drop fills');
+    const levels = steps.map(f => ink(f.bits, 14, 62, 64, 124).length);
+    assert(levels.every((n, i) => !i || n > levels[i - 1]), 'The drop should fill up: ' + levels);
+    const still = steps.map(f => ink(f.bits, 76, 0, 200, 200).join());
+    assert.equal(new Set(still).size, 1, 'Only the drop changes during a download');
+  };
+  await p.waitForSelector('[data-state="sleep"]');
+  await p.evaluate(() => badge.postMessage({ type: 'environment', patch: { cutDownload: true } }));
+  await p.keyboard.press('b', { delay: 60 });
+  await install();
+  await jobs('Back', 'Back');              // the download was cut short
+  await press('b', 'Sync', 'Menu');
+  await p.waitForSelector('[data-state="sleep"]');
+  assert(await p.evaluate(() => !log.sleeps.at(-1).installed && !log.sleeps.at(-1).error));
+  await p.evaluate(() => badge.postMessage({ type: 'environment', patch: { cutDownload: false } }));
+  await press('ppppbpb');                  // Updates > Check now
+  await install();
+  await jobs('Sync', 'Menu');
+  await p.waitForSelector('[data-state="sleep"]');
+  assert(await p.evaluate(() => log.sleeps.some(s => s.installed)));
+  await check();
+  console.log('PASS the drop fills while both buttons wait, a cut download goes back, a full one restarts');
 
   await preset('morning');
   await press('ppbb', 'Cancel', 'Down');   // Forget network? defaults to Cancel

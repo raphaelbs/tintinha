@@ -93,8 +93,40 @@ static void interruptions() {
   puts("PASS  no extra prompt on offline, old or failed lookup, PWR, alert or active meeting, no stale BOOT");
 }
 
+// The exact glyphs, centered. A cut line would end in ".." and shift.
+static bool hasText(const Frame &frame, const char *text, int x, int baseline, const uint8_t *font) {
+  GFXcanvas1 page(200, 200);
+  U8G2_FOR_ADAFRUIT_GFX u8g;
+  u8g.begin(page);
+  u8g.setFont(font);
+  u8g.setFontMode(1);
+  u8g.setForegroundColor(1);
+  const int width = u8g.getUTF8Width(text), left = x - width / 2;
+  u8g.drawUTF8(left, baseline, text);
+  int ink = 0;
+  for (int y = baseline - 11; y < baseline + 3; ++y)
+    for (int i = max(0, left - 2); i < min(200, left + width + 2); ++i) {
+      if (page.getPixel(i, y) == lit(frame, i, y)) return false;
+      ink += page.getPixel(i, y);
+    }
+  return ink > 0;
+}
+
+static void checkVersions(const Frame &question, const char *latest, const char *current) {
+  const bool cjk = langIsCjk();
+  const auto large = cjk ? u8g2_font_wqy14_t_gb2312 : u8g2_font_helvB12_tf;
+  const auto medium = cjk ? u8g2_font_wqy14_t_gb2312 : u8g2_font_helvB10_tf;
+  const auto small = cjk ? u8g2_font_wqy12_t_gb2312 : u8g2_font_helvR08_tf;
+  char line[48];
+  snprintf(line, sizeof line, "v%s", latest);
+  assert(hasText(question, line, 39, 84, large) || hasText(question, line, 39, 84, medium));
+  snprintf(line, sizeof line, tr(S_CURRENT_VERSION), current);
+  assert(hasText(question, line, 39, 101, small));
+}
+
 static void confirmation() {
   prepare();
+  ota.replies[base + "latest"] = {302, base + "tag/v10.20.30"};
   for (int lang = 0; lang < LANG_COUNT; ++lang) {
     cfg.lang = lang;
     saveSettings();
@@ -102,8 +134,44 @@ static void confirmation() {
     const auto before = board.panel;
     wake(start - 1180 + 30 * lang, boot, {{boot,0}, {pwr,900}, {boot,1400}});
     assert(board.panel == before && ota.download.empty());
+    checkVersions(board.frames.at(1), "10.20.30", fwVersion());
+    // This badge can itself run a longer version than the one built here.
+    for (const char *own : {"1.10.9", "10.20.30"}) {
+      char current[48];
+      snprintf(current, sizeof current, tr(S_CURRENT_VERSION), own);
+      const Confirmation question{S_UPDATE_NEWS, S_UPDATE_NEWS, "v10.20.31", current, S_INSTALL, true, S_NOT_NOW, true};
+      View prompt{Screen::Confirm};
+      prompt.battPct = 65;
+      prompt.dialog = &question;
+      render(prompt);
+      capture("install-from-" + std::string(own) + "-" + std::to_string(lang), board.panel);
+      checkVersions(board.panel, "10.20.31", own);
+    }
     capture("install-" + std::to_string(lang), board.frames.at(1));
     capture("dismiss-" + std::to_string(lang), board.frames.at(2));
+    // The drop fills up without moving Tintinha or the text below.
+    Frame last;
+    for (int pct : {0, 25, 50, 100}) {
+      drawUpdating("10.20.30", pct);
+      if (pct) {
+        int filled = 0;
+        for (int y = 0; y < 200; ++y)
+          for (int x = 0; x < 200; ++x) {
+            if (lit(last, x, y) == lit(board.panel, x, y)) continue;
+            assert(x < 76 && y >= 62 && y < 142);
+            filled += y < 124;
+          }
+        assert(filled > 100);
+      }
+      last = board.panel;
+      char footer[64];
+      snprintf(footer, sizeof footer, "v10.20.30 · %s", tr(S_DONT_UNPLUG));
+      assert(hasText(last, footer, 100, 191, langIsCjk() ? u8g2_font_wqy12_t_gb2312 : u8g2_font_helvR08_tf));
+      capture("updating-" + std::to_string(lang) + "-" + std::to_string(pct), last);
+    }
+    drawUpdateFailed();
+    capture("update-failed-" + std::to_string(lang), board.panel);
+    st.shownHash = 0;
   }
   prepare();
   board.network = 0;

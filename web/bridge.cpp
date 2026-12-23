@@ -298,6 +298,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   const bool update = !seed && (scene["update"] | false);
   sim::ota.replies[base + "latest"] = {302, base + "tag/v" + (update ? "9.9.9" : fwVersion())};
   sim::ota.delayMs = seed ? 0 : 260;
+  sim::ota.complete = !(scene["cutDownload"] | false);  // only web/test.cjs cuts it short
   board.connections = 0;
   try {
     setup();

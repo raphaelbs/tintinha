@@ -79,7 +79,7 @@ export function scenario(name) {
       break;
     case 'upgrade':
       device.update = true;
-      tip = 'Tap Bip to check for a fictional update. Install or cancel with the same two buttons.';
+      tip = 'Tap Bip to check for a fictional update. Pop switches between Install and Not now, and Bip confirms.';
       break;
   }
   const date = name === 'holiday' ? '2026-12-25' : name === 'friday' ? '2026-12-18' : '2026-12-21';

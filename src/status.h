@@ -16,6 +16,18 @@ static bool sleepySync(const View &v) {
   return uiSyncing && v.screen == Screen::Free && v.duringRest();
 }
 
+// The outlined balloon Tintinha talks from, with its tail towards her.
+static void plainBubble(const char *text, int y) {
+  const int bottom = y + 23;
+  display.drawRoundRect(3, y, 72, 24, 7, BLK);
+  display.drawFastHLine(57, bottom, 9, WHT);
+  display.drawLine(56, bottom, 72, bottom + 14, BLK);
+  display.drawLine(66, bottom, 72, bottom + 14, BLK);
+  textColor(BLK);
+  fitFont(text, Font::Small, Font::Compact, 62);
+  centeredAt(text, 39, y + 16, 65, curFont);
+}
+
 static void speechBubble(const View &v) {
   const bool reminder = v.reminders.start != 0;
   const bool waking = sleepySync(v);
@@ -26,18 +38,12 @@ static void speechBubble(const View &v) {
     display.fillRoundRect(3, y, 72, bottom - y + 1, 7, BLK);
     display.fillTriangle(56, bottom - 1, 66, bottom - 1, 72, bottom + 14, BLK);
     textColor(WHT);
-  } else {
-    display.drawRoundRect(3, y, 72, 24, 7, BLK);
-    display.drawFastHLine(57, bottom, 9, WHT);
-    display.drawLine(56, bottom, 72, bottom + 14, BLK);
-    display.drawLine(66, bottom, 72, bottom + 14, BLK);
-    textColor(BLK);
   }
 
   // BOOT owns the balloon while the radio is busy. The calendar below it
   // remains visible and the current reminder returns after the sync.
   if (waking) {
-    centeredAt("...?", 39, y + 16, 65, Font::Small);
+    plainBubble("...?", y);
   } else if (uiSyncing) {
     // The animated icon clears through x=27. Reserve x=28 onward for text.
     drawSyncIcon(17, y + 12, false, WHT);
@@ -57,9 +63,7 @@ static void speechBubble(const View &v) {
   } else {
     const bool greet = cfg.weatherEnabled && (v.mood == Mood::Normal || v.mood == Mood::Happy);
     const Str message = greet ? Str(S_MORNING + int(v.period)) : Str(S_MOOD_NORMAL + int(v.mood));
-    const char *text = tr(message);
-    fitFont(text, Font::Small, Font::Compact, 62);
-    centeredAt(text, 39, y + 16, 65, curFont);
+    plainBubble(tr(message), y);
   }
   textColor(BLK);
 }

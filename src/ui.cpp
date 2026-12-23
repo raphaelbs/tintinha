@@ -574,18 +574,33 @@ static void drawFlag(int x, int y) {
 #include "keys.h"
 #include "status.h"
 
+// Tintinha speaking outside the status screen: battery, balloon and a drawing
+// that stands on `bottom` at the right edge.
+static void scene(const quintal::Sprite &art, const char *words, int bottom) {
+  drawPower(3);
+  display.drawBitmap(200 - art.width, bottom - art.height, art.bits, art.width, art.height, BLK);
+  plainBubble(words, 20);
+}
+
 static void drawPrompt(const View &v) {
   const Confirmation &prompt = *v.dialog;
   display.fillScreen(WHT);
-  drawHeader(tr(prompt.title));
-  textColor(BLK);
-  const char *question = tr(prompt.question);
-  fitFont(question, Font::Large, Font::Bold, 188);
-  printCentered(fit(question, 188).c_str(), 54);
-  useFont(Font::Regular);
-  printCentered(fit(prompt.detail, 188).c_str(), prompt.extra ? 80 : 90);
-  if (prompt.extra) printCentered(fit(prompt.extra, 188).c_str(), 102);
-  display.drawFastHLine(8, 115, 184, BLK);
+  if (prompt.pictured) {
+    scene(quintal::breakfast, tr(prompt.question), 119);
+    fitFont(prompt.detail, Font::Bold, Font::MenuBold, 72);
+    centeredAt(prompt.detail, 39, 84, 72, curFont);
+    centeredAt(prompt.extra, 39, 101, 76, Font::Compact);
+  } else {
+    drawHeader(tr(prompt.title));
+    textColor(BLK);
+    const char *question = tr(prompt.question);
+    fitFont(question, Font::Large, Font::Bold, 188);
+    printCentered(fit(question, 188).c_str(), 54);
+    useFont(Font::Regular);
+    printCentered(fit(prompt.detail, 188).c_str(), prompt.extra ? 80 : 90);
+    if (prompt.extra) printCentered(fit(prompt.extra, 188).c_str(), 102);
+    display.drawFastHLine(8, 115, 184, BLK);
+  }
 
   for (int i = 0; i < 2; i++) {
     const int y = 123 + 35 * i;
@@ -1025,21 +1040,51 @@ void drawBatteryChart() {
 }
 
 // ---------------------------------------------------------------- firmware update
+// Half the width of a drop at row y: straight sides tangent to a round base.
+constexpr int GAUGE_H = 62, GAUGE_R = 22;
+static int gaugeHalf(int y) {
+  constexpr float r2 = (GAUGE_R + .5f) * (GAUGE_R + .5f), center = GAUGE_H - GAUGE_R - 1;
+  if (y < 0 || y >= GAUGE_H) return -1;
+  const float tangent = center - r2 / center;
+  if (y < tangent) return int(y * sqrtf(r2 - (center - tangent) * (center - tangent)) / tangent);
+  return int(sqrtf(max(0.f, r2 - (y - center) * (y - center))));
+}
+
+// The outline is two pixels thick. A white gap separates it from the ink.
+static void drawGauge(int cx, int top, int pct) {
+  auto layer = [&](int inset, int from, uint16_t ink) {
+    for (int y = from; y < GAUGE_H; ++y) {
+      const int half = min(gaugeHalf(y) - inset, min(gaugeHalf(y - inset), gaugeHalf(y + inset)));
+      if (half >= 0) display.drawFastHLine(cx - half, top + y, 2 * half + 1, ink);
+    }
+  };
+  layer(0, 0, BLK);
+  layer(2, 0, WHT);
+  layer(4, GAUGE_H - 4 - (GAUGE_H - 8) * constrain(pct, 0, 100) / 100, BLK);
+}
+
 void drawUpdating(const char *version, int pct) {
   epdOn();
   present(pct == 0, [&] {
-    display.fillScreen(GxEPD_WHITE);
-    drawHeader(tr(S_UPDATES));
-    textColor(GxEPD_BLACK);
-    useFont(Font::Bold);
-    printCentered(tr(S_UPDATING), 80);
-    char v[24];
-    snprintf(v, sizeof v, "v%s", version);
-    useFont(Font::Regular);
-    printCentered(v, 104);
-    display.drawRect(20, 124, 160, 16, GxEPD_BLACK);
-    display.fillRect(22, 126, 156 * constrain(pct, 0, 100) / 100, 12, GxEPD_BLACK);
-    useFont(Font::Small);
-    printCentered(tr(S_DONT_UNPLUG), 170);
+    display.fillScreen(WHT);
+    scene(quintal::focused, tr(S_FILLING), 140);
+    drawGauge(38, 62, pct);
+    char text[64];
+    snprintf(text, sizeof text, "%d%%", constrain(pct, 0, 100));
+    centeredAt(text, 38, 139, 72, Font::CompactBold);
+    fitFont(tr(S_UPDATING), Font::Large, Font::Bold, 188);
+    centeredAt(tr(S_UPDATING), 100, 171, 188, curFont);
+    snprintf(text, sizeof text, "v%s · %s", version, tr(S_DONT_UNPLUG));
+    centeredAt(text, 100, 191, 188, Font::Compact);
+  });
+}
+
+void drawUpdateFailed() {
+  present(true, [&] {
+    display.fillScreen(WHT);
+    scene(quintal::sick, tr(S_UPDATE_OOPS), 140);
+    fitFont(tr(S_UPDATE_FAILED), Font::Large, Font::Bold, 188);
+    centeredAt(tr(S_UPDATE_FAILED), 100, 171, 188, curFont);
+    centeredAt(tr(S_PRESS_ANY), 100, 191, 188, Font::Compact);
   });
 }
