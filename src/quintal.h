@@ -1,5 +1,7 @@
 // Only ui.cpp includes this file. The generated sprites live in flash, ready
 // for drawBitmap. No decoder, allocation or scaling runs on the badge.
+// Each scene carries its own calendar drawing, so choosing the resting picture
+// also chooses the one for a sync.
 #pragma once
 #include "quintal_data.h"
 

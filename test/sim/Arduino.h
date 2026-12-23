@@ -90,6 +90,7 @@ struct Device {
   std::vector<Frame> frames;
   std::vector<Frame> scans;  // individual drives, before the final HOLD
   std::array<int16_t, 40000> netDrive{};
+  Frame drivenBlack{}, drivenWhite{};  // every pixel pushed each way in the last burst
   std::vector<size_t> holds;
   uint32_t scanMs = 0, fullRefreshMs = 0;
   std::vector<uint32_t> toneTimes;

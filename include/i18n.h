@@ -26,8 +26,8 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(OFFLINE,       "Offline", "Sem rede", "Sin red", "Hors ligne", "Offline", "离线") \
   X(LOW_BATT,      "Low", "Fraca", "Baja", "Faible", "Niedrig", "电量低") \
   X(SYNCING,       "Syncing...", "Sincronizando", "Sincronizando", "Synchro...", "Sync läuft", "同步中...") \
-  X(SYNC_FIRST,    "Just a", "Só um", "¡Ya", "J'y", "Gleich", "稍等") \
-  X(SYNC_LAST,     "drop!", "pingo!", "voy!", "vais !", "da!", "一下！") \
+  X(SYNC_FIRST,    "Let me", "Deixa", "¡A", "Fais", "Mal", "我来") \
+  X(SYNC_LAST,     "look!", "eu ver!", "ver!", "voir !", "sehen!", "看看！") \
   X(TOMORROW,      "Tomorrow", "Amanhã", "Mañana", "Demain", "Morgen", "明天") \
   X(CANT_SYNC,     "Can't sync", "Sem sincronia", "Sin sincronizar", "Synchro échouée", "Sync fehlgeschlagen", "无法同步") \
   X(PRESS_BOOT,    "Press Bip (top button) to retry.", "Aperte Bip (botão de cima) e tente de novo.", "Pulsa Bip (botón de arriba) para reintentar.", "Appuie sur Bip (en haut) pour réessayer.", "Bip (obere Taste) drücken: neuer Versuch.", "按 Bip（上方按钮）重试。") \

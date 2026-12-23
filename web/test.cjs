@@ -188,6 +188,35 @@ async function run(browser, url) {
   assert((await pixels(p)).equals(initial));
   console.log('PASS mouse burst, long keys, HOLD, frame stepping, ink slider, return to status');
 
+  // Tintinha peeks at her calendar during a sync. Apart from the drops in her
+  // balloon and beside the buttons, every scan aims at that one drawing until the status returns.
+  const peek = async name => {
+    const resting = await pixels(p);
+    const from = await frame();
+    assert(!(await afterSleep(() => click('#boot'))).error);
+    const seen = await drawings(p, from);
+    assert(seen.at(-1).bits.equals(resting), name + ' should return after the sync');
+    assert((await pixels(p)).equals(resting));
+    // The button drops slide in at the lower right. Once the status is back,
+    // the badge inks and redraws only that corner.
+    const besides = (bits, left) => ink(bits, left, 0, 180, 200).join() + ink(bits, 180, 0, 200, 129).join();
+    const end = seen.findIndex(f => f.bits.equals(resting));
+    assert(end > 1);
+    for (const f of seen.slice(end)) assert.equal(besides(f.bits, 0), besides(resting, 0));
+    const art = seen.slice(0, end).map(f => ink(f.bits, 76, 13, 200, 129).join());
+    assert.notEqual(art[0], ink(resting, 76, 13, 200, 129).join(), name + ' should look at the calendar');
+    assert.equal(new Set(art).size, 1, name + ' should settle on one drawing');
+    const still = seen.slice(0, end).map(f => besides(f.bits, 28));
+    assert.equal(new Set(still).size, 1, 'Only the drops move during a sync');
+    return art[0];
+  };
+  const morning = await peek('Morning');
+  await preset('free');
+  assert.notEqual(await peek('Afternoon'), morning);
+  await preset('morning');
+  assert((await pixels(p)).equals(initial));
+  console.log('PASS calendar peek during a sync, only the drops move, back to the same status');
+
   await click('#sound');
   await p.selectOption('#speed', '300');
   await click('#play');

@@ -4,10 +4,12 @@
 #include "hardware.h"
 #include "motion.h"
 #include "ota.h"
+#include "quintal_data.h"
 #include <Adafruit_GFX.h>
 #include <U8g2_for_Adafruit_GFX.h>
 #include <cstddef>
 #include <fstream>
+#include <set>
 
 void setup();
 using sim::board;
@@ -909,6 +911,72 @@ static void checkBubbleChange(const Frame &a, const Frame &b, bool tick = false,
   assert(changed);
 }
 
+// The largest illustration is 118 x 116. A featured meeting places it higher.
+struct Area { int x, y, w = 118, h = 116; };
+// Only a tapped sync has the button drops, and they can cover a corner of it.
+static bool underKeys(int x, int y) { return uiTapped && nearKeys(x, y); }
+static Area artwork(bool agenda) { return agenda ? Area{76, 14} : Area{73, 32}; }
+
+// A sync swaps the bubble and the illustration. Battery, availability,
+// weather, title and timeline must stay exactly where they were.
+static void checkSyncChange(const Frame &idle, const Frame &syncing, bool agenda = true) {
+  const auto art = artwork(agenda);
+  const int top = agenda ? 5 : 20;
+  int bubble = 0, picture = 0;
+  for (int y = 0; y < 200; ++y)
+    for (int x = 0; x < 200; ++x) {
+      if (lit(idle, x, y) == lit(syncing, x, y) || underKeys(x, y)) continue;
+      const bool inBubble = x >= 3 && x <= 74 && y >= top && y <= top + 40;
+      const bool inArt = x >= art.x && x < art.x + art.w && y >= art.y && y < art.y + art.h;
+      assert(inBubble || inArt);
+      ++(inBubble ? bubble : picture);
+    }
+  assert(bubble && picture);
+}
+
+// The generated sprite, and nothing else, fills the artwork area. The
+// language decides what goes inside the flag.
+static bool shows(const Frame &frame, const quintal::Sprite &art, bool agenda = true) {
+  const auto area = artwork(agenda);
+  const int left = area.x + (area.w - art.width) / 2, top = area.y + 58 - art.height / 2;
+  const bool flag = &art == &quintal::holiday_flag || &art == quintal::holiday_flag.sync;
+  for (int y = area.y; y < area.y + area.h; ++y)
+    for (int x = max(area.x, 75); x < area.x + area.w; ++x) {  // right of the bubble
+      if (&frame == &atWifiStart && underKeys(x, y)) continue;
+      const int i = x - left, j = y - top;
+      if (flag && i >= 58 && i < 116 && j >= 10 && j < 50) continue;
+      const bool ink = i >= 0 && i < art.width && j >= 0 && j < art.height &&
+                       art.bits[(art.width + 7) / 8 * j + i / 8] & (128 >> (i % 8));
+      if (ink == lit(frame, x, y)) return false;
+    }
+  return true;
+}
+
+// During a sync she is in the very same scene, now with her calendar.
+static bool showsPair(const Frame &idle, const Frame &syncing, const quintal::Sprite &art, bool agenda = true) {
+  return shows(idle, art, agenda) && shows(syncing, *art.sync, agenda) && !shows(syncing, art, agenda);
+}
+
+static bool sameAroundIcon(const Frame &a, const Frame &b, int top = 5) {
+  for (int y = 0; y < 200; ++y)
+    for (int x = 0; x < 200; ++x)
+      if (!underKeys(x, y) && (x < 7 || x > 27 || y < top + 2 || y > top + 21) && lit(a, x, y) != lit(b, x, y)) return false;
+  return true;
+}
+
+// Away from the drop icon, the first scan already aims at the final picture.
+// Each changed pixel gets eight pulses one way and no other pixel moves.
+static void checkSyncDrive(const Frame &from, const Frame &to, int top = 5) {
+  for (const auto &scan : board.scans) assert(sameAroundIcon(scan, to, top));
+  for (int y = 0; y < 200; ++y)
+    for (int x = 0; x < 200; ++x) {
+      if (underKeys(x, y) || (x >= 7 && x <= 27 && y >= top + 2 && y <= top + 21)) continue;
+      const int way = lit(to, x, y) - lit(from, x, y);
+      assert(lit(board.drivenWhite, x, y) == (way > 0) && lit(board.drivenBlack, x, y) == (way < 0));
+      assert(board.netDrive[(25 * y + x / 8) * 8 + 7 - x % 8] == 8 * way);
+    }
+}
+
 static void bootFeedback() {
   for (auto mode : {BatteryDisplay::Both, BatteryDisplay::Percent, BatteryDisplay::Icon}) {
     init("[" + meeting(0) + "]");
@@ -933,13 +1001,11 @@ static void bootFeedback() {
         for (int x = 0; x < 200; ++x)
           assert(nearKeys(x, y) || lit(board.frames.at(2), x, y) == lit(sleeping, x, y));
       assert(board.panel == sleeping && atWifiStart != sleeping);
+      assert(showsPair(sleeping, atWifiStart, quintal::idle));
+      checkSyncDrive(sleeping, atWifiStart);
       for (int i = 0; i < 13; ++i) {
         const auto &frame = board.scans.at(i);
-        checkBubbleChange(sleeping, frame, false, 5, true);
-        for (int y = 5; y < 46; ++y)
-          for (int x = 3; x <= 74; ++x)
-            if (x < 7 || x > 27 || y < 7 || y > 26)
-              assert(lit(frame, x, y) == lit(atWifiStart, x, y));
+        checkSyncChange(sleeping, frame);
         if (i < 6) {
           assert(frame != (i ? board.scans.at(i - 1) : sleeping));
           capture(name + "-" + std::to_string(i), frame);
@@ -959,12 +1025,17 @@ static void bootFeedback() {
   assert(cfg.motion == Motion::Off && board.holds.empty() && board.fullRefreshes == 0);
   assert(board.frames.size() == 3 + CLEAN_FRAMES && board.frames.at(1) == atWifiStart && board.panel == sleeping);
   assert(board.frames.front() != sleeping && board.frames.front() != atWifiStart);
+  assert(sameAroundIcon(board.frames.front(), atWifiStart));
+  checkSyncChange(sleeping, atWifiStart);
   cfg.motion = Motion::On;
   saveSettings();
   board.usb = true;  // change the battery indicator so the retained image cannot be reconstructed
   wake(start - 1100, boot, {{boot, 0}});
   assert(board.fullRefreshes == 1 && board.holds == std::vector<size_t>{12});
   assert(board.frames.size() == 3 + CLEAN_FRAMES && board.frames.at(1) == atWifiStart && !uiSyncing);
+  checkSyncDrive(board.frames.front(), atWifiStart);  // the full refresh already showed the picture
+  assert(showsPair(board.panel, atWifiStart, quintal::charging));
+  checkSyncChange(board.panel, atWifiStart);
   st.nextSyncAt = start - 590;
   wake(start - 590);
   assert(board.holds.empty() && board.tones == std::vector<int>{reminderFrames});
@@ -1061,6 +1132,7 @@ static void powerDuringSync() {
     assert(board.frames.size() == 5 && board.holds.size() == 1);
     checkDropExit();
     assert(board.frames[0] == atWifiStart && board.frames[1] != sleeping && sameAboveTimeline(board.panel, sleeping));
+    assert(showsPair(board.panel, atWifiStart, quintal::idle));
     assert(board.fullRefreshes == 1 && board.ms < 4000);
   }
   // PWR consumed by a reminder must not open the menu after sync.
@@ -1160,7 +1232,7 @@ static void reminderBalloon() {
       render(v);
       uiSyncing = false;
       const auto syncing = board.panel;
-      checkBubbleChange(normal, syncing);
+      checkSyncChange(normal, syncing);
       if (mode == BatteryDisplay::Both && pct == 100)
         capture("sync-" + std::to_string(lang), board.panel);
       v.reminders.consider(cfg.reminders, v.now, start);
@@ -1717,6 +1789,7 @@ static void menuUpdate() {
 
 #include "weather_cases.h"
 #include "agenda_cases.h"
+#include "sync_cases.h"
 #include "update_cases.h"
 #include "telemetry_cases.h"
 
@@ -1764,6 +1837,14 @@ int main(int argc, char **argv) {
   agendaTest::inactiveHours();
   agendaTest::sleepyBoot();
   agendaTest::browserDemo();
+  syncTest::scenes();
+  syncTest::costumes();
+  syncTest::moods();
+  syncTest::meetingInProgress();
+  syncTest::everyDrawing();
+  syncTest::reminderDuringRest();
+  syncTest::forecastSunset();
+  syncTest::crossesPeriods();
   overlapping();
   fullHistory();
   syncAndSound();

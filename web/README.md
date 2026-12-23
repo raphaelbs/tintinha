@@ -9,7 +9,7 @@ The simulator uses the [Gotinha Direta R2 case](../docs/case/). Tap the upper or
 1. Turn on sound, choose **60×** and press **Play**. At 09:50 the ten-minute reminder should sound. The clock speeds up between RTC alarms and runs in real time while the badge is awake. Use **+1m**, **+15m** or **+1h** to jump straight to a later state. A jump can skip alerts.
 2. Choose **Overlapping calls**. Tap **Bip** twice to finish one call early. Tintinha keeps her headphones on for the other call.
 3. Choose **Sleeping** and tap **Bip**. Watch the calendar appear in the hammock. In **Late-night reminder**, switch off Wi-Fi in **Device** and advance five minutes to hear the cached alert.
-4. Choose **Firmware update** and tap **Bip**. The update uses a fictional version and returns to the original simulator after a mock restart. Nothing is downloaded or flashed.
+4. Choose **Firmware update** and tap **Bip**. Tintinha peeks at her calendar, then asks about the new version. Tap **Bip** again to **Install** and watch the drop fill up, or tap **Pop** first for **Not now**. The version is fictional and the badge returns to its original firmware after a mock restart. Nothing is downloaded or flashed.
 5. Tap **Pop**, then tap it five more times in quick succession. From **Meetings**, five taps land on **Battery**. Open **Frames** and step backward through the last motion.
 
 | Input | Status screen | Menu |

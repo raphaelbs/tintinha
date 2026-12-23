@@ -94,7 +94,7 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 | **! Offline** | The last successful sync is more than two hours old. Check **Info** for the time and last error. |
 
 **Buttons while it sleeps**
-- Tap **Bip** during a meeting to finish it early. Outside a meeting, tap **Bip** to sync the calendar and [check for firmware](#updates-over-wi-fi). During the day, **Just a drop!** temporarily replaces the greeting or countdown. With animations enabled, the drop turns into two arrows. The meeting time stays visible. While a tapped sync runs, drops beside the buttons show **sync** for **Bip** and **menu** for **Pop**. Hold **Bip** for about 1 s to stay awake for flashing.
+- Tap **Bip** during a meeting to finish it early. Outside a meeting, tap **Bip** to sync the calendar and [check for firmware](#updates-over-wi-fi). During the day, **Let me look!** temporarily replaces the greeting or countdown and Tintinha [checks a calendar](#tintinha). With animations enabled, the drop turns into two arrows. The meeting time stays visible. While a tapped sync runs, drops beside the buttons show **sync** for **Bip** and **menu** for **Pop**. Hold **Bip** for about 1 s to stay awake for flashing.
 - **Pop**: open the menu.
 
 **In the menu**
@@ -153,7 +153,7 @@ The default is **23:00–07:00** in the calendar's time zone. Upgrading from a c
 
 Tintinha takes a nap during this interval. Once the calendar is available, background sync waits until the next active period. **Weekends** controls automatic sync on Saturdays and Sundays separately. You can still use **Bip** while free. Cached meetings, reminders and chimes still run, even during a nap. To silence them, use **Ringtones**.
 
-Tap **Bip** during a nap and [Tintinha checks her calendar](docs/sleep-sync.gif). Her bubble changes from **Zzz...** to **...?**. The usual status returns when the check finishes, even after a failed connection. A due reminder takes over the bubble again. This two-step change works with animations on or off.
+Tap **Bip** during a nap and [Tintinha checks her calendar](docs/sleep-sync.gif). Her bubble changes from **Zzz...** to **...?**. The usual status returns when the check finishes, even after a failed connection. A due reminder takes over the bubble again. If a reminder has already woken her up, she says **Let me look!** as during the day. This two-step change works with animations on or off.
 
 ### Menu effects
 
@@ -163,7 +163,7 @@ Toggle [**Settings → Screen & sound → Animations**](docs/animations.png) wit
 
 Each animated step has up to six poses. When you tap quickly, the badge can skip to the last pose of a step. It queues up to 16 button actions in order while the panel refreshes. From **Meetings**, three taps of **Pop** highlight **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**. Tap **Bip** to select.
 
-A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. With animations off, the badge uses two ordinary screen updates. Either way, two more clean the area of the button drops at the end. Scheduled syncs, timeline ticks and countdown ticks never play the animation.
+A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. The calendar drawing appears with the first pose. After that only the icon and the button drops move. With animations off, the badge uses two ordinary screen updates. Either way, two more clean the area of the button drops at the end. Scheduled syncs, timeline ticks and countdown ticks never play the animation.
 
 The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A full transition takes eight short pulses. If a pixel reverses after two pulses, for example, it gets two pulses back. Each step ends with an idle scan. The menu does a full refresh after 20 changes.
 
@@ -243,7 +243,8 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 **Updates** is a main menu item, immediately after **Settings**. Highlight **Info** or open **Updates** to check the installed version offline.
 
 - **Short Bip press while free.** After a successful calendar sync, Tintinha checks the latest release on the same Wi-Fi connection. It requests the headers only, with a four-second network timeout per lookup. This runs on every manual sync even with **Automatic** off. If the check fails or the firmware is current, the calendar stays available without another message.
-- **When a newer release is available**, the badge shows **Update now?** with both versions and **Install** selected. A fresh **Bip** press accepts. Use **Pop** to switch to **Cancel** and **Bip** to select it. Holding **Bip** or waiting ten seconds cancels too. This also applies to **Updates → Check now**. A canceled offer counts toward the automatic cooldown. The next manual sync can offer the update again.
+- **When a newer release is available**, Tintinha says **I got news!** beside the new version, with the current one below it and **Install** selected. A fresh **Bip** press accepts. Use **Pop** to switch to **Not now** and **Bip** to select it. Holding **Bip** or waiting ten seconds declines too. This also applies to **Updates → Check now**. A declined offer counts toward the automatic cooldown. The next manual sync can offer the update again.
+- **During the download**, a drop fills up beside Tintinha and shows the percentage. The badge restarts by itself. If an update you accepted fails, the badge shows **Update failed** until you press a button or the screen times out.
 - **Background sync.** With **Automatic** on, the badge can install a newer release without prompting, at least 20 hours after the last check. A short Bip sync always uses the confirmation even when this check is due.
 - **Calendar and battery priority.** A manual sync defers the offer, and background sync defers installation, during an active meeting, while a reminder is visible or when a reminder or meeting is due within a minute. They also wait below 30% battery unless charging. Pressing **Pop** during sync opens the menu first. **Updates → Check now** is available separately. A release marked as rolled back is skipped.
 
@@ -330,6 +331,8 @@ Tintinha lives in **Quintal**, a little backyard shared by an ink drop and a bir
 | Celebrating | Friday from 16:00 |
 | Happy | 2 hours or more free ahead |
 | Normal | Anything else |
+
+When a sync shows on screen, Tintinha stays where she is and looks at a calendar. Every drawing has its own version of this, for each mood, costume, time of day and weather, [naps](#inactive-hours) included. The usual drawing returns when the sync ends.
 
 The badge checks these moods when inactive hours begin and end, at 16:00, at midnight and as meetings approach. Enabling Weather adds checks when the period or cached forecast changes.
 

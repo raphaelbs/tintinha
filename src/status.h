@@ -12,9 +12,9 @@ static void centeredAt(const char *text, int x, int baseline, int width, Font fo
 
 static int bubbleTop(const View &v) { return v.featured() ? 5 : 20; }
 
-static bool sleepySync(const View &v) {
-  return uiSyncing && v.screen == Screen::Free && v.duringRest();
-}
+// Asleep, she looks at the calendar without a word. A reminder during inactive
+// hours wakes her up, so she speaks as in any other sync.
+static bool sleepySync(const View &v) { return uiSyncing && v.mood == Mood::Sleep; }
 
 // The outlined balloon Tintinha talks from, with its tail towards her.
 static void plainBubble(const char *text, int y) {
@@ -48,7 +48,7 @@ static void speechBubble(const View &v) {
     // The animated icon clears through x=27. Reserve x=28 onward for text.
     drawSyncIcon(17, y + 12, false, WHT);
     centeredAt(tr(S_SYNC_FIRST), 48, y + 11, 40, Font::CompactBold);
-    centeredAt(tr(S_SYNC_LAST), 48, y + 22, 40, Font::CompactBold);
+    centeredAt(tr(S_SYNC_LAST), 48, y + (langIsCjk() ? 24 : 22), 40, Font::CompactBold);
   } else if (reminder) {
     char label[24];
     if (cfg.countdown) snprintf(label, sizeof label, tr(S_MINUTES), int(v.reminders.minutesLeft(v.now)));
@@ -216,10 +216,14 @@ static void drawPetView(const View &v) {
     put(fit(warning.c_str(), power - 81));
   }
   const Event *event = v.featured();
-  const auto &art = sleepySync(v) ? quintal::sleep_sync : quintal::picture(v);
+  const auto &scene = quintal::picture(v);
+  const auto &art = uiSyncing ? *scene.sync : scene;
   const int x = (event ? 76 : 73) + (118 - art.width) / 2;
   const int y = (event ? 72 : 90) - art.height / 2;
   display.drawBitmap(x, y, art.bits, art.width, art.height, BLK);
+  static_assert(quintal::holiday_flag.sync->width == quintal::holiday_flag.width &&
+                quintal::holiday_flag.sync->height == quintal::holiday_flag.height,
+                "The flag goes on both drawings");
   if (v.mood == Mood::Holiday && v.holiday.costume == C_FLAG) drawFlag(x + 58, y + 10);
   speechBubble(v);
   drawWeather(v.conditions, !event);

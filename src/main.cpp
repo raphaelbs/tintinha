@@ -635,7 +635,7 @@ static View buildView(uint32_t now, int battPct, float vbat) {
   v.stale = cfg.syncMin && st.lastSyncOk && now > st.lastSyncOk + STALE_AFTER_MIN * 60u &&
             (st.fails || nextSyncWindow(now) == now);  // scheduled pauses are intentional
   v.conditions = weather::at(now);
-  if (cfg.weatherEnabled) v.period = weather::period(toLocal(now) % 86400 / 3600, v.conditions);
+  v.period = weather::period(toLocal(now) % 86400 / 3600, v.conditions);
   holidayOn(toLocal(now) / 86400, v.holiday);
   v.mood = petMood(v);
   return v;

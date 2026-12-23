@@ -104,7 +104,7 @@ Tap **Pop** to open the **3D drop** carousel. The filled drop marks your selecti
 
 Quick taps count separately, even if the drop is still moving. From **Meetings**, three **Pop** taps reach **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**.
 
-**Is there a new version?** A short **Bip** press while free checks [GitHub Releases](https://github.com/raphaelbs/tintinha/releases/latest) on the same connection as a successful calendar sync. If a new version is ready, Tintinha shows the installed and available versions. Tap **Bip** again to install, or **Pop** then **Bip** to cancel. Holding **Bip** or waiting ten seconds also cancels. This works with automatic updates turned off. [When updates wait](SETUP.md#updates-over-wi-fi).
+**Is there a new version?** A short **Bip** press while free checks [GitHub Releases](https://github.com/raphaelbs/tintinha/releases/latest) on the same connection as a successful calendar sync. If a new version is ready, Tintinha says **I got news!** and shows its number above the installed one. Tap **Bip** again to install, or **Pop** then **Bip** for **Not now**. Holding **Bip** or waiting ten seconds also skips it. During the download, a drop fills up beside her. This works with automatic updates turned off. [When updates wait](SETUP.md#updates-over-wi-fi).
 
 Turn on **Settings → Screen & sound → Animations** to see the drop land and splash. Fast refresh is [experimental](SETUP.md#menu-effects), so new badges start with animations off. Updates keep your motion preference.
 
@@ -112,12 +112,12 @@ Turn on **Settings → Screen & sound → Animations** to see the drop land and 
 <summary><strong>Sync feedback and battery display</strong></summary>
 
 <p align="center">
-  <img src="docs/sincronizar.gif" width="30%" alt="A drop turns into sync arrows after a tap of Bip">
-  <img src="docs/sincronizar-lembrete.gif" width="30%" alt="Just a drop! temporarily replaces the countdown in Tintinha's speech bubble">
+  <img src="docs/sincronizar.gif" width="30%" alt="After a tap of Bip, Tintinha looks at a calendar and a drop turns into sync arrows">
+  <img src="docs/sincronizar-lembrete.gif" width="30%" alt="Let me look! temporarily replaces the countdown in Tintinha's speech bubble while she checks her calendar">
   <img src="docs/bateria.gif" width="30%" alt="The battery setting cycles through Both, Percentage and Icon">
 </p>
 
-Tap **Bip** while free. Tintinha says **Just a drop!** and a drop turns into arrows before Wi-Fi connects. The bubble shows one message at a time. If a reminder is active, the countdown returns after sync.
+Tap **Bip** while free. Tintinha says **Let me look!** and picks up her calendar, and a drop turns into arrows before Wi-Fi connects. The bubble shows one message at a time. When the sync ends, she goes back to what she was doing. If a reminder is active, the countdown returns too.
 
 Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage** or **Icon**. The readout changes immediately.
 

@@ -61,6 +61,10 @@ struct GxEPD2_154_D67 {
   void activate() {
     auto &panel = sim::board.panel;
     bool any = false;
+    if (motion && !driving) {
+      sim::board.drivenBlack.fill(0);
+      sim::board.drivenWhite.fill(0);
+    }
     for (size_t i = 0; i < panel.size(); i++) {
       assert(!(black[i] & white[i]));
       const uint8_t target = (panel[i] & ~black[i]) | white[i];
@@ -72,6 +76,8 @@ struct GxEPD2_154_D67 {
         // move one level, even when the target reversed on the last scan.
         const uint8_t drive = black[i] | white[i];
         any |= drive;
+        sim::board.drivenBlack[i] |= black[i];
+        sim::board.drivenWhite[i] |= white[i];
         for (int b = 0; b < 8; b++) {
           uint8_t &ink = level[i * 8 + b];
           const int bit = 1 << b;
