@@ -52,7 +52,9 @@ async function observe(page, url) {
           if (data.type === 'sleep') log.sleeps.push(data);
           if (data.type === 'audio') log.audio.push(data.mono);
           if (data.type === 'frame') {
-            log.frames.push({ kind: data.kind, bits: data.bits, bip: document.querySelector('#boot b').textContent });
+            // The black pass between two menu screens is not a drawing of its own.
+            if (data.bits.some(b => b))
+              log.frames.push({ kind: data.kind, bits: data.bits, bip: document.querySelector('#boot b').textContent });
             if (data.mismatch) log.failures.push(data.mismatch);
           }
           if (data.type === 'error') log.failures.push(data.detail);

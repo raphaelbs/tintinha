@@ -685,7 +685,7 @@ static void openMenu(uint32_t &now, int battPct, float vbat, bool syncing) {
   const View status = buildView(now, battPct, vbat);
   View previous{};
   runMenu(shownView(status, viewHash(status), vbat, previous), syncing);
-  st.shownHash = 0;  // full redraw clears menu ghosting
+  st.shownHash = 0;  // the menu left no status on the panel
   uiCharging = Serial.isPlugged();  // right after the wake a computer may not have answered yet
   if (rtcOk) now = rtcNow();
 }

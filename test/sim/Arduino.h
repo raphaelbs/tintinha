@@ -86,6 +86,7 @@ struct Device {
   std::vector<int16_t> samples;  // one channel from the latest playback
   int fullRefreshes = 0;
   int blankings = 0;  // extra passes to white before the first full refresh after init
+  int inks = 0;  // whole-panel black passes, kept out of `frames`
   Frame panel{};
   std::vector<Frame> frames;
   std::vector<Frame> scans;  // individual drives, before the final HOLD

@@ -75,6 +75,19 @@ static void cleanKeyArea(uint8_t frames, const std::function<void()> &redraw) {
   changeKeys(frames, redraw);
 }
 
+// The moving drops and captions leave traces across the whole carousel. Once it
+// rests, blink the panel. Inking just the traces would show every old caption
+// again for a moment.
+static void cleanCarousel() {
+  auto *rest = (uint8_t *)malloc(FRAME_BYTES);
+  if (!rest) return;
+  memcpy(rest, display._buffer, FRAME_BYTES);
+  inkPanel(FRAMES_MENU);
+  changeKeys(FRAMES_MENU, [&] { memcpy(display._buffer, rest, FRAME_BYTES); });
+  carouselMoved = false;
+  free(rest);
+}
+
 // Called after a short idle pause. The next click brings them back.
 void hideMenuKeys() {
   if (!menuKeysUp) return;
@@ -89,6 +102,9 @@ void hideMenuKeys() {
   display.epd2.setBusyCallback(watchMenuKeys);
   // The click that showed them already counted towards the next full refresh.
   if (cfg.motion == Motion::Off || !playPoses(draw, true, 1)) changeKeys(FRAMES_MENU, clear);
-  if (!pollMenuPress()) cleanKeyArea(FRAMES_MENU, clear);  // a click comes first
+  if (!pollMenuPress()) {  // a click comes first
+    if (carouselMoved) cleanCarousel();
+    else cleanKeyArea(FRAMES_MENU, clear);
+  }
   display.epd2.setBusyCallback(nullptr);
 }

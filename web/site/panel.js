@@ -58,7 +58,8 @@ export function capture(frame) {
   // Inking an area and going straight back to the same picture, both at regular
   // strength, is how the badge cleans up. On a real panel that removed a trace.
   const before = history.at(-2);
-  const cleaned = frame.kind === 1 && prev?.kind === 1 && before?.bits.every((b, i) => b === frame.bits[i]);
+  const cleaned = frame.kind === 1 && prev?.kind === 1 &&
+    (prev.bits.every(b => !b) || before?.bits.every((b, i) => b === frame.bits[i]));
   for (let i = 0; i < 40000; i++) {
     const drive = frame.pulses ? frame.pulses[i ^ 7] / 8
       : Number(!!(frame.bits[i >> 3] & (128 >> (i & 7))));

@@ -173,7 +173,9 @@ The button drops arrive in the same screen update as your click, so they add no 
 
 The menu opens straight from the status screen with one partial update that drives only the pixels that differ. If the badge cannot rebuild the picture on the panel, for example after you plug in the cable, it does a full refresh instead.
 
-Leaving an animated menu clears the icon column and the corner beside the buttons with a brief black and white pass using the regular list refresh. This also happens on timeout or if you switch off animations during the same visit. The normal full status repaint follows. The brief flash in those two areas is intentional.
+Leaving the menu turns the whole screen black once, then draws the status over it. That short blink is intentional. It clears the traces of the menu, because the status can stay up for hours, and takes two partial updates instead of a full refresh. This also happens on timeout. If the full refresh that follows every 20 changes is due at that moment, the status uses it.
+
+The menu uses the same black blink when you open another screen and when you go back. Moving between items never waits for it. If you stop for a second after moving in the carousel, the screen blinks once to clear the traces of the drops and names. A tap that is already waiting comes first.
 
 Fast e-paper updates are experimental. [InkBoy warns about image retention and possible panel damage](https://github.com/kuslota/InkBoy#readme). The long-term effect on this badge is unknown. Turn off **Animations** to disable the short animation pulses. The examples in the README illustrate the poses, and their timing can differ from a real panel.
 

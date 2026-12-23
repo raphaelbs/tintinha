@@ -23,9 +23,9 @@ bool uiSyncing = false;
 bool uiTapped = false;
 static bool epdPowered = false;
 static bool shownKnown = false;  // display buffer == what the panel shows
-static bool dropShown = false;  // remember the strip if animations are turned off mid-session
 static int partialCount = 0;
 static bool pictureShown = false;  // a menu is about to replace the status picture
+static bool menuInked = false;  // the menu just closed, the panel is black and still on
 static bool menuKeysUp = false;  // the button drops are over a menu screen, see keys.h
 
 // ---------------------------------------------------------------- fast mask updates
@@ -66,6 +66,8 @@ constexpr int CLEAN_AFTER = 20;
 static bool fastOn = false;
 static uint8_t fastFrames = 0;
 static uint8_t *prevFrame = nullptr, *maskB = nullptr, *maskW = nullptr;
+static size_t shownScreen = 0;  // which menu screen is up, 0 = none yet
+static bool carouselMoved = false;  // its last step may have left traces
 
 static void fcmd(uint8_t c) { display.epd2._writeCommand(c); }
 static void fdata(const uint8_t *d, uint16_t n) { display.epd2._writeData(d, n); }
@@ -156,8 +158,9 @@ void epdOn() {
   display.setRotation(0);
   epdPowered = true;
   shownKnown = false;
-  dropShown = false;
-  pictureShown = false;
+  pictureShown = menuInked = false;
+  shownScreen = 0;
+  carouselMoved = false;
   partialCount = 0;
 }
 
@@ -191,10 +194,33 @@ static void present(bool full, const std::function<void()> &draw) {
   if (fast) memcpy(prevFrame, display._buffer, FRAME_BYTES);
   compose(draw);
   // The first menu screen replaces a whole picture that may have been up for
-  // hours. Drive it at full strength, like a status change.
-  if (fast) fastScan(prevFrame, pictureShown ? FRAMES_STATIC : FRAMES_MENU);
+  // hours, and the status after the menu may stay that long. Drive both at full
+  // strength, like a status change.
+  if (fast) fastScan(prevFrame, pictureShown || menuInked ? FRAMES_STATIC : FRAMES_MENU);
   else fullRefresh();
-  pictureShown = false;
+  pictureShown = menuInked = false;
+}
+
+// Turns every pixel black once. Whatever is drawn next leaves no old shapes.
+static void inkPanel(uint8_t frames) {
+  memcpy(prevFrame, display._buffer, FRAME_BYTES);
+  compose([] { display.fillScreen(GxEPD_BLACK); });
+  fastScan(prevFrame, frames);
+}
+
+// Another menu screen: ink the panel before drawing it. Moving a cursor stays on
+// the same screen and never blinks, and a click that is already waiting comes first.
+static void presentScreen(char kind, const void *a, const void *b, bool full, const std::function<void()> &draw) {
+  const size_t screen = ((size_t)a * 31 + (size_t)b) * 31 + kind;
+  // Only screens that read the menu keys may sample them. Wi-Fi setup reads the
+  // pins itself, and a half-seen press there would turn into a key much later.
+  const bool clicked = strchr("clp", kind) && pollMenuPress();
+  const bool clean = shownScreen && screen != shownScreen && !full && shownKnown &&
+                     partialCount < CLEAN_AFTER && fastBuffers() && !clicked;
+  shownScreen = screen;
+  carouselMoved = false;
+  if (clean) inkPanel(FRAMES_MENU);
+  present(full, draw);
 }
 
 constexpr int MOTION_STEPS = 6;
@@ -640,7 +666,7 @@ static void drawView(const View &v, int keyPose = MOTION_STEPS) {
 void render(const View &v) {
   epdOn();
   if (v.screen == Screen::Confirm) display.epd2.setBusyCallback(watchMenuKeys);
-  present(true, [&] { drawView(v); });
+  present(!menuInked, [&] { drawView(v); });
   display.epd2.setBusyCallback(nullptr);
   epdOff();
 }
@@ -693,7 +719,7 @@ bool openMenuDisplay(const View *from, bool syncing) {
 void showPrompt(const View &v, const View *from, bool syncing) {
   if (epdPowered) {
     display.epd2.setBusyCallback(watchMenuKeys);
-    present(false, [&] { drawView(v); });
+    presentScreen('p', v.dialog, nullptr, false, [&] { drawView(v); });
     display.epd2.setBusyCallback(nullptr);
   } else if (from) renderSwap(*from, syncing, v, false);
   else render(v);
@@ -847,7 +873,6 @@ static void verticalCarousel(const MenuItem *items, int n, int cursor, int step,
 }
 
 void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, bool full, int step) {
-  if (cfg.motion == Motion::On) dropShown = true;
   const bool keysIn = !menuKeysUp;
   auto draw = [&](int pose) {
     display.fillScreen(WHT);
@@ -871,30 +896,24 @@ void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, 
   // Also listen on a static step, a full refresh and the final settling scans.
   display.epd2.setBusyCallback(watchMenuKeys);
   if (!step || full || cfg.motion == Motion::Off || !animateTransition(draw, true))
-    present(full, [&] { draw(MOTION_STEPS); });
+    presentScreen('c', footer, nullptr, full, [&] { draw(MOTION_STEPS); });
+  carouselMoved = step;
   display.epd2.setBusyCallback(nullptr);
 }
 
 void closeMenuDisplay() {
-  // A normal full refresh alone can leave the rim of the moving drop.
-  // Sweep its column once, like moving a list selection across those rows.
-  // The corner of the button drops gets the same treatment.
-  // The regular full status refresh follows, even after a menu timeout.
-  if (dropShown && shownKnown && fastBuffers()) {
-    for (uint16_t color : {BLK, WHT}) {
-      memcpy(prevFrame, display._buffer, FRAME_BYTES);
-      display.fillRect(0, DROP_TOP, DROP_EDGE, DROP_END - DROP_TOP, color);
-      display.fillRect(DROP_EDGE, DROP_CENTER - 24, DROP_WIDTH - DROP_EDGE, 52, color);
-      display.fillRect(UNDER_X * 8, UNDER_Y, 200 - UNDER_X * 8, 200 - UNDER_Y, color);
-      fastScan(prevFrame, FRAMES_MENU);
-    }
-  }
-  epdOff();
+  // The status may stay up for hours. Turn the panel black once, which moves every
+  // white pixel, and let render() draw the status over it. Both take a partial,
+  // not the seconds of a full refresh. If a full refresh is due it still needs the
+  // ink: alone it can leave the rim of the moving drop.
+  if (!shownKnown || !fastBuffers()) return epdOff();
+  inkPanel(FRAMES_STATIC);
+  menuInked = true;
 }
 
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full) {
   display.epd2.setBusyCallback(watchMenuKeys);
-  present(full, [&] {
+  presentScreen('l', title, rows, full, [&] {
     display.fillScreen(GxEPD_WHITE);
     drawHeader(title);
 
@@ -941,7 +960,7 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
 }
 
 void drawLines(const char *title, const char *const *lines, int n, bool full) {
-  present(full, [&] {
+  presentScreen('t', title, lines, full, [&] {
     display.fillScreen(GxEPD_WHITE);
     drawHeader(title);
     textColor(GxEPD_BLACK);
@@ -957,7 +976,7 @@ void drawLines(const char *title, const char *const *lines, int n, bool full) {
 void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full) {
   static uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(8)], tmp[qrcodegen_BUFFER_LEN_FOR_VERSION(8)];
   const bool ok = qrcodegen_encodeText(qrText, tmp, qr, qrcodegen_Ecc_LOW, 1, 8, qrcodegen_Mask_AUTO, true);
-  present(full, [&] {
+  presentScreen('q', title, nullptr, full, [&] {
     display.fillScreen(GxEPD_WHITE);
     drawHeader(title);
     int bottom = HEADER_H + 4;
@@ -980,7 +999,7 @@ void drawQrScreen(const char *title, const char *qrText, const char *const *line
 // Phone-style battery history: charge over time, with time on the cable as a black
 // strip under the chart. Points come from wakes that happened anyway.
 void drawBatteryChart() {
-  present(false, [&] {
+  presentScreen('b', nullptr, nullptr, false, [&] {
     display.fillScreen(GxEPD_WHITE);
     drawHeader(tr(S_BATTERY));
     textColor(GxEPD_BLACK);
@@ -1065,7 +1084,7 @@ static void drawGauge(int cx, int top, int pct) {
 
 void drawUpdating(const char *version, int pct) {
   epdOn();
-  present(pct == 0, [&] {
+  presentScreen('u', nullptr, nullptr, pct == 0, [&] {
     display.fillScreen(WHT);
     scene(quintal::focused, tr(S_FILLING), 140);
     drawGauge(38, 62, pct);
@@ -1080,7 +1099,7 @@ void drawUpdating(const char *version, int pct) {
 }
 
 void drawUpdateFailed() {
-  present(true, [&] {
+  presentScreen('f', nullptr, nullptr, true, [&] {
     display.fillScreen(WHT);
     scene(quintal::sick, tr(S_UPDATE_OOPS), 140);
     fitFont(tr(S_UPDATE_FAILED), Font::Large, Font::Bold, 188);

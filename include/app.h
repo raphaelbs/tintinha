@@ -221,7 +221,7 @@ struct View {
 };
 
 uint32_t viewHash(const View &v);
-void render(const View &v);  // full refresh, powers the panel on and off
+void render(const View &v);  // full refresh, or a partial right after the menu. Powers the panel off
 // Flash-free update from what the panel shows now (`from`) to `to`: only changed pixels.
 void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSyncing);
 void renderSyncStart(const View *from, const View &v);
@@ -240,7 +240,7 @@ struct MenuItem {
 void epdOn();
 void epdOff();
 bool openMenuDisplay(const View *from, bool syncing);  // true: `from` is still on the panel
-void closeMenuDisplay();
+void closeMenuDisplay();  // inks the panel, render() must follow
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full);
 void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, bool full, int step);
 void drawLines(const char *title, const char *const *lines, int n, bool full);
