@@ -352,7 +352,10 @@ function label(show) {
   }
   if (!using) return;
   const turn = (keys[0].at.x + keys[1].at.x) / 2 - place(middle, parts.front).x;
-  if (Math.abs(turn) > .05 * w) side = Math.sign(turn);
+  if (Math.abs(turn) > .05 * w && Math.sign(turn) !== side) {
+    side = -side;
+    invalidate();  // the model makes room on the other side
+  }
   // Turned away, the keys are out of sight. Point at the edge they are behind.
   const behind = keys.map(key => {
     point.copy(key.face).applyMatrix4(key.part.group.matrixWorld);
