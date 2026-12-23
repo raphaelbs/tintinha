@@ -3,12 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#e3effa">
+  <meta name="theme-color" content="#2b3d50" media="(prefers-color-scheme: dark)">
   <title>Tintinha · E-paper badge simulator</title>
   <meta name="description" content="Try Tintinha, a tiny e-paper meeting companion. Play with a fictional calendar, tap the buttons and see the real badge firmware in your browser.">
   <link rel="icon" href="drop.svg">
   <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Wait for the translation instead of showing English first.
+    if (!/^en/i.test(navigator.language)) {
+      document.documentElement.classList.add('translating');
+      setTimeout(() => document.documentElement.classList.remove('translating'), 2500);
+    }
+  </script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -26,7 +35,7 @@
           <button id="paper" aria-pressed="true" title="Approximate ink and refresh timing">E-paper</button>
           <button id="ideal" aria-pressed="false" title="Exact black and white framebuffer">Ideal</button>
         </div>
-        <button id="model" aria-pressed="false" aria-label="3D case" title="Turn the case around, open it or take it apart"><svg aria-hidden="true"><use href="icons.svg#cube"/></svg>3D<span>case</span></button>
+        <button id="model" aria-pressed="false" aria-label="3D case" title="Turn the case around, open it or take it apart"><svg aria-hidden="true"><use href="icons.svg#cube"/></svg><span class="wide">3D case</span><span class="narrow">3D</span></button>
         <button class="icon" id="sound" aria-label="Sound" title="Turn sound on" aria-pressed="false"><svg aria-hidden="true"><use href="icons.svg#mute"/></svg></button>
         <button class="icon" id="zoom" title="Enlarge display" aria-label="Enlarge display" aria-pressed="false"><svg aria-hidden="true"><use href="icons.svg#enlarge"/></svg></button>
       </div>
@@ -53,7 +62,7 @@
         <label id="slide" hidden><span id="near">Together</span><input type="range" id="amount" min="0" max="100" step="any" value="100"><span id="far">Apart</span></label>
         <div class="mode" role="group" aria-label="View of the case">
           <button data-view="closed" aria-pressed="true">Closed</button>
-          <button data-view="open" aria-pressed="false">Open</button>
+          <button data-view="open" aria-pressed="false" data-key="Open (view)">Open</button>
           <button data-view="exploded" aria-pressed="false">Exploded</button>
           <button data-view="reuse" aria-pressed="false">What you reuse</button>
         </div>
@@ -262,7 +271,7 @@
     <h3><kbd>B</kbd> Bip</h3>
     <p>Sync and check for updates, or finish a meeting. In the menu, tap to select and hold to go back.</p>
     <h3>3D case</h3>
-    <p>Drag to turn it and scroll or pinch to zoom. With the model focused, use the arrow keys, <kbd>+</kbd> and <kbd>-</kbd>.</p>
+    <p>Drag to turn it and scroll or pinch to zoom. With the model focused, use the arrow keys, + and -.</p>
     <p>The clock speeds up between alarms and runs at real speed while the badge is awake.</p>
     <p>Badge settings are saved in this browser when you leave the menu. The calendar and all connections are simulated.</p>
     <div class="actions"><button class="primary" data-close>Got it</button></div>

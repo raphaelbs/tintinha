@@ -34,6 +34,8 @@ The **Case** tab lists what you reuse and what you print, with a link to each fi
 
 Tap the clock to set the date and time. The demonstration uses the same local civil time in every browser. Edit a meeting under **Agenda** to change its start and duration or delete it. You can add up to 48 meetings. **Device** controls the weather, time of day, battery, charging, connectivity, calendar errors and update offers. Each scenario starts with two made-up days of battery history that end at the selected charge, so **Battery** and **Info** have something to show. The remaining time shown there is not a measurement of a real badge. The status screen rounds battery levels to the nearest 5%. The badge's language determines its holiday calendar.
 
+The page and a new badge start in the first of your system's languages that the badge speaks: English, Portuguese, Spanish, French, German or Chinese. The page also follows the light or dark colors of your system. Changing the language on the badge does not change the page.
+
 The demo starts with weather, animation and two reminders enabled and automatic installation off. Audio is muted until you turn it on. The [physical badge defaults](../SETUP.md) differ. Exit the menu to save badge settings in this browser. A fresh preset replaces the calendar and clears early finishes. Reloading starts the morning again. **Reset** also clears the saved settings.
 
 ## What the simulator runs
@@ -49,6 +51,10 @@ The [3D model](site/case.glb) was exported from the same CAD, in millimeters, wi
 ```bash
 npx esbuild web/three.entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=web/site/three.js
 ```
+
+### Translate the page
+
+Write new text in English in [index.html](site/index.html), or wrap it in `t('…')` in a script. Then add the same English text as a key to each `site/lang-*.js` file. The browser test fails when a key is missing. If one English word needs two translations, set a different key with `data-key`.
 
 ### Inspect a transition
 

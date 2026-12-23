@@ -1,3 +1,5 @@
+import { t, code } from './i18n.js';
+
 // Keep civil time fixed across browsers and DST changes. The simulated relay
 // supplies timezone 0. All dates and event keys are fictional.
 export const iso = epoch => new Date(epoch * 1000).toISOString().slice(0, 10);
@@ -13,7 +15,7 @@ const event = (k, t, hour, minute, duration) => {
 
 export function scenario(name) {
   let time = '09:45';
-  let events = [event(11, 'Product review', 10, 0, 15), event(12, 'Design sync', 10, 30, 15)];
+  let events = [event(11, t('Product review'), 10, 0, 15), event(12, t('Design sync'), 10, 30, 15)];
   let tip = 'Tap Pop to open the menu. Tap Bip to sync, or press Play to let the clock run.';
   const device = { wifi: true, fail: false, update: false, battery: 65, charging: false, sky: 0, temperature: 25 };
   switch (name) {
@@ -32,12 +34,12 @@ export function scenario(name) {
       break;
     case 'consecutive':
       time = '10:32';
-      events = [event(21, 'Stand-up', 10, 0, 15), event(22, 'Planning', 10, 15, 15), event(23, 'Retrospective', 10, 30, 45)];
+      events = [event(21, t('Stand-up'), 10, 0, 15), event(22, t('Planning'), 10, 15, 15), event(23, t('Retrospective'), 10, 30, 45)];
       tip = 'Three meetings in a row. Look closely at the flower on the desk.';
       break;
     case 'overlap':
       time = '10:20';
-      events = [event(31, 'Planning', 10, 0, 30), event(32, 'Team review', 10, 15, 45)];
+      events = [event(31, t('Planning'), 10, 0, 30), event(32, t('Team review'), 10, 15, 45)];
       tip = 'End the first meeting with Bip. The second one is still in progress.';
       break;
     case 'night':
@@ -49,7 +51,7 @@ export function scenario(name) {
       break;
     case 'late':
       time = '23:15';
-      events = [event(41, 'Night shift', 23, 30, 15)];
+      events = [event(41, t('Night shift'), 23, 30, 15)];
       device.sky = 61;
       tip = 'Turn off Wi-Fi under Device. Advance five minutes to test a cached reminder during inactive hours.';
       break;
@@ -82,6 +84,8 @@ export function scenario(name) {
       tip = 'Tap Bip to check for a fictional update. Pop switches between Install and Not now, and Bip confirms.';
       break;
   }
-  const date = name === 'holiday' ? '2026-12-25' : name === 'friday' ? '2026-12-18' : '2026-12-21';
-  return { epoch: seconds(date, time), scene: { ...device, events }, tip };
+  // The Chinese calendar of the badge has no Christmas.
+  const holiday = code === 'zh' ? '2027-01-01' : '2026-12-25';
+  const date = name === 'holiday' ? holiday : name === 'friday' ? '2026-12-18' : '2026-12-21';
+  return { epoch: seconds(date, time), scene: { ...device, events }, tip: t(tip) };
 }

@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" shape-rendering="crispEdges">
-  <path fill="#20272e" d="M13 0h2v3h2v3h2v3h2v3h2v3h2v8h-2v2h-3v2H8v-2H5v-2H3v-8h2v-3h2V9h2V6h2V3h2z"/>
-  <path fill="white" d="M10 9h2v2h-2zM7 12h3v3H7zM9 17h2v3H9zM17 17h2v3h-2zM12 20h4v2h-4z"/>
+  <style>
+    .drop { fill: #20272e; } .face { fill: white; }
+    @media (prefers-color-scheme: dark) { .drop { fill: #e8eef3; } .face { fill: #131a21; } }
+  </style>
+  <path class="drop" d="M13 0h2v3h2v3h2v3h2v3h2v3h2v8h-2v2h-3v2H8v-2H5v-2H3v-8h2v-3h2V9h2V6h2V3h2z"/>
+  <path class="face" d="M10 9h2v2h-2zM7 12h3v3H7zM9 17h2v3H9zM17 17h2v3h-2zM12 20h4v2h-4z"/>
 </svg>

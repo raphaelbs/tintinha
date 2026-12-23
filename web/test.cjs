@@ -523,6 +523,39 @@ async function mobile(browser, url) {
   console.log('PASS case alignment, side buttons, touch, mobile frame inspection, zoom and responsive layout');
 }
 
+// The page and a new badge follow the language and the colors of the system.
+async function system(browser, url) {
+  const tags = ['pt-BR', 'es-MX', 'fr-FR', 'de-DE', 'zh-CN'];
+  for (const [i, locale] of tags.entries()) {
+    const p = await browser.newPage({ viewport: { width: i % 2 ? 390 : 900, height: 844 }, locale, colorScheme: 'dark' });
+    const check = await observe(p, url);
+    assert.equal(await p.evaluate(() => log.sleeps[0].language), i + 1, locale + ' badge');
+    assert.equal(await p.evaluate(() => document.documentElement.lang.slice(0, 2)), locale.slice(0, 2));
+    assert(await p.isVisible('body'));
+    assert.equal(await p.evaluate(() => getComputedStyle(document.body.parentElement).backgroundColor), 'rgb(19, 26, 33)');
+    const wide = () => p.evaluate(() => [...document.querySelectorAll('.tabs button, .keypad span, .tools button')]
+      .filter(el => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map(el => el.textContent.trim()));
+    assert.deepEqual(await wide(), [], locale + ' labels should fit');
+    for (const name of await p.locator('#preset option:not([disabled])').evaluateAll(all => all.map(o => o.value))) {
+      const n = await p.evaluate(() => log.sleeps.length);
+      await p.selectOption('#preset', name);
+      await p.waitForFunction(n => log.sleeps.length > n, n);
+      assert.deepEqual(await wide(), [], locale + ' ' + name);
+    }
+    // Any text without a translation is recorded when it is shown. Compare the
+    // dictionaries too, for messages that did not come up here.
+    assert.deepEqual(await p.evaluate(async () => {
+      const { missing } = await import('./i18n.js');
+      const all = await Promise.all(['pt', 'es', 'fr', 'de', 'zh'].map(async code => (await import(`./lang-${code}.js`)).default));
+      const keys = new Set(all.flatMap(words => Object.keys(words)).filter(key => !key.startsWith('https:')));
+      return [...missing, ...all.flatMap(words => [...keys].filter(key => !words[key]))];
+    }), [], locale);
+    await check();
+    await p.close();
+  }
+  console.log('PASS five more languages on the page and the badge, dark colors');
+}
+
 // The 3D case runs on the live display. It must load only when asked for.
 async function solid(browser, url) {
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
@@ -624,7 +657,7 @@ async function solid(browser, url) {
   });
   try {
     await Promise.all([run(browser, url), visit(browser, url), mobile(browser, url)]);
-    await solid(drawing, url);
+    await Promise.all([solid(drawing, url), system(browser, url)]);
   } finally {
     await Promise.all([browser.close(), drawing.close()]);
   }

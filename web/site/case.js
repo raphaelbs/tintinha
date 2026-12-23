@@ -1,6 +1,7 @@
 // The 3D case. app.js loads this module, three.js and the model on first use.
 import * as T from './three.js';
 import { press, release } from './badge.js';
+import { t as say } from './i18n.js';
 
 const $ = id => document.getElementById(id);
 const viewer = $('viewer');
@@ -58,7 +59,7 @@ renderer.toneMapping = T.NeutralToneMapping;
 const canvas = renderer.domElement;
 canvas.tabIndex = 0;
 canvas.setAttribute('role', 'application');
-canvas.setAttribute('aria-label', '3D model of the case. Drag or use the arrow keys to turn it. Press plus or minus to zoom.');
+canvas.setAttribute('aria-label', say('3D model of the case. Drag or use the arrow keys to turn it. Press plus or minus to zoom.'));
 viewer.prepend(canvas);
 
 const scene = new T.Scene();
@@ -294,7 +295,7 @@ function tell() {
   const row = picked && tags.get(picked).row;
   const t = Number(amount.value) / 100;
   const text = row ? `${row.querySelector('strong').textContent}. ${row.querySelector('small').textContent}`
-    : captions[view] || steps.find(([until]) => t < until)[1];
+    : say(captions[view] || steps.find(([until]) => t < until)[1]);
   if ($('caption').textContent !== text) $('caption').textContent = text;
   invalidate();
 }
@@ -322,8 +323,8 @@ export function show(name, keep) {
     button.setAttribute('aria-pressed', button.dataset.view === name);
   }
   $('slide').hidden = !['exploded', 'reuse'].includes(name);
-  amount.setAttribute('aria-label', name === 'reuse' ? 'Move from the white case to the drop' : 'Distance between the parts');
-  [$('near').textContent, $('far').textContent] = name === 'reuse' ? ['White case', 'Drop'] : ['Together', 'Apart'];
+  amount.setAttribute('aria-label', say(name === 'reuse' ? 'Move from the white case to the drop' : 'Distance between the parts'));
+  [$('near').textContent, $('far').textContent] = (name === 'reuse' ? ['White case', 'Drop'] : ['Together', 'Apart']).map(text => say(text));
   amount.value = 100;
   if (name === 'reuse') {
     // Without motion, open on the parts instead of playing the swap.

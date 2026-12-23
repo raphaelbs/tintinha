@@ -17,6 +17,13 @@ colors:
   switch-off: "#798996"
   live: "#246149"
   live-background: "#e2f5ea"
+  dark-page: "#131a21"
+  dark-surface: "#18222b"
+  dark-ink: "#e8eef3"
+  dark-muted: "#a5b4c1"
+  dark-line: "#35434f"
+  dark-blue: "#8bb8f2"
+  dark-sky: "#2f4357"
 typography:
   wordmark:
     fontFamily: "Tiny5, monospace"
@@ -182,6 +189,8 @@ The white editor puts the time, playback controls and meeting list together. The
 ### Neutral
 
 **White** fills the header, editor and tools. Use **line** for borders, **muted** for supporting text and **light** for hover on standard controls. The green Live label and its pale background identify the most recent scan.
+
+**Dark colors.** Follow the system setting. The sky turns slate blue so the black case still stands out, and white surfaces turn near-black. Selected segments and primary actions switch to pale fills with dark text. Orange, the meeting markers and the display itself stay the same. Every color comes from a token at the top of the stylesheet.
 
 **The Display Rule.** Keep the canvas at 200 × 200 pixels. Scale it with pixelated rendering. Ideal shows the original black and white pixels with square corners. E-paper simulates residual ink between deep charcoal and pale grey-green.
 

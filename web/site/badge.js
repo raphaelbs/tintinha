@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { capture, clearFrames, live } from './panel.js';
 
 const $ = id => document.getElementById(id);
@@ -34,10 +35,13 @@ export function resetOccurrences() {
 // The buttons keep their names while their jobs follow the badge's screen.
 const names = { boot: 'Bip', power: 'Pop' };
 function label(key, tap, hold) {
+  tap = t(tap);
+  hold = hold && t(hold);
   $(key).querySelector('b').textContent = tap;
-  $(key + '-hold').textContent = hold ? ' · hold: ' + hold : '';
-  $(key).title = hold ? 'Hold: ' + hold : '';
-  $(key).setAttribute('aria-label', `${names[key]}: ${tap}` + (hold ? `. Hold: ${hold}` : ''));
+  $(key).querySelector('b').classList.toggle('long', tap.length > 8);
+  $(key + '-hold').textContent = hold ? ' · ' + t('hold: {job}', { job: hold }) : '';
+  $(key).title = hold ? t('Hold: {job}', { job: hold }) : '';
+  $(key).setAttribute('aria-label', `${names[key]}: ${tap}` + (hold ? '. ' + t('Hold: {job}', { job: hold }) : ''));
 }
 
 export function send(message) {
@@ -60,7 +64,7 @@ export function load(scene, epoch, onSleep) {
     console.error(err);
     device.dataset.state = 'error';
     $('loading').hidden = false;
-    $('loading').textContent = 'Badge stopped. Reload to try again.';
+    $('loading').textContent = t('Badge stopped. Reload to try again.');
   };
   worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   worker.onerror = fail;
@@ -77,20 +81,20 @@ export function load(scene, epoch, onSleep) {
       case 'audio':
         playSound(data.mono);
         // Chunks of one chime arrive back to back. Explain a silent one once.
-        if (!sound && performance.now() - lastChime > 700) notice('The badge is chiming. Turn on sound to hear it.');
+        if (!sound && performance.now() - lastChime > 700) notice(t('The badge is chiming. Turn on sound to hear it.'));
         lastChime = performance.now();
         break;
       case 'keys':
         for (const key of ['boot', 'power']) label(key, ...data[key]);
         break;
       case 'phone':
-        notice('No need to scan. A fictional phone answers in a few seconds.', 5000);
+        notice(t('No need to scan. A fictional phone answers in a few seconds.'), 5000);
         break;
       case 'connecting':
-        $('sync').textContent = 'Connecting…';
+        $('sync').textContent = t('Connecting…');
         break;
       case 'disconnected':
-        $('sync').textContent = 'Connection closed';
+        $('sync').textContent = t('Connection closed');
         break;
       case 'sleep':
         device.classList.remove('awake');
@@ -98,11 +102,11 @@ export function load(scene, epoch, onSleep) {
         $('version').textContent = 'v' + data.version;
         storage = data.storage;
         try { localStorage.setItem(storageKey, JSON.stringify(storage)); } catch {
-          notice('Browser storage is off. Changes will last until you reload.');
+          notice(t('Browser storage is off. Changes will last until you reload.'));
         }
-        if (data.installed) notice('Simulated update complete. The demo keeps its original firmware.');
+        if (data.installed) notice(t('Simulated update complete. The demo keeps its original firmware.'));
         if (data.synced) {
-          const message = data.error ? 'Sync failed · ' + data.error : 'Sync complete';
+          const message = data.error ? t('Sync failed') + ' · ' + data.error : t('Sync complete');
           if (data.error) notice(message);
           $('sync').textContent = message;
         }
@@ -145,14 +149,14 @@ $('sound').onclick = async () => {
       audio ||= new AudioContext();
       await audio.resume();
     } catch {
-      notice('Sound is unavailable in this browser.');
+      notice(t('Sound is unavailable in this browser.'));
       return;
     }
   }
   stopSound();
   sound = !sound;
   $('sound').setAttribute('aria-pressed', sound);
-  $('sound').title = sound ? 'Mute' : 'Turn sound on';
+  $('sound').title = t(sound ? 'Mute' : 'Turn sound on');
   icon($('sound'), sound ? 'sound' : 'mute');
 };
 
@@ -212,7 +216,7 @@ addEventListener('blur', () => {
 
 function zoom(value) {
   document.body.classList.toggle('zoomed', value);
-  const label = value ? 'Exit enlarged view' : 'Enlarge display';
+  const label = t(value ? 'Exit enlarged view' : 'Enlarge display');
   $('zoom').title = label;
   $('zoom').setAttribute('aria-label', label);
   $('zoom').setAttribute('aria-pressed', value);

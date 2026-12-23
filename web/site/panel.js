@@ -1,5 +1,7 @@
 // The worker sends the original GFX framebuffer and the 0–8 drive levels
 // from test/sim/GxEPD2_BW.h. Only the persistence of ink is illustrative.
+import { t } from './i18n.js';
+
 const $ = id => document.getElementById(id);
 const screen = document.querySelector('canvas');
 const ctx = screen.getContext('2d', { alpha: false });
@@ -42,15 +44,15 @@ function paint() {
   screen.dataset.mismatch = frame.mismatch;
   $('scrubber').max = list.length;
   $('scrubber').value = pos + 1;
-  $('counter').textContent = `Frame ${pos + 1} of ${list.length}`;
-  $('phase').textContent = names[frame.kind];
-  $('scan').textContent = frame.kind === 0 ? 'A full refresh resets the simulated ink.'
-    : frame.mismatch ? `${frame.mismatch} pixels differ from the drawing.`
-      : 'The controller target matches the drawing.';
+  $('counter').textContent = t('Frame {n} of {total}', { n: pos + 1, total: list.length });
+  $('phase').textContent = t(names[frame.kind]);
+  $('scan').textContent = frame.kind === 0 ? t('A full refresh resets the simulated ink.')
+    : frame.mismatch ? t('{n} pixels differ from the drawing.', { n: frame.mismatch })
+      : t('The controller target matches the drawing.');
   $('previous').disabled = pos === 0;
   $('next').disabled = pos === list.length - 1;
   $('live').disabled = !frozen;
-  $('live').textContent = frozen ? 'Go live' : 'Live';
+  $('live').textContent = t(frozen ? 'Go live' : 'Live');
 }
 
 export function capture(frame) {
