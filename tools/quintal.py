@@ -34,8 +34,7 @@ def pack(project, output):
     if extra := sizes.keys() - set(scenes) - {f"sync_{name}" for name in scenes}:
         raise ValueError(f"art/quintal: no original for {', '.join(sorted(extra))}")
     for name in scenes:
-        # The first calendar drawing predates this rule and has its own margins.
-        if name != "sleep_night_cloudy" and sizes.get(f"sync_{name}") != sizes[name]:
+        if sizes.get(f"sync_{name}") != sizes[name]:
             raise ValueError(f"art/quintal: {name}.pbm needs a sync_{name}.pbm of the same size")
         for sprite, twin in ((f"sync_{name}", "nullptr"), (name, f"&sync_{name}")):
             width, height = sizes[sprite]

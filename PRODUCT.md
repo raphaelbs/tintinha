@@ -24,7 +24,7 @@ The first visit opens in the morning with a 15-minute meeting approaching. The w
 
 ## Brand commitments
 
-Preserve Tintinha's one-bit Quintal drawings and the 200 × 200 firmware display. Tintinha checks a calendar only during a sync, without leaving the scene she is in. The sleepy version needs a manual one. Keep the physical badge and its two buttons prominent beside the scenario controls on desktop and above them on mobile.
+Preserve Tintinha's one-bit Quintal drawings and the 200 × 200 firmware display. The calendar appears only during a sync, without changing the scene she is in. It lies on her face while she sleeps. The sleepy version needs a manual one. Keep the physical badge and its two buttons prominent beside the scenario controls on desktop and above them on mobile.
 
 ## Product principles
 

@@ -42,10 +42,10 @@ These are time lapses from the firmware simulator. On the badge, the timeline ad
 **When do you sleep?** Set **Settings → Sync → Inactive hours** to your usual bedtime and wake-up time. Tintinha naps and pauses background sync from **23:00 to 07:00** by default. Meetings and reminders already on the badge still work. [Adjust the schedule](SETUP.md#inactive-hours).
 
 <p align="center">
-  <img src="docs/sleep-sync.gif" width="300" alt="Tintinha opens one sleepy eye, checks a calendar in her hammock, then falls back asleep beside the bird.">
+  <img src="docs/sleep-sync.gif" width="300" alt="Tintinha dozes in her hammock with a calendar over her face during a sync, then without it again.">
 </p>
 
-Try the **Sleeping** scenario and tap **Bip**. Tintinha peeks at the calendar under a crescent moon. The best she can manage is **…?** before drifting back to sleep.
+Try the **Sleeping** scenario and tap **Bip**. The calendar lands on her face like a book, under a crescent moon. The best she can manage is **…?** without waking up.
 
 ## Two buttons
 

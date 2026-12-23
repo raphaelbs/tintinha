@@ -12,7 +12,7 @@ static void centeredAt(const char *text, int x, int baseline, int width, Font fo
 
 static int bubbleTop(const View &v) { return v.featured() ? 5 : 20; }
 
-// Asleep, she looks at the calendar without a word. A reminder during inactive
+// Asleep under the calendar, she barely mumbles. A reminder during inactive
 // hours wakes her up, so she speaks as in any other sync.
 static bool sleepySync(const View &v) { return uiSyncing && v.mood == Mood::Sleep; }
 

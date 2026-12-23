@@ -45,7 +45,7 @@ export function scenario(name) {
       events = [];
       device.sky = 3;
       device.temperature = 19;
-      tip = 'Tap Bip to wake Tintinha for a sleepy calendar check.';
+      tip = 'Tap Bip to sync. Tintinha naps on under the calendar.';
       break;
     case 'late':
       time = '23:15';

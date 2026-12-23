@@ -153,7 +153,7 @@ The default is **23:00–07:00** in the calendar's time zone. Upgrading from a c
 
 Tintinha takes a nap during this interval. Once the calendar is available, background sync waits until the next active period. **Weekends** controls automatic sync on Saturdays and Sundays separately. You can still use **Bip** while free. Cached meetings, reminders and chimes still run, even during a nap. To silence them, use **Ringtones**.
 
-Tap **Bip** during a nap and [Tintinha checks her calendar](docs/sleep-sync.gif). Her bubble changes from **Zzz...** to **...?**. The usual status returns when the check finishes, even after a failed connection. A due reminder takes over the bubble again. If a reminder has already woken her up, she says **Let me look!** as during the day. This two-step change works with animations on or off.
+Tap **Bip** during a nap and [the calendar covers her face](docs/sleep-sync.gif) while the badge checks it. Her bubble changes from **Zzz...** to **...?**. The usual status returns when the check finishes, even after a failed connection. A due reminder takes over the bubble again. If a reminder has already woken her up, she says **Let me look!** as during the day. This two-step change works with animations on or off.
 
 ### Menu effects
 
