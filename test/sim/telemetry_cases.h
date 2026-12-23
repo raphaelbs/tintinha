@@ -27,9 +27,9 @@ static void consent() {
   }
   // Nothing but a press is a yes. Afterwards the question never comes back.
   struct { std::vector<Press> presses; int saved; } cases[] = {
-    {{{pwr,0}, {boot,1700}, {boot,3400,700}}, 1},
-    {{{pwr,0}, {pwr,1700}, {boot,2400}, {boot,4000,700}}, 0},
-    {{{pwr,0}, {boot,1700,700}, {boot,4000,700}}, 0},
+    {{{pwr,0}, {boot,200}, {boot,1900,700}}, 1},
+    {{{pwr,0}, {pwr,200}, {boot,900}, {boot,2500,700}}, 0},
+    {{{pwr,0}, {boot,200,700}, {boot,2500,700}}, 0},
     {{{pwr,0}}, 0},
   };
   for (const auto &c : cases) {
@@ -38,14 +38,14 @@ static void consent() {
     assert(board.flash.at("share") == std::vector<uint8_t>{uint8_t(c.saved)});
     const auto asked = board.frames.front();
     if (c.saved) capture("share-ask", asked);
-    wake(start - 900, pwr, {{pwr,0}, {boot,1700,700}});
+    wake(start - 900, pwr, {{pwr,0}, {boot,200,700}});
     assert(board.frames.front() != asked);
   }
   // Not before the calendar has worked once.
   prepare(-1);
   st.lastSyncOk = 0;
   st.nextSyncAt = start;
-  wake(start - 1100, pwr, {{pwr,0}, {boot,1700,700}});
+  wake(start - 1100, pwr, {{pwr,0}, {boot,200,700}});
   assert(!board.flash.count("share"));
   puts("PASS  reports need a press on Yes, asked once, never before the first calendar sync");
 }
@@ -143,7 +143,7 @@ static void menu() {
     prepare(-1);
     cfg.lang = lang;
     saveSettings();
-    wake(start - 1100, pwr, {{pwr,0}, {pwr,1700}, {boot,2400}, {boot,4000,700}});
+    wake(start - 1100, pwr, {{pwr,0}, {pwr,200}, {boot,900}, {boot,2500,700}});
     capture("share-" + std::to_string(lang), board.frames.front());
     Buttons b;
     b.down(3); b.select(); b.down(2); b.select(); b.select();  // Updates > Diagnostics

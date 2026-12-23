@@ -779,16 +779,18 @@ static bool batteryScreen() {
 }
 
 // ---------------------------------------------------------------- main menu
-void runMenu() {
+void runMenu(const View *from, bool syncing) {
   waitRelease();  // ignore the press that woke us
-  if (telemetry::shouldAsk()) askToShare();
-  epdOn();
+  if (telemetry::shouldAsk()) {
+    askToShare();
+    from = nullptr;  // the question replaced it
+  }
+  bool full = !openMenuDisplay(from, syncing);
   const Settings before = cfg;
   const InactiveHours previous = inactive;
   const String version = String("v") + fwVersion();
   dirty = false;
   int cursor = 0, step = 0;
-  bool full = true;
   for (;;) {
     uint8_t alerting;
     const uint8_t total = meetingCount(alerting);

@@ -25,6 +25,7 @@ static bool epdPowered = false;
 static bool shownKnown = false;  // display buffer == what the panel shows
 static bool dropShown = false;  // remember the strip if animations are turned off mid-session
 static int partialCount = 0;
+static bool pictureShown = false;  // a menu is about to replace the status picture
 static bool menuKeysUp = false;  // the button drops are over a menu screen, see keys.h
 
 // ---------------------------------------------------------------- fast mask updates
@@ -156,6 +157,7 @@ void epdOn() {
   epdPowered = true;
   shownKnown = false;
   dropShown = false;
+  pictureShown = false;
   partialCount = 0;
 }
 
@@ -188,8 +190,11 @@ static void present(bool full, const std::function<void()> &draw) {
   const bool fast = !full && shownKnown && ++partialCount <= CLEAN_AFTER && fastBuffers();
   if (fast) memcpy(prevFrame, display._buffer, FRAME_BYTES);
   compose(draw);
-  if (fast) fastScan(prevFrame, FRAMES_MENU);
+  // The first menu screen replaces a whole picture that may have been up for
+  // hours. Drive it at full strength, like a status change.
+  if (fast) fastScan(prevFrame, pictureShown ? FRAMES_STATIC : FRAMES_MENU);
   else fullRefresh();
+  pictureShown = false;
 }
 
 constexpr int MOTION_STEPS = 6;
@@ -496,6 +501,8 @@ uint32_t viewHash(const View &v) {
     h = fnv(h, &minutes, 1);
     h = fnv(h, &v.reminders.step, 1);
     h = fnv(h, &cfg.reminders.count, 1);
+    const bool rest = v.duringRest();  // picks the sync scene, but a reminder hides Mood::Sleep
+    h = fnv(h, &rest, 1);
     h = fnv(h, &st.tz, sizeof st.tz);
   }
   if (v.holiday.name) h = fnv(h, v.holiday.name, strlen(v.holiday.name));
@@ -649,6 +656,21 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
   if (fromSyncing && uiTapped && !prompt) cleanKeyArea(FRAMES_STATIC, [&] { drawView(to); });
   shownKnown = true;
   epdOff();
+}
+
+// Get the panel ready for the menu. When it still shows `from`, put that image
+// back in the frame buffer, so the first menu screen can skip the full refresh.
+// Returns false if the image is unknown.
+bool openMenuDisplay(const View *from, bool syncing) {
+  epdOn();
+  if (!from || !fastBuffers()) return false;
+  // GxEPD2 blanks the panel before its first full refresh. Nothing to blank here,
+  // and the flag would double a later refresh inside the menu.
+  display.epd2._initial_write = display.epd2._initial_refresh = false;
+  uiSyncing = syncing;
+  compose([&] { drawView(*from); });
+  uiSyncing = false;
+  return shownKnown = pictureShown = true;
 }
 
 // The menu already owns a live frame buffer. A wake from sleep must

@@ -237,6 +237,7 @@ struct MenuItem {
 };
 void epdOn();
 void epdOff();
+bool openMenuDisplay(const View *from, bool syncing);  // true: `from` is still on the panel
 void closeMenuDisplay();
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full);
 void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, bool full, int step);
@@ -251,7 +252,8 @@ extern bool uiTapped;    // this sync answers a tap, so show what the buttons do
 void hideMenuKeys();     // slide the button icons off a menu screen
 
 // ---------------------------------------------------------------- menu (menu.cpp)
-void runMenu();
+// `from`: what the panel shows, if known. The menu then opens without a flash.
+void runMenu(const View *from, bool syncing = false);
 bool pollMenuPress();
 void waitRelease();
 Answer askConfirmation(View &prompt, const View *from = nullptr, bool syncing = false, uint32_t until = 0);

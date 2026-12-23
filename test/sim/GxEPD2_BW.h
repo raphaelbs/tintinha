@@ -8,6 +8,7 @@ constexpr uint16_t GxEPD_BLACK = 0, GxEPD_WHITE = 0xffff;
 struct GxEPD2_154_D67 {
   static constexpr int HEIGHT = 200;
   bool _init_display_done = false, _power_is_on = false;
+  bool _initial_write = true, _initial_refresh = true;
   uint8_t command = 0, control = 0;
   bool motion = false, driving = false;
   const uint8_t *drawing = nullptr;  // independent of the two controller masks
@@ -116,7 +117,10 @@ struct GxEPD2_BW : Adafruit_GFX {
   uint8_t _buffer[200 * H / 8]{};
   GxEPD2_BW(Driver driver) : Adafruit_GFX(200, H), epd2(driver) {}
   void setFullWindow() {}
-  void init(int, bool, int, bool) { epd2.drawing = _buffer; }
+  void init(int, bool initial, int, bool) {
+    epd2.drawing = _buffer;
+    epd2._initial_write = epd2._initial_refresh = initial;
+  }
   void hibernate() {
     assert(!epd2.driving && !epd2.busy && !epd2.haveBlack && !epd2.haveWhite);
     // A wrong previous-frame assumption in renderSwap would leave stale pixels.
@@ -125,6 +129,8 @@ struct GxEPD2_BW : Adafruit_GFX {
   void display(bool) {
     assert(!epd2.driving);
     sim::board.fullRefreshes++;
+    sim::board.blankings += epd2._initial_write;
+    epd2._initial_write = epd2._initial_refresh = false;
 #ifdef __EMSCRIPTEN__
     sim::web::frame(0, _buffer);
 #endif

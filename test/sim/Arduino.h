@@ -85,6 +85,7 @@ struct Device {
   std::vector<int> tones;
   std::vector<int16_t> samples;  // one channel from the latest playback
   int fullRefreshes = 0;
+  int blankings = 0;  // extra passes to white before the first full refresh after init
   Frame panel{};
   std::vector<Frame> frames;
   std::vector<Frame> scans;  // individual drives, before the final HOLD
@@ -153,7 +154,7 @@ inline struct SerialPort {
   bool isPlugged() { return sim::board.usb; }
 #ifdef __EMSCRIPTEN__
   // The browser console is always attached. Do not stall GPIO sampling
-  // for 1.5 s waiting for a USB log reader on every simulated POWER wake.
+  // for 1.5 s waiting for a USB log reader on every simulated power-on.
   operator bool() { return true; }
 #else
   operator bool() { return isPlugged(); }

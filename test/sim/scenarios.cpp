@@ -90,7 +90,7 @@ static void wake(uint32_t time, int pin = alarm, std::vector<Press> presses = {}
   board.scans.clear();
   board.netDrive.fill(0);
   board.holds.clear();
-  board.fullRefreshes = 0;
+  board.fullRefreshes = board.blankings = 0;
   board.tones.clear();
   board.toneTimes.clear();
   uiTapped = false;
@@ -134,7 +134,7 @@ static void init(const String &events, int count = 2) {
 
 struct Buttons {
   std::vector<Press> presses{{pwr, 0}};
-  uint32_t t = 1700;
+  uint32_t t = 200;
   void down(int n = 1) {
     while (n-- > 0) { presses.push_back({pwr, t}); t += 500; }
   }
@@ -254,13 +254,13 @@ static void carousel(Motion motion) {
   m.down(7); m.up(); m.select();  // wrap to Meetings, long PWR to Exit
   wake(start - 1100, pwr, m.presses, "Menu");
   const int cleaning = motion == Motion::On ? 2 : 0;
-  assert(board.frames.size() == 10u + cleaning && board.fullRefreshes == 2);
+  assert(board.frames.size() == 10u + cleaning && board.fullRefreshes == 1);
   assert(board.frames[0] == board.frames[7] && board.frames[6] == board.frames[8]);
   checkTurn("main", 0, 0);
   Buttons s;
   s.settings(); s.down(7); s.up(); s.select(); s.back();
   wake(start - 1050, pwr, s.presses, "Settings");
-  assert(board.frames.size() == 14u + cleaning && board.fullRefreshes == 2);
+  assert(board.frames.size() == 14u + cleaning && board.fullRefreshes == 1);
   assert(board.frames[3] == board.frames[10] && board.frames[2] == board.frames[12]);
   checkTurn("settings", 3, 2);
   if (motion == Motion::On) {
@@ -311,11 +311,11 @@ static void dropGhosting() {
     assert(board.holds.size() == last && board.frames[0] == board.frames[14]);
     checkNetDrive(board.frames[0], board.frames[last]);
     checkDropExit();
-    assert(board.panel == sleeping && board.fullRefreshes == 2);
+    assert(board.panel == sleeping && board.fullRefreshes == 1);
   }
   // Interrupt the descent, then reverse it with a long PWR.
   board.scanMs = 30;
-  wake(start - 980, pwr, {{pwr,0}, {pwr,1700}, {pwr,1910,750}, {boot,3500,700}}, "Reverse");
+  wake(start - 980, pwr, {{pwr,0}, {pwr,200}, {pwr,410,750}, {boot,2000,700}}, "Reverse");
   assert(board.holds.size() == 2 && board.holds[0] < TURN_SCANS);
   checkLanding(board.frames.at(1), 0, board.holds[0]);
   checkLanding(board.frames.at(2), board.holds[0], board.holds[1]);
@@ -325,11 +325,11 @@ static void dropGhosting() {
   assert(board.panel == sleeping && board.connections == 1);
   puts("PASS  zero net short pulses on all 40000 pixels after two rotations and interrupted reverse, localized exit wash");
   // Tap and release during settling, once every pose has been sent.
-  wake(start - 950, pwr, {{pwr,0}, {pwr,1700}, {pwr,2160}, {boot,3400,700}});
+  wake(start - 950, pwr, {{pwr,0}, {pwr,200}, {pwr,660}, {boot,1900,700}});
   assert((board.holds == std::vector<size_t>{TURN_SCANS, 2 * TURN_SCANS}));
   checkLanding(board.frames.at(1), 0, board.holds[0]);
   checkLanding(board.frames.at(2), board.holds[0], board.holds[1]);
-  assert(board.frames.size() == 6 && board.fullRefreshes == 2);
+  assert(board.frames.size() == 6 && board.fullRefreshes == 1);
   checkDropExit();
   const Frame second = board.frames.at(2);
   board.scanMs = 0;
@@ -365,7 +365,7 @@ static void buttonDrops() {
     wake(start - 1050, pwr, slow.presses, moving ? "Icons" : nullptr);
     const Frame idle = board.frames.at(1), inked = board.frames.at(2);
     assert(board.frames.at(0) == first && board.frames.at(3) == idle && board.frames.at(4) == second);
-    assert(board.frames.size() == (moving ? 8u : 6u) && board.fullRefreshes == 2);
+    assert(board.frames.size() == (moving ? 8u : 6u) && board.fullRefreshes == 1);
     assert(board.holds.size() == (moving ? 2u : 0u) && board.panel == sleeping);
     for (int y = 0; y < 200; ++y)
       for (int x = 0; x < 200; ++x) {
@@ -403,11 +403,11 @@ static void buttonDrops() {
     }
 
     // A click just before, during or after their way out counts exactly once.
-    // The menu opens at about 1.5 s, so sweep across the moment they leave.
+    // The menu opens right after the press, so sweep across the moment they leave.
     board.scanMs = 30;
     bool before = false, interrupted = false, after = false;
-    for (uint32_t late = 1500 + KEYS_MS - 100; late <= 1500 + KEYS_MS + 700; late += 20) {
-      wake(start - 1000, pwr, {{pwr, 0}, {pwr, late}, {boot, 6000, 700}});
+    for (uint32_t late = 100 + KEYS_MS - 100; late <= 100 + KEYS_MS + 700; late += 20) {
+      wake(start - 1000, pwr, {{pwr, 0}, {pwr, late}, {boot, 4500, 700}});
       const auto &frames = board.frames;
       assert(frames.at(0) == first && std::count(frames.begin(), frames.end(), second) == 1);
       // The click waits for nothing but the drawing in progress.
@@ -485,16 +485,16 @@ static void motionSettings() {
   assert(board.holds.size() == 1 && board.frames.at(1) == still);
   // A new tap during the fall must advance exactly one more position.
   board.scanMs = 30;
-  wake(start - 800, pwr, {{pwr,0}, {pwr,1700}, {pwr,1910}, {boot,3000,700}});
+  wake(start - 800, pwr, {{pwr,0}, {pwr,200}, {pwr,410}, {boot,1500,700}});
   assert(board.frames.size() == 6 && board.holds.size() == 2);
   assert(board.holds[0] < TURN_SCANS && board.holds[1] - board.holds[0] == TURN_SCANS);
   const auto afterTwo = board.frames[2];
   // A slow panel must not turn a quick tap into a long press.
   board.scanMs = 80;
-  wake(start - 780, pwr, {{pwr,0}, {pwr,1700}, {pwr,1820}, {boot,4300,700}});
+  wake(start - 780, pwr, {{pwr,0}, {pwr,200}, {pwr,320}, {boot,2800,700}});
   assert(board.frames.size() == 6 && board.frames[2] == afterTwo);
   board.scanMs = 30;
-  wake(start - 750, pwr, {{pwr,0}, {pwr,1700}, {pwr,1910,750}, {boot,3500,700}});
+  wake(start - 750, pwr, {{pwr,0}, {pwr,200}, {pwr,410,750}, {boot,2000,700}});
   assert(board.frames.size() == 6 && board.frames[0] == board.frames[2]);
   board.scanMs = 0;
   Buttons normal;
@@ -504,7 +504,8 @@ static void motionSettings() {
   Buttons many;
   many.down(22); many.back();
   wake(start - 680, pwr, many.presses);
-  assert(board.fullRefreshes == 3 && board.holds.size() == 21);
+  assert(board.fullRefreshes == 2 && board.holds.size() == 21);
+  assert(board.blankings == 1);  // on the way out, never in the middle of the menu
   assert(board.frames.size() == 26 && board.frames[1] == board.frames[22]);
   puts("PASS  animation switch, identical static layout, queued taps, long presses, slow display and cleanup between animations");
 }
@@ -556,8 +557,10 @@ static void rapidMenuTaps() {
       assert(board.connections == 1 && board.tones.empty());
     }
   }
-  // All seven taps land during the first full repaint.
+  // All seven taps land during a full repaint, when the badge cannot tell what
+  // the panel shows.
   board.fullRefreshMs = 800;
+  st.shownHash = 0;
   wake(start - 1100, pwr, burst(40).presses);
   assert(board.frames == normal && board.ms < 11000);
   board.fullRefreshMs = 0;
@@ -571,10 +574,10 @@ static void rapidMenuTaps() {
   assert(board.frames.at(6) != normal[5] && board.frames.at(7) == normal[5]);
 
   // Ignore contact bounce on both edges, reverse a step, then wrap around.
-  wake(start - 1100, pwr, {{pwr,0}, {pwr,1700,5}, {pwr,1710,50}, {pwr,1765,5},
-                           {pwr,1810,50}, {pwr,1900,700}, {pwr,2650,50},
-                           {pwr,2740,50}, {pwr,2830,50}, {pwr,2920,50},
-                           {pwr,3010,50}, {pwr,3100,50}, {boot,11000,700}});
+  wake(start - 1100, pwr, {{pwr,0}, {pwr,200,5}, {pwr,210,50}, {pwr,265,5},
+                           {pwr,310,50}, {pwr,400,700}, {pwr,1150,50},
+                           {pwr,1240,50}, {pwr,1330,50}, {pwr,1420,50},
+                           {pwr,1510,50}, {pwr,1600,50}, {boot,9500,700}});
   assert(board.holds.size() == 10 && board.frames.at(9) == normal[0]);
   assert(board.frames.at(1) == normal[1] && board.frames.at(2) == normal[2]);
   for (int i = 1; i <= 6; ++i) assert(board.frames.at(i + 2) == normal[i]);
@@ -658,7 +661,7 @@ static void menuAndUpgrade() {
   expectAlarm(start - 900);
 
   std::vector<Press> buttons = {{pwr, 0}};
-  uint32_t t = 1700;
+  uint32_t t = 200;
   auto down = [&]() { buttons.push_back({pwr, t}); t += 250; };
   auto select = [&]() { buttons.push_back({boot, t}); t += 250; };
   auto back = [&]() { buttons.push_back({boot, t, 700}); t += 900; };
@@ -973,6 +976,79 @@ static void bootFeedback() {
   puts("PASS  BOOT drop before Wi-Fi, slow/failed sync, countdown, still mode and other wake paths");
 }
 
+// Opening the menu replaces the status picture without a flash. The panel mock
+// checks that the rebuilt picture is what the panel really had: only the pixels
+// that differ may be driven. An unknown picture still gets a full refresh.
+static void menuOpening() {
+  const std::vector<Press> visit = {{pwr, 0}, {boot, 200, 700}};
+  Frame menu;
+  // `flashes` counts the full refreshes, including the one that restores the status.
+  const auto open = [&](uint32_t at, int flashes) {
+    wake(at, pwr, visit);
+    assert(board.fullRefreshes == flashes && board.frames.at(0) != board.panel);
+    assert(board.ms < 1300);  // no wait for a USB log reader before the first key
+    menu = board.frames.at(0);
+  };
+  for (auto motion : {Motion::Off, Motion::On}) {
+    init("[" + meeting(0) + "]");
+    cfg.motion = motion;
+    saveSettings();
+    open(start - 1100, 1);
+    const Frame clean = [&] { st.shownHash = 0; open(start - 1090, 2); return menu; }();
+    capture(motion == Motion::On ? "menu-opened" : "menu-opened-still", clean);
+    // The timeline and the countdown were drawn some minutes ago.
+    wake(start - 599);
+    open(start - 430, 1);
+    assert(menu == clean);
+    wake(start + 1);
+    open(start + 700, 1);  // in a meeting
+    board.usb = true;  // the cable adds a bolt that is not on the panel yet
+    open(start + 760, 2);
+    board.usb = false;
+  }
+  init("[" + meeting(5 * 3600) + "]");
+  wake(start + 14 * 3600);  // asleep at midnight
+  open(start + 14 * 3600 + 1800, 1);
+  board.online = false;
+  wake(start + 14 * 3600 + 3600, -1);  // the error screen
+  assert(!st.lastSyncOk);
+  open(start + 14 * 3600 + 3660, 1);  // the sync after it fails again
+  board.online = true;
+
+  // PWR during a sync nobody asked for: no mark on the panel. If the calendar
+  // changed meanwhile, the old picture can no longer be rebuilt.
+  for (bool changed : {false, true}) {
+    init("[" + meeting(0) + "]");
+    cfg.syncMin = 15;
+    saveSettings();
+    st.nextSyncAt = start - 1100;
+    board.networkDelay = 1000;
+    if (changed) board.events = "[" + meeting(600) + "]";
+    wake(start - 1100, alarm, {{pwr, 500}, {boot, 1700, 700}});
+    assert(board.connections == 2 && board.frames.size() >= 2);
+    assert(board.fullRefreshes == (changed ? 2 : 1));
+  }
+
+  // A sync that crosses into the inactive hours with a reminder up. The sync
+  // scene changes there, but the mood does not.
+  for (bool menu : {false, true}) {
+    init("[" + meeting(14 * 3600 + 300) + "]");
+    cfg.reminders.count = 1;
+    cfg.reminders.minutes[0] = 30;
+    cfg.countdown = false;
+    inactive.from = 23 * 60 + 40;
+    saveSettings();
+    const uint32_t night = start + 13 * 3600 + 40 * 60;
+    wake(night - 60);
+    board.networkDelay = 6000;
+    std::vector<Press> presses = {{boot, 0}};
+    if (menu) presses.insert(presses.end(), {{pwr, 3000}, {boot, 7000, 700}});
+    wake(night - 3, boot, presses);
+    assert(board.fullRefreshes == menu && board.epoch + board.ms / 1000 > night);
+  }
+  puts("PASS  menu opens without a flash from every known picture, right after the press, with a full refresh otherwise");
+}
+
 static void powerDuringSync() {
   init("[" + meeting(0) + "]");
   cfg.motion = Motion::On;
@@ -985,7 +1061,7 @@ static void powerDuringSync() {
     assert(board.frames.size() == 5 && board.holds.size() == 1);
     checkDropExit();
     assert(board.frames[0] == atWifiStart && board.frames[1] != sleeping && sameAboveTimeline(board.panel, sleeping));
-    assert(board.fullRefreshes == 2 && board.ms < 4000);
+    assert(board.fullRefreshes == 1 && board.ms < 4000);
   }
   // PWR consumed by a reminder must not open the menu after sync.
   wake(start - 598, boot, {{boot, 0}, {pwr, 950}});
@@ -1663,6 +1739,7 @@ int main(int argc, char **argv) {
   menuVersion();
   batterySettings();
   bootFeedback();
+  menuOpening();
   powerDuringSync();
   reminders();
   countdownOptions();

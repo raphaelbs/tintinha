@@ -171,6 +171,8 @@ When the **3D drop** lands, the driver finishes moving any unsettled pixels towa
 
 The button drops arrive in the same screen update as your click, so they add no refresh of their own. With animations on, they slide in with the carousel and slide out later. Lists show them in one step. With animations off, one small partial update removes them. A drop is solid while it moves and gets its icon at the end, so few pixels change color twice. Once they are gone, the badge inks just their area and draws it again to clear any shadow. That brief blink is intentional. It also happens after a sync you started with **Bip**.
 
+The menu opens straight from the status screen with one partial update that drives only the pixels that differ. If the badge cannot rebuild the picture on the panel, for example after you plug in the cable, it does a full refresh instead.
+
 Leaving an animated menu clears the icon column and the corner beside the buttons with a brief black and white pass using the regular list refresh. This also happens on timeout or if you switch off animations during the same visit. The normal full status repaint follows. The brief flash in those two areas is intentional.
 
 Fast e-paper updates are experimental. [InkBoy warns about image retention and possible panel damage](https://github.com/kuslota/InkBoy#readme). The long-term effect on this badge is unknown. Turn off **Animations** to disable the short animation pulses. The examples in the README illustrate the poses, and their timing can differ from a real panel.

@@ -70,7 +70,7 @@ static void interruptions() {
   prepare();
   ota.delayMs = 1200;
   wake(start - 1120, boot, {{boot,0}, {pwr,700}, {boot,1900,700}});
-  assert(board.holds.size() == 1 && board.fullRefreshes == 2 && sameAboveTimeline(board.panel, sleeping));
+  assert(board.holds.size() == 1 && board.fullRefreshes == 1 && sameAboveTimeline(board.panel, sleeping));
   assert(board.updates == 1 && board.ms < 5000 && ota.download.empty());
   // A BOOT tap during lookup or still held when the dialog opens is not consent.
   wake(start - 1100, boot, {{boot,0}, {boot,1120,500}});

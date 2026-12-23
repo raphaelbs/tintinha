@@ -681,6 +681,15 @@ static void showStatus(const View &v, float vbat, StatusChange change) {
   remember(v, h);
 }
 
+static void openMenu(uint32_t &now, int battPct, float vbat, bool syncing) {
+  const View status = buildView(now, battPct, vbat);
+  View previous{};
+  runMenu(shownView(status, viewHash(status), vbat, previous), syncing);
+  st.shownHash = 0;  // full redraw clears menu ghosting
+  uiCharging = Serial.isPlugged();  // right after the wake a computer may not have answered yet
+  if (rtcOk) now = rtcNow();
+}
+
 // Called only after the wake press has been released. A timeout or cancel
 // restores the live schedule, even if meetings changed while we were asking.
 static bool askToEndMeeting(uint32_t &now, int battPct, float vbat) {
@@ -739,7 +748,7 @@ void setup() {
   Serial.begin(115200);
   const Wake wake = wakeCause();
   const bool button = wake == Wake::BootButton || wake == Wake::PwrButton;
-  if (wake == Wake::PwrButton || wake == Wake::PowerOn) {  // don't delay a BOOT tap for USB logs
+  if (wake == Wake::PowerOn) {  // a button press never waits for USB logs
     const uint32_t t0 = millis();
     while (!Serial && millis() - t0 < 1500) delay(10);
   }
@@ -809,11 +818,8 @@ void setup() {
     sleepUntil(now, 0, true);
   }
 
-  if (wake == Wake::PwrButton) {
-    runMenu();  // may change settings, networks and meeting choices
-    st.shownHash = 0;  // full redraw clears menu ghosting
-    if (rtcOk) now = rtcNow();
-  }
+  // The menu may change settings, networks and meeting choices.
+  if (wake == Wake::PwrButton) openMenu(now, battPct, vbat, false);
 
   bool bootSync = wake == Wake::BootButton;
   bool manualTap = false;
@@ -893,10 +899,8 @@ void setup() {
   }
   if (syncDue && pwrPressed && wake != Wake::PwrButton) {
     LOG("PWR pressed during sync: opening menu\n");
-    runMenu();
-    st.shownHash = 0;
+    openMenu(now, battPct, vbat, markShown);
     markShown = false;
-    if (rtcOk) now = rtcNow();
   }
 
   const View v = buildView(now, battPct, vbat);

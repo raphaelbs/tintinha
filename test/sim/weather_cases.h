@@ -149,7 +149,7 @@ static void cancelPortal() {
   board.cityQuery = "  ";  // blank submission must leave the form open
   auto b = settings();
   b.down(2); b.select();
-  b.t += 16000;  // leave the QR screen open across the first reminder
+  b.t += 17500;  // leave the QR screen open across the first reminder
   b.back(); b.back(); b.back(); b.back();
   wake(start - 620, pwr, b.presses);
   assert(!board.hotspot && board.submitStatus == 400 && board.weatherRequests == previous);
