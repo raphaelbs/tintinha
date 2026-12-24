@@ -806,14 +806,14 @@ constexpr int ROW_H = 22, VISIBLE_ROWS = 8;
 
 // The outer captions sit closer to the icons. Only the centre needs room
 // for the splash. Keep the cleanup below aligned with both widths.
-constexpr int DROP_TOP = 8, DROP_END = 185, DROP_CENTER = 96;
+constexpr int DROP_TOP = 8, DROP_END = 185, DROP_CENTER = 158;
 constexpr int DROP_WIDTH = 58, DROP_EDGE = 48;
 
 // Tilt the same teardrop around a horizontal axis at every depth. In
 // the four smaller slots, join successive scanline edges into a thin rim.
 static void dropTile(Str label, float pos, int cy, bool focus, bool splash) {
   constexpr int cx = DROP_WIDTH / 2;
-  const float d = fabsf(pos), near = min(d, 1.f), far = d - near;
+  const float d = fabsf(pos), near = min(d, 1.f), far = min(d, 2.f) - near;
   const float angle = copysignf(.48f * near + .16f * far, pos);
   const float c = cosf(angle), slope = sinf(angle) / 200.f;
   const float zoom = .60f - .21f * near - .055f * far;
@@ -848,6 +848,7 @@ static void dropTile(Str label, float pos, int cy, bool focus, bool splash) {
   display.fillCircle(cx - 4, cy - (int)roundf(24 * height), 1, WHT);
   display.drawPixel(cx - 1, cy - (int)roundf(29 * height), WHT);
   MenuIcon(display, cx, cy + 4, 1, WHT, BLK).draw(label);
+  display.fillRect(0, DROP_END, DROP_WIDTH, 200 - DROP_END, WHT);  // the part below the ground
   if (pos == 0) {
     for (int sign : {-1, 1}) {
       display.fillCircle(cx + sign * (splash ? 24 : 19), DROP_CENTER + 19, splash ? 2 : 1, BLK);
@@ -859,6 +860,7 @@ static void dropTile(Str label, float pos, int cy, bool focus, bool splash) {
 }
 
 static void dropCaption(const MenuItem &item, int cy, bool focus, float distance) {
+  // The selected name and its value fit between the labels of the two buttons.
   const int x = DROP_WIDTH - (int)roundf(min(distance * .5f, 1.f) * (DROP_WIDTH - DROP_EDGE));
   const int room = 196 - x;
   const char *name = tr(item.label);
@@ -876,27 +878,28 @@ static void dropCaption(const MenuItem &item, int cy, bool focus, float distance
   put(fit(name, room));
   if (hasValue) {
     useFont(Font::Compact);
-    at(x, cy + 15);
+    at(x, cy + 13);
     put(fit(item.value, room));
   }
 }
 
 static void verticalCarousel(const MenuItem *items, int n, int cursor, int step, int pose) {
-  // A short press brings the next item down from above. A long press
+  // The selected drop has landed and the next ones wait above it. A short press
+  // brings one down while the landed drop sinks into the ground. A long press
   // runs uphill, without the impact frame.
   static constexpr float down[MOTION_STEPS] = {.08f, .24f, .50f, .76f, 1.f, 1.f};
   static constexpr float up[MOTION_STEPS] = {.08f, .25f, .50f, .75f, .92f, 1.f};
   const float progress = (step < 0 ? up : down)[pose - 1];
-  for (int i = -3; i <= 3; ++i) {
-    const float pos = step * (progress - 1) - i;
+  for (int i = -1; i <= 5; ++i) {
+    const float pos = step * (progress - 1) - i;  // below the ground when positive
     const float distance = fabsf(pos);
-    if (distance > 2.65f) continue;
+    if (pos > .95f || distance > 4.65f) continue;
     const MenuItem &item = items[(cursor + n + i) % n];
-    const float offset = 47.f * min(distance, 1.f) + 31.f * max(distance - 1, 0.f);
+    const float offset = 47.f * min(distance, 1.f) + 33.f * constrain(distance - 1, 0.f, 1.f) + 29.f * max(distance - 2, 0.f);
     const int cy = DROP_CENTER + (int)roundf(copysignf(offset, pos));
     const bool focus = distance < 0.5f || (distance == 0.5f && i == 0);
     dropTile(item.label, pos, cy, focus, step > 0 && i == 0 && pose == MOTION_STEPS - 1);
-    if (distance <= 2.16f) dropCaption(item, cy, focus, distance);
+    if (pos < .3f && distance <= 4.16f) dropCaption(item, cy, focus, distance);
   }
 }
 
@@ -990,7 +993,7 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
     // Every list ends with Back. A label must not hide the value being changed.
     const int row = cursor - first;
     const char *select = tr(cursor == n - 1 ? S_W_BACK : S_KEY_SELECT);
-    layMenuKeys({row == 5 || row == 6 ? nullptr : select}, {row == 7 ? nullptr : tr(S_KEY_DOWN)});
+    layMenuKeys({row == 4 || row == 5 ? nullptr : select}, {row == 7 ? nullptr : tr(S_KEY_DOWN)});
   });
   display.epd2.setBusyCallback(nullptr);
 }

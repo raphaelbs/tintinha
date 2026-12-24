@@ -1,0 +1,40 @@
+# Working on Tintinha
+
+These rules apply to every change to the firmware. The skills go deeper: [animations](.agents/skills/tintinha-animations/SKILL.md) for anything drawn on the panel and [OTA](.agents/skills/tintinha-ota/SKILL.md) before a release. Every push to `main` that touches the firmware becomes a release that badges install by themselves, so push only when the user asks for it.
+
+## The two buttons
+
+| | Plic | Ploc |
+| --- | --- | --- |
+| Where | Upper button (BOOT) | Lower button (PWR) |
+| Symbol | A falling drop, `\1` in a string | The drop landing in water, `\2` |
+| Asleep | Tap: do what the screen offers. Hold: USB mode | Tap: open the menu |
+| In the menu | Tap: open or select. Hold: go back | Tap: bring the next item down. Hold: go up |
+
+- Say Plic and Ploc everywhere people read. BOOT and PWR are only for the board, flashing and the code. Bip and Pop are the old names.
+- The screen, the site (`web/site/icons.svg`) and the printed buttons (`docs/case/stl`) share the two symbols. Change one and you change all three.
+- Give a tap the same meaning on every screen. A new shortcut on the sleeping screen belongs to Plic, and never takes the place of finishing a meeting.
+
+## Always say what a button does
+
+Before you finish a firmware change, ask of each screen it adds or changes: can someone tell what both buttons do, without knowing the badge?
+
+1. **Menus and lists** show a label beside each button, laid with `layMenuKeys` in `src/keys.h`. The word names what a tap does right now, so it follows the selection: **Open**, **Select**, **Back** or **Exit**.
+2. **Use one short verb** from the `KEY_*` rows in `include/i18n.h`. A new word needs all six languages and has to fit beside its symbol.
+3. **Never cover what is being changed.** Where the label would sit on the selected row, show only the symbol. Questions also show only the symbols, because their two answers are already words.
+4. **Leave the layout alone.** Labels sit on top of the screen. Keep the selected name and its value in the gap between the two labels.
+5. **A sleeping screen has no labels.** When Plic does something other than sync, say so with a small button at the top, like the drop beside **Wi-Fi** when the badge is offline. Show it exactly when the shortcut works.
+6. **In a sentence**, write the symbol and where the button is: `Press \1 (top) to retry.`
+
+## How labels come and go
+
+- They arrive in the same screen update as the click, never in one of their own. With animations on they slide in solid and get their text on landing.
+- They leave after `KEYS_MS` without a click. Each one turns solid black where it is, and the next update shows what was under it. Never clear a label first and ink its place afterward.
+- A click always comes first. It interrupts the exit and must count exactly once.
+- In the carousel the selected drop rests on the ground and only the next items are visible, above it. A tap brings one down.
+
+## Keep these in step
+
+A change to what a button does also touches the job names in `web/keys.cpp`, the translations in `web/site/lang-*.js`, the button table in `README.md` and the button lists in `SETUP.md`.
+
+Run `bash test/simulate.sh .pio/screens` and look at the captures in all six languages. `buttonDrops` checks the labels and their way out, `carousel` the menu and `wifiTest` the Wi-Fi shortcut. Then [build the browser simulator](web/README.md) and run `web/test.cjs`, which presses both buttons on every kind of screen and compares the job names.

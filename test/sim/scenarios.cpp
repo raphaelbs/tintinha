@@ -200,7 +200,7 @@ static void expectKeys(const char *plic, const char *ploc, bool sync = false) {
   }
 }
 static bool nearKeys(int x, int y) {
-  return (y >= 133 && y < 159 && x >= keyLeft[0]) || (y >= 174 && x >= keyLeft[1]);
+  return (y >= 121 && y < 147 && x >= keyLeft[0]) || (y >= 174 && x >= keyLeft[1]);
 }
 
 // The landing is the last of six poses and the first of up to eight
@@ -229,7 +229,8 @@ static void checkLanding(const Frame &target, size_t begin, size_t end) {
 // At rest, every small glyph has a clear gap to the outline on both
 // sides. Check the five label rows separately from the battery and dots.
 static void checkFiveDrops(const Frame &frame) {
-  for (int mid : {20, 52, 143, 174}) {
+  // Four items wait above the selected one. Nothing is left below it.
+  for (int mid : {22, 51, 80, 114}) {
     int glyph = 0;
     for (int y = mid - 5; y <= mid + 5; ++y) {
       int left = 0, right = 0;
@@ -240,9 +241,9 @@ static void checkFiveDrops(const Frame &frame) {
     }
     assert(glyph > 0);
   }
-  for (int y = 96; y <= 104; ++y)
+  for (int y = 158; y <= 166; ++y)
     assert(!lit(frame, 12, y) && !lit(frame, 46, y));  // filled centre
-  for (int top : {17, 41, 84, 134, 165}) {
+  for (int top : {14, 42, 70, 104, 146}) {
     int letters = 0;
     for (int y = top; y < top + 18; ++y)
       for (int x = 48; x < 134; ++x) letters += !lit(frame, x, y);
@@ -279,12 +280,12 @@ static void checkTurn(const std::string &title, int initial, int firstScan, bool
         for (int x = 0; x < 200; ++x)
           if (x < dotsLeft || y < 189 || y > 195) assert(lit(pose, x, y) == lit(from, x, y));
       if (j - begin == 2) {
-        // Halfway through a short press the filled drop is coming from
-        // above the outline. A long press must invert that order.
+        // Halfway through a short press the filled drop is coming from above
+        // while the last one sinks. A long press must invert that order.
         int balance = 0;
-        for (int y = 8; y < 185; ++y)
+        for (int y = 112; y < 185; ++y)
           for (int x = 0; x < 48; ++x)
-            if (!lit(pose, x, y)) balance += y < 96 ? 1 : -1;
+            if (!lit(pose, x, y)) balance += y < 151 ? 1 : -1;
         assert(direction * balance > 0);
       }
       if (j - begin < DROP_POSES - 1) {
@@ -464,7 +465,7 @@ static void buttonDrops() {
     int text = 0;
     for (int y = 0; y < 200; ++y) {
       for (int x = 0; x < 200; ++x) {
-        if (nearKeys(x, y)) text += y < 159 && !lit(values, x, y);
+        if (nearKeys(x, y)) text += y < 147 && !lit(values, x, y);
         else assert(lit(values, x, y) == lit(covered, x, y));
       }
     }
@@ -874,6 +875,7 @@ static void menuVersion() {
   const auto menu = board.frames.at(0), info = board.frames.at(4), settings = board.frames.at(7);
   const auto tag = std::string("v") + fwVersion();
   auto checkVersion = [&](const Frame &frame) {
+    expectKeys(tr(S_KEY_OPEN), tr(S_KEY_DOWN));
     GFXcanvas1 stamp(142, 20);
     U8G2_FOR_ADAFRUIT_GFX font;
     font.begin(stamp);
@@ -884,7 +886,8 @@ static void menuVersion() {
     int ink = 0;
     for (int y = 0; y < 20; ++y)
       for (int x = 0; x < 142; ++x) {
-        const bool marked = !lit(frame, x + 58, y + 99);
+        if (nearKeys(x + 58, y + 159)) continue;
+        const bool marked = !lit(frame, x + 58, y + 159);
         assert(marked == stamp.getPixel(x, y));
         ink += marked;
       }

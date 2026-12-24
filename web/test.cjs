@@ -210,13 +210,13 @@ async function run(browser, url) {
     assert((await pixels(p)).equals(resting));
     // The button labels slide in from the right. Once the status is back,
     // the badge inks and redraws only their area.
-    const besides = (bits, left) => [[left, 0, 161, 174], [161, 0, 200, 133], [161, 159, 200, 174], [left, 174, 140, 200]]
+    const besides = (bits, left) => [[left, 0, 161, 174], [161, 0, 200, 121], [161, 147, 200, 174], [left, 174, 140, 200]]
       .map(area => ink(bits, ...area).join()).join(';');
     const end = seen.findIndex(f => f.bits.equals(resting));
     assert(end > 1);
     for (const f of seen.slice(end)) assert.equal(besides(f.bits, 0), besides(resting, 0));
-    const art = seen.slice(0, end).map(f => ink(f.bits, 76, 13, 200, 129).join());
-    assert.notEqual(art[0], ink(resting, 76, 13, 200, 129).join(), name + ' should look at the calendar');
+    const art = seen.slice(0, end).map(f => ink(f.bits, 76, 13, 200, 121).join());
+    assert.notEqual(art[0], ink(resting, 76, 13, 200, 121).join(), name + ' should look at the calendar');
     assert.equal(new Set(art).size, 1, name + ' should settle on one drawing');
     const still = seen.slice(0, end).map(f => besides(f.bits, 28));
     assert.equal(new Set(still).size, 1, 'Only the drop and the labels move during a sync');

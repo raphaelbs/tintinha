@@ -105,7 +105,7 @@ Weather is off by default. When you enable it, [IPWhois](https://ipwhois.io/docu
   <img src="docs/animations.png" width="36%" alt="Animations selected in Screen and sound, with the battery in the upper right">
 </p>
 
-Tap **Ploc** to open the **3D drop** carousel. The filled drop marks your selection, with two outlined drops above and two below. Tap again to bring the next item down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
+Tap **Ploc** to open the **3D drop** carousel. The filled drop on the ground is your selection, and the next items wait above it. Tap again to bring one down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
 
 Quick taps count separately, even if the drop is still moving. From **Meetings**, three **Ploc** taps reach **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**.
 
@@ -177,7 +177,7 @@ The [browser simulator](https://raphaelbs.github.io/tintinha/simulator.html) run
 
 The [native simulator](test/simulate.sh) produced the screen captures and time lapses on this page. [Run it locally](SETUP.md#testing-before-a-push) and open `motion.html` to compare the drawing and both display masks through the final hold. The [release workflow](.github/workflows/release.yml) builds and tests the ESP32 firmware before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi). The [Simulator workflow](.github/workflows/pages.yml) checks the browser's pixels and audio against the native run before updating GitHub Pages.
 
-Two Codex skills live in this repository. Use [`$tintinha-animations`](.agents/skills/tintinha-animations/SKILL.md) to design a transition or trace residual ink on the display. Use [`$tintinha-ota`](.agents/skills/tintinha-ota/SKILL.md) to simulate an upgrade from an older badge and verify the published firmware.
+[AGENTS.md](AGENTS.md) holds the rules for coding agents, starting with how the two buttons work and what the screen says about them. Two skills go deeper. Use [`$tintinha-animations`](.agents/skills/tintinha-animations/SKILL.md) to design a transition or trace residual ink on the display. Use [`$tintinha-ota`](.agents/skills/tintinha-ota/SKILL.md) to simulate an upgrade from an older badge and verify the published firmware.
 
 ## License
 

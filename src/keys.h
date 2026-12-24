@@ -9,7 +9,7 @@ struct KeyTag {
   bool sync = false;           // two arrows instead of a word
 };
 
-constexpr int PLIC_Y = 146;  // the upper button is right beside this row
+constexpr int PLIC_Y = 134;  // the upper button spans rows 125 to 167. This leaves room below for the selected item
 constexpr int PLOC_Y = 187;  // the lower one is past the bottom edge, so stay in the corner
 constexpr int TAG_H = 22, TAG_RIM = 2;
 constexpr int SYNC_ICON = 9;
