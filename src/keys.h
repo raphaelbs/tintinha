@@ -1,6 +1,7 @@
 // Labels beside the two side buttons. Included by ui.cpp.
 // They sit on top of the screen and take no room in any layout. A label slides in
 // plain and gets its text on landing, so few pixels have to change color twice.
+// It leaves in place, without sliding. See hideMenuKeys.
 #pragma once
 
 struct KeyTag {
@@ -62,7 +63,7 @@ static void layMenuKeys(const KeyTag &plic, const KeyTag &ploc, int pose = MOTIO
   menuKeysUp = true;
 }
 
-// Everything the labels and their rims touch, including their way to the edge.
+// Everything the labels and their rims touch, including their way from the edge.
 static void inkKeyArea() {
   for (int button : {0, 1}) {
     const int width = tagWidth(shownTags[button], button) + TAG_RIM;
@@ -76,43 +77,38 @@ static void changeKeys(const std::function<void()> &edit) {
   fastScan(prevFrame, FRAMES_STATIC);
 }
 
-// The labels can leave a shadow. Ink just their area and draw what belongs there
-// again, both at regular strength. The rest of the screen is never driven.
-static void cleanKeyArea(const std::function<void()> &redraw) {
-  changeKeys(inkKeyArea);
-  changeKeys(redraw);
-}
-
 // The moving icons and captions leave traces across the whole carousel. Once it
 // rests, blink the panel. Inking just the traces would show every old caption
 // again for a moment.
-static void cleanCarousel() {
-  auto *rest = (uint8_t *)malloc(FRAME_BYTES);
-  if (!rest) return;
-  memcpy(rest, display._buffer, FRAME_BYTES);
+static void cleanCarousel(const uint8_t *rest) {
   inkPanel();
   changeKeys([&] { memcpy(display._buffer, rest, FRAME_BYTES); });
   carouselMoved = false;
-  free(rest);
 }
 
-// Called after a short idle pause. The next click brings them back.
+// Called after a short idle pause. The next click brings the labels back.
+// They could leave a shadow, so each one first turns solid black where it is.
+// Then what belongs there replaces it. Never clear a label before inking its
+// place: the black would look like the label coming back.
 void hideMenuKeys() {
   if (!menuKeysUp) return;
-  auto draw = [](int pose) {
-    for (int y = UNDER_Y; y < 200; ++y)
-      memcpy(display._buffer + y * 25 + UNDER_X, under[y - UNDER_Y], sizeof under[0]);
-    drawKeys(KeyTag(shownTags[0]), KeyTag(shownTags[1]), MOTION_STEPS - pose);
-  };
   menuKeysUp = false;
   if (!uiKnown || !fastBuffers()) return;
-  const auto clear = [&] { draw(MOTION_STEPS); };
+  const auto uncover = [](uint8_t *frame) {
+    for (int y = UNDER_Y; y < 200; ++y)
+      memcpy(frame + y * 25 + UNDER_X, under[y - UNDER_Y], sizeof under[0]);
+  };
   display.epd2.setBusyCallback(watchMenuKeys);
-  // The click that showed them already counted towards the next full refresh.
-  if (cfg.motion == Motion::Off || !playPoses(draw, true, 1)) changeKeys(clear);
-  if (!pollMenuPress()) {  // a click comes first
-    if (carouselMoved) cleanCarousel();
-    else cleanKeyArea(clear);
+  auto *rest = carouselMoved ? (uint8_t *)malloc(FRAME_BYTES) : nullptr;
+  if (rest) {  // the whole panel needs it, and one blink is enough for both
+    memcpy(rest, display._buffer, FRAME_BYTES);
+    uncover(rest);
+    cleanCarousel(rest);
+    free(rest);
+  } else {
+    changeKeys(inkKeyArea);
+    if (pollMenuPress()) menuKeysUp = true;  // a click comes first, and its drawing has the labels
+    else changeKeys([&] { uncover(display._buffer); });
   }
   display.epd2.setBusyCallback(nullptr);
 }

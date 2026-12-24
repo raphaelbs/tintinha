@@ -702,12 +702,11 @@ static bool restore(const View *from, bool syncing) {
 
 void render(const View &v) {
   epdOn();
-  const bool hadKeys = uiKnown && syncKeys;
-  if (v.screen == Screen::Confirm) display.epd2.setBusyCallback(watchMenuKeys);
+  const bool prompt = v.screen == Screen::Confirm;
+  if (uiKnown && syncKeys && !uiSyncing && !prompt && fastBuffers()) changeKeys(inkKeyArea);
+  if (prompt) display.epd2.setBusyCallback(watchMenuKeys);
   present(false, [&] { drawView(v); });
   display.epd2.setBusyCallback(nullptr);
-  if (hadKeys && !syncKeys && v.screen != Screen::Confirm && fastBuffers())
-    cleanKeyArea([&] { drawView(v); });
   epdOff();
 }
 
@@ -723,17 +722,17 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
   }
   epdOn();
   restore(&from, fromSyncing);
+  const bool prompt = to.screen == Screen::Confirm;
+  // This image can stay up for hours, so the labels of a tapped sync leave no shadow on it.
+  if (fromSyncing && uiTapped && !prompt) changeKeys(inkKeyArea);
   memcpy(prevFrame, display._buffer, FRAME_BYTES);
   uiSyncing = toSyncing;
   compose([&] { drawView(to); });
   uiSyncing = false;
   // Preserve a second tap even if it ends while the panel is still busy.
-  const bool prompt = to.screen == Screen::Confirm;
   if (prompt) display.epd2.setBusyCallback(watchMenuKeys);
   fastScan(prevFrame, FRAMES_STATIC);
   display.epd2.setBusyCallback(nullptr);
-  // This image can stay up for hours, so a tapped sync leaves no shadow on it.
-  if (fromSyncing && uiTapped && !prompt) cleanKeyArea([&] { drawView(to); });
   uiKnown = true;
   epdOff();
 }

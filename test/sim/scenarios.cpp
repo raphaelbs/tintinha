@@ -207,14 +207,14 @@ static bool nearKeys(int x, int y) {
 // pulses towards the final image. A queued tap can skip earlier poses.
 constexpr size_t DROP_POSES = 6, DRIVE_PULSES = 8;
 constexpr size_t TURN_SCANS = DROP_POSES - 1 + DRIVE_PULSES;
-// Idle in a menu: the button labels leave, their area is inked, then cleared.
-constexpr int HIDE_FRAMES = 3;
+// Idle in a menu: the button labels turn solid black, then they are gone.
+constexpr int HIDE_FRAMES = 2;
 // After a carousel step the whole panel is inked instead (not counted).
-constexpr int REST_FRAMES = 2;
+constexpr int REST_FRAMES = 1;
 // Leaving the menu inks the whole panel once (not counted), then the status comes over it.
 constexpr int EXIT_FRAMES = 1;
-// After a tapped sync the status comes back first. Then the same area is cleaned.
-constexpr int CLEAN_FRAMES = 2;
+// After a tapped sync the labels turn solid black before the status comes back.
+constexpr int CLEAN_FRAMES = 1;
 
 static void checkLanding(const Frame &target, size_t begin, size_t end) {
   // v1.7.0 briefly redrew earlier text and icons after landing. Check every
@@ -347,8 +347,7 @@ static void dropGhosting() {
     for (int i = 0; i < 14; ++i) dir < 0 ? b.up() : b.down();
     if (dir > 0) b.back();  // otherwise let the menu time out
     wake(start - 1100, pwr, b.presses);
-    // Before the menu times out, the button labels slide away.
-    const size_t last = dir < 0 ? 15 : 14;
+    const size_t last = 14;  // the button labels leave without a burst
     assert(board.holds.size() == last && board.frames[0] == board.frames[14]);
     checkNetDrive(board.frames[0], board.frames[last]);
     checkMenuExit();
@@ -399,48 +398,38 @@ static void buttonDrops() {
     const Frame first = board.frames.at(0), second = board.frames.at(1);
     assert(present(first) && present(second));
 
-    // Idle, then click again. The drops leave, their area is inked and cleared
-    // once, and the click brings them back in its own drawing.
+    // Idle, then click again. The labels turn black where they are, then they
+    // are gone, and the click brings them back in its own drawing.
     Buttons slow;
     slow.t = 6000;
     slow.down(); slow.back();
     wake(start - 1050, pwr, slow.presses, moving ? "Icons" : nullptr);
-    const Frame idle = board.frames.at(1), inked = board.frames.at(2);
-    assert(board.frames.at(0) == first && board.frames.at(3) == idle && board.frames.at(4) == second);
-    assert(board.frames.size() == 5 + EXIT_FRAMES && board.fullRefreshes == 0);
-    assert(board.holds.size() == (moving ? 2u : 0u) && board.panel == sleeping);
+    const Frame inked = board.frames.at(1), idle = board.frames.at(2);
+    assert(board.frames.at(0) == first && board.frames.at(3) == second);
+    assert(board.frames.size() == 4 + EXIT_FRAMES && board.fullRefreshes == 0);
+    assert(board.holds.size() == (moving ? 1u : 0u) && board.panel == sleeping);
     for (int y = 0; y < 200; ++y)
       for (int x = 0; x < 200; ++x) {
         if (!nearKeys(x, y)) assert(lit(idle, x, y) == lit(first, x, y));
-        // The cleanup covers every pixel the drops ever inked, and little else.
+        // The ink covers the labels and their rims, and nothing else.
         assert(nearKeys(x, y) ? !lit(inked, x, y) : lit(inked, x, y) == lit(idle, x, y));
-        bool touched = !lit(first, x, y) && lit(idle, x, y);
-        for (size_t i = 0; moving && i < board.holds[0]; ++i) touched |= !lit(board.scans[i], x, y) && lit(idle, x, y);
-        if (touched) assert(!lit(inked, x, y));
       }
     capture("icons-inked", inked);
     capture(moving ? "icons-gone" : "icons-gone-still", idle);
     if (moving) {
-      // Leaving takes at most two color changes per pixel, and only for the
-      // text and what the labels cover on their way out.
-      int twice = 0;
+      // On the way in, a pixel changes color at most twice.
       for (int y = 129; y < 200; ++y)
-        for (int x = 100; x < 200; ++x) {
+        for (int x = 130; x < 200; ++x) {  // right of the captions
           int flips = 0;
-          bool last = lit(first, x, y);
+          bool last = lit(idle, x, y);
           for (size_t i = 0; i < board.holds[0]; ++i) {
             const bool now = lit(board.scans[i], x, y);
             flips += now != last;
             last = now;
           }
-          assert(flips <= 2);
-          twice += flips == 2;
+          assert(!nearKeys(x, y) || flips <= 2);
         }
-      assert(twice <= 900);
-      for (int i = 0; i < 6; ++i) {
-        capture("icons-out-" + std::to_string(i), board.scans[i]);
-        capture("icons-in-" + std::to_string(i), board.scans[board.holds[0] + i]);
-      }
+      for (int i = 0; i < 6; ++i) capture("icons-in-" + std::to_string(i), board.scans[i]);
     }
 
     // A click just before, during or after their way out counts exactly once.
@@ -453,12 +442,12 @@ static void buttonDrops() {
       assert(frames.at(0) == first && std::count(frames.begin(), frames.end(), second) == 1);
       // The click waits for nothing but the drawing in progress.
       const size_t at = std::find(frames.begin(), frames.end(), second) - frames.begin();
-      assert(at == 1 || at == 2 || at == 4);
-      for (size_t i = 1; i < at; ++i) assert(frames[i] == (i == 2 ? inked : idle));
+      assert(at >= 1 && at <= 3);
+      for (size_t i = 1; i < at; ++i) assert(frames[i] == (i == 1 ? inked : idle));
       assert(frames.size() == at + 1 + REST_FRAMES + EXIT_FRAMES);  // they leave again before the menu closes
       before |= at == 1;
       interrupted |= at == 2;
-      after |= at == 4;
+      after |= at == 3;
       assert(board.panel == sleeping);
     }
     assert(before && interrupted && after);
@@ -471,7 +460,7 @@ static void buttonDrops() {
     const size_t shown = 8;
     list.t += 4000; list.back(); list.back(); list.back();
     wake(start - 950, pwr, list.presses);
-    const Frame covered = board.frames.at(shown), values = board.frames.at(shown + 1);
+    const Frame covered = board.frames.at(shown), values = board.frames.at(shown + 2);  // after the ink
     int text = 0;
     for (int y = 0; y < 200; ++y) {
       for (int x = 0; x < 200; ++x) {
@@ -520,7 +509,7 @@ static void menuTraces() {
     wake(start - 1040, pwr, b.presses);
     const size_t step = 1 + HIDE_FRAMES;
     assert(board.inks == 2 && board.frames.size() == step + 1 + REST_FRAMES + EXIT_FRAMES);
-    assert(board.frames.at(step + 1) == board.frames.at(step + 2));
+    assert(!lit(board.frames.at(step), 197, 180) && lit(board.frames.at(step + 1), 197, 180));  // no labels left
     b = {};
     b.down(2); b.t += 4000; b.back();
     wake(start - 1020, pwr, b.presses);
@@ -562,9 +551,8 @@ static void knownPictures() {
     board.events = "[" + meeting(600) + "]";
     wake(start - 1100, boot, {{boot, 0}});
     assert(st.ev[0].s == start + 600 && board.panel != before && !board.fullRefreshes);
-    // The drops of the tapped sync leave, then their corner is inked and cleared.
-    const auto &inked = board.frames.at(board.frames.size() - CLEAN_FRAMES);
-    assert(!lit(inked, 190, 178) && board.frames.at(board.frames.size() - CLEAN_FRAMES - 1) == board.panel);
+    // The labels of the tapped sync turn black, then the new status is there.
+    assert(!lit(board.frames.at(board.frames.size() - 1 - CLEAN_FRAMES), 190, 178) && board.frames.back() == board.panel);
     const Frame changed = board.panel;
     st.shownHash = 0;
     wake(start - 1100);
@@ -695,15 +683,20 @@ static void rapidMenuTaps() {
   pause.t += 5000;
   pause.down(); pause.back();
   wake(start - 1100, pwr, pause.presses, "PWR");
-  // The button labels leave during the pause: one burst and three drawings.
-  assert(board.holds.size() == 8 && board.frames.at(5) == normal[5]);
-  for (auto [frame, hold] : {std::pair{6, 5}, {6 + REST_FRAMES + 1, 7}}) {
+  // The button labels leave during the pause, without a burst.
+  assert(board.holds.size() == 7 && board.frames.at(5) == normal[5]);
+  for (auto [frame, hold] : {std::pair{6, 5}, {6 + REST_FRAMES + 1, 6}}) {
     const auto &target = normal.at(frame == 6 ? 6 : 0);
     assert(board.frames.at(frame) == target);
     assert(board.holds[hold] - board.holds[hold - 1] == TURN_SCANS);
     checkLanding(target, board.holds[hold - 1], board.holds[hold]);
   }
-  for (int pulses : board.netDrive) assert(pulses == 0);
+  // Short pulses balance out everywhere but under the labels. Those came back
+  // with the last step and left at regular strength, which is not counted here.
+  expectKeys(tr(S_KEY_OPEN), tr(S_KEY_DOWN));
+  for (int y = 0; y < 200; ++y)
+    for (int x = 0; x < 200; ++x)
+      if (!nearKeys(x, y)) assert(board.netDrive[(25 * y + x / 8) * 8 + 7 - x % 8] == 0);
 
   for (uint32_t scan : {12u, 25u, 30u, 45u, 80u}) {
     board.scanMs = scan;
@@ -736,10 +729,10 @@ static void rapidMenuTaps() {
                            {pwr,310,50}, {pwr,400,700}, {pwr,1150,50},
                            {pwr,1240,50}, {pwr,1330,50}, {pwr,1420,50},
                            {pwr,1510,50}, {pwr,1600,50}, {boot,9500,700}});
-  assert(board.holds.size() == 10 && board.frames.at(9) == normal[0]);
+  assert(board.holds.size() == 9 && board.frames.at(9) == normal[0]);
   assert(board.frames.at(1) == normal[1] && board.frames.at(2) == normal[2]);
   for (int i = 1; i <= 6; ++i) assert(board.frames.at(i + 2) == normal[i]);
-  checkNetDrive(board.frames.at(9), board.frames.at(10));
+  checkNetDrive(board.frames.at(0), board.frames.at(9));
   checkMenuExit();
 
   // The same navigation works without rapid scans and in ordinary lists.
@@ -1159,11 +1152,11 @@ static void bootFeedback() {
       assert(!uiSyncing && board.connections == before + 1 && board.tones.empty());
       assert(board.fullRefreshes == 0 && board.holds == std::vector<size_t>{13});
       assert(board.frames.size() == 2 + CLEAN_FRAMES && atWifiStart == board.frames.front());
-      assert(board.frames.at(1) == sleeping);
+      assert(board.frames.at(2) == sleeping);
       expectSyncKeys();
       for (int y = 0; y < 200; ++y)
         for (int x = 0; x < 200; ++x)
-          assert(nearKeys(x, y) || lit(board.frames.at(2), x, y) == lit(sleeping, x, y));
+          assert(nearKeys(x, y) ? !lit(board.frames.at(1), x, y) : lit(board.frames.at(1), x, y) == lit(atWifiStart, x, y));
       assert(board.panel == sleeping && atWifiStart != sleeping);
       assert(showsPair(sleeping, atWifiStart, quintal::idle));
       checkSyncDrive(sleeping, atWifiStart);
