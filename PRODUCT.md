@@ -20,7 +20,7 @@ Let someone actually press the two buttons and see how the desk badge responds t
 
 ## Capabilities and constraints
 
-The first visit opens in the morning with a 15-minute meeting approaching. The website follows the language and the light or dark colors of the visitor's system, in the six languages of the badge. A new badge starts in that language too, and its own setting remains configurable. Use fictional events and devices, keep settings in this browser and require no sign-in. Wi-Fi, calendar and OTA requests terminate in local fixtures.
+The first visit opens on Tintinha herself, in 3D, with a guided day and her two working buttons. The full simulator is one link away and opens in the morning with a 15-minute meeting approaching. The website follows the language and the light or dark colors of the visitor's system, in the six languages of the badge. A new badge starts in that language too, and its own setting remains configurable. Use fictional events and devices, keep settings in this browser and require no sign-in. Wi-Fi, calendar and OTA requests terminate in local fixtures.
 
 ## Brand commitments
 

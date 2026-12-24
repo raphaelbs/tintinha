@@ -1,5 +1,6 @@
 // The 3D badge. app.js loads this module, three.js and the model after the page.
 import * as T from './three.js';
+import { apart, middle, printed, studio, assemble } from './model.js';
 import { press, release } from './badge.js';
 import { t as say } from './i18n.js';
 
@@ -9,23 +10,9 @@ const amount = $('amount');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const { smoothstep: smooth, lerp } = T.MathUtils;
 
-// Millimeters, in the axes of the case CAD: X right, Y toward the tip of the
-// drop, Z toward the viewer. The back of the circuit board is the origin.
-const middle = new T.Vector3(.4, 30, -1.4);
 const hinge = new T.Vector3(0, -3.4, -8.4);
 const right = new T.Vector3(1, 0, 0);
 
-// Where each part goes when the case comes apart.
-const apart = {
-  scarf: [0, 0, 64], front: [0, 0, 47], boot: [13, 0, 47], power: [13, 0, 47],
-  'usb-plug': [0, -17, 47], 'sd-plug': [22, 0, 47], board: [0, 0, 19], screen: [0, 0, 19],
-  'standoff-left': [0, 0, 1], 'standoff-right': [0, 0, 1], speaker: [0, 0, 1],
-  'pointed-left': [0, 0, 1], 'pointed-right': [0, 0, 1],
-  insulator: [0, 0, -13], battery: [0, 0, -19], cover: [0, 0, -31], clip: [0, 0, -44],
-  'machine-left': [0, 0, -57], 'machine-right': [0, 0, -57], wires: [0, 0, 0],
-  'white-front': [0, 0, 47], 'white-back': [0, 0, -34],
-};
-const printed = ['front', 'scarf', 'boot', 'power', 'cover', 'clip', 'usb-plug', 'sd-plug'];
 const lid = ['cover', 'clip', 'machine-left', 'machine-right'];
 const members = {
   standoffs: ['standoff-right', 'standoff-left'], pointed: ['pointed-left', 'pointed-right'],
@@ -63,7 +50,7 @@ canvas.setAttribute('aria-label', say('3D model of the case. Drag or use the arr
 viewer.prepend(canvas);
 
 const scene = new T.Scene();
-scene.environment = new T.PMREMGenerator(renderer).fromScene(new T.RoomEnvironment(), .04).texture;
+studio(renderer, scene);
 scene.environmentIntensity = .8;
 const camera = new T.PerspectiveCamera(26, 1, 10, 3000);
 const lamp = new T.DirectionalLight('#fff4e6', 1.6);
@@ -92,34 +79,13 @@ function invalidate() {
 
 // The firmware's own canvas becomes the display of the model.
 const paper = document.querySelector('.screen canvas');
-const picture = new T.CanvasTexture(paper);
-picture.colorSpace = T.SRGBColorSpace;
-picture.magFilter = T.NearestFilter;
-picture.anisotropy = 8;
+const { groups, picture } = await assemble(root, paper);
 paper.addEventListener('paint', () => { picture.needsUpdate = true; invalidate(); });
-
-const { scene: model } = await new T.GLTFLoader().loadAsync(new URL('case.glb', import.meta.url).href);
-for (const node of [...model.children]) {
-  const group = new T.Group();
-  const center = node.position.clone();
-  const materials = [];
+for (const [name, { group, node, materials }] of Object.entries(groups)) {
   const outline = [];
-  node.traverse(mesh => {
-    if (!mesh.isMesh) return;
-    mesh.material = mesh.material.clone();
-    mesh.userData.part = node.name;
-    materials.push(mesh.material);
-    outline.push(...extremes(mesh, node));
-  });
-  group.add(node);
-  root.add(group);
-  parts[node.name] = { group, center, materials, outline, offset: new T.Vector3(), swing: 0, opacity: 1, goal: { offset: new T.Vector3() } };
+  node.traverse(mesh => { if (mesh.isMesh) outline.push(...extremes(mesh, node)); });
+  parts[name] = { group, center: node.position.clone(), materials, outline, offset: new T.Vector3(), swing: 0, opacity: 1, goal: { offset: new T.Vector3() } };
 }
-const display = new T.Mesh(new T.PlaneGeometry(27, 27), new T.MeshBasicMaterial({ map: picture, toneMapped: false }));
-display.position.set(0, 26.2, 4.5);
-display.userData.part = 'screen';
-parts.screen.group.add(display);
-parts.screen.materials.push(display.material);
 
 // A few points on the skin of a part. Together they give its silhouette.
 function extremes(mesh, node) {

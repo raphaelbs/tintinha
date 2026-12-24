@@ -4,281 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#e3effa">
-  <meta name="theme-color" content="#2b3d50" media="(prefers-color-scheme: dark)">
-  <title>Tintinha · E-paper badge simulator</title>
-  <meta name="description" content="Try Tintinha, a tiny e-paper meeting companion. Play with a fictional calendar, tap the buttons and see the real badge firmware in your browser.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#131a21" media="(prefers-color-scheme: dark)">
+  <title>Tintinha · Your next meeting, right on your desk</title>
+  <meta name="description" content="Meet Tintinha, a tiny e-paper companion that shows your next meeting. Turn her around in 3D, spend a day with her and press her real buttons.">
   <link rel="icon" href="drop.svg">
   <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="fonts/tiny5.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="home.css">
   <script>
+    // Links to the 3D case from before this page existed.
+    if (location.hash === '#3d') location.replace('simulator.html#3d');
     // Wait for the translation instead of showing English first.
     if (!/^en/i.test(navigator.language)) {
       document.documentElement.classList.add('translating');
       setTimeout(() => document.documentElement.classList.remove('translating'), 2500);
     }
   </script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="home.js"></script>
 </head>
 <body>
   <header>
-    <h1><img src="drop.svg" width="35" height="35" alt="">Tintinha<span>Simulator</span></h1>
+    <button id="brand" aria-label="Tintinha, back to the start"><img src="drop.svg" width="32" height="32" alt="">Tintinha</button>
     <nav aria-label="Resources">
-      <button id="help" aria-label="Badge controls" title="Button controls and keyboard shortcuts"><svg aria-hidden="true"><use href="icons.svg#keyboard"/></svg><span>Controls</span></button>
-      <a href="https://github.com/raphaelbs/tintinha" target="_blank" rel="noopener">GitHub<svg aria-hidden="true"><use href="icons.svg#external"/></svg></a>
+      <a href="simulator.html">Full simulator</a>
+      <a href="https://github.com/raphaelbs/tintinha" target="_blank" rel="noopener">GitHub</a>
     </nav>
   </header>
   <main>
-    <section class="stage" aria-label="Interactive badge">
-      <div class="tools">
-        <div class="mode" role="group" aria-label="Display model">
-          <button id="paper" aria-pressed="true" title="Approximate ink and refresh timing">E-paper</button>
-          <button id="ideal" aria-pressed="false" title="Exact black and white framebuffer">Ideal</button>
+    <section class="stage menu" id="stage" data-sky="dawn" aria-label="Tintinha in 3D">
+      <svg class="stars" id="stars" aria-hidden="true"></svg>
+      <svg class="orb" id="sun" viewBox="0 0 18 18" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 0h4v2H7zM7 16h4v2H7zM0 7h2v4H0zM16 7h2v4h-2zM2 2h2v2H2zM14 2h2v2h-2zM2 14h2v2H2zM14 14h2v2h-2zM7 4h4v1h2v2h1v4h-1v2h-2v1H7v-1H5v-2H4V7h1V5h2z"/></svg>
+      <svg class="orb" id="moon" viewBox="0 0 18 18" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 2h4v1H9v1H8v2H7v4h1v2h1v1h2v1h4v1h-2v1h-2v1H7v-1H5v-1H4v-2H3V6h1V4h1V3h2z"/></svg>
+      <p class="clock" id="clock" hidden></p>
+      <div class="shade" id="shade" hidden></div>
+      <div class="flat" id="flat"><img src="gotinha.webp" width="1080" height="1440" alt="Gotinha Direta, a black drop-shaped case with an orange scarf and the name tintinha above the display" draggable="false"><canvas id="paper" width="200" height="200" aria-label="Tintinha's 200 by 200 pixel display" role="img"></canvas></div>
+      <div class="model" id="model"><svg aria-hidden="true"></svg></div>
+      <h1 id="hello">Your next meeting, right on your desk.</h1>
+      <div class="bubble" id="bubble" hidden><svg viewBox="0 0 6 7" shape-rendering="crispEdges" aria-hidden="true"><path class="edge" d="M0 3h1V2h2V1h2V0h1v7H5V6H3V5H1V4H0z"/><path d="M1 3h2V2h2V1h1v5H5V5H3V4H1z"/></svg><span id="words" aria-hidden="true"></span></div>
+      <p id="said" aria-live="polite"></p>
+      <div class="time" id="time" aria-hidden="true" hidden></div>
+      <div class="foot" id="foot">
+        <button class="out" id="out" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H8l5-5-1.5-1.5L4 12l7.5 7.5L13 18l-5-5h12z"/></svg><span>Back</span></button>
+        <button class="go" id="go">Spend a day with her</button>
+        <button class="go quiet" id="live">Play with her</button>
+        <div class="play" id="play" hidden>
+          <button id="back" aria-label="Previous scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+          <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="toggle" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+          <button id="next" aria-label="Next scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
         </div>
-        <button class="icon" id="sound" aria-label="Sound" title="Turn sound on" aria-pressed="false"><svg aria-hidden="true"><use href="icons.svg#mute"/></svg></button>
-        <button class="icon" id="zoom" title="Enlarge display" aria-label="Enlarge display" aria-pressed="false"><svg aria-hidden="true"><use href="icons.svg#enlarge"/></svg></button>
-      </div>
-      <div class="bench">
-        <div class="device">
-          <img class="case" src="gotinha.webp" width="1080" height="1440" alt="Gotinha Direta, a black drop-shaped case with an orange scarf and the name tintinha above the display" draggable="false">
-          <div class="bezel">
-            <div class="screen">
-              <canvas width="200" height="200" aria-label="Tintinha's 200 by 200 pixel display" role="img">Tintinha needs a browser that supports WebAssembly and Canvas.</canvas>
-              <div id="loading" role="status">Waking up…</div>
-              <noscript>Enable JavaScript to start the badge.</noscript>
-            </div>
-          </div>
-          <div class="keypad">
-            <button id="boot" aria-keyshortcuts="b" aria-label="Bip"><span><small>Bip<i class="dots" aria-hidden="true">•</i></small><b>…</b></span></button>
-            <button id="power" aria-keyshortcuts="p ArrowDown" aria-label="Pop"><span><small>Pop<i class="dots" aria-hidden="true">••</i></small><b>…</b></span></button>
-          </div>
-        </div>
-        <div id="viewer" hidden><svg aria-hidden="true"></svg><div id="tags" aria-hidden="true"></div></div>
-        <div id="notice" role="status" hidden></div>
-      </div>
-      <div id="views" hidden>
-        <p id="caption" role="status"></p>
-        <label id="slide" hidden><span id="near">Together</span><input type="range" id="amount" min="0" max="100" step="any" value="100"><span id="far">Apart</span></label>
-        <div class="mode" role="group" aria-label="View of the case">
-          <button data-view="closed" aria-pressed="true">Closed</button>
-          <button data-view="open" aria-pressed="false" data-key="Open (view)">Open</button>
-          <button data-view="exploded" aria-pressed="false">Exploded</button>
-          <button data-view="reuse" aria-pressed="false">What you reuse</button>
-        </div>
-      </div>
-      <div class="foot">
-        <div class="hints"><span><kbd>B</kbd> Bip<output id="boot-hold"></output></span><span><kbd>P</kbd> Pop<output id="power-hold"></output></span></div>
-        <a href="https://github.com/raphaelbs/tintinha/tree/main/docs/case" target="_blank" rel="noopener">Print this case<svg aria-hidden="true"><use href="icons.svg#external"/></svg></a>
-        <span class="version">Firmware <output id="version">…</output></span>
       </div>
     </section>
-
-    <aside aria-label="Scenario controls">
-      <div class="scene">
-        <h2>Scenario</h2>
-        <div class="row">
-          <label class="select preset"><svg aria-hidden="true"><use href="icons.svg#sun"/></svg>
-            <select id="preset" aria-label="Scenario">
-              <option value="morning">Morning meetings</option>
-              <option value="free">Free afternoon</option>
-              <option value="meeting">In a meeting</option>
-              <option value="reminder">10-minute reminder</option>
-              <option value="consecutive">Back-to-back calls</option>
-              <option value="overlap">Overlapping calls</option>
-              <option value="night">Sleeping</option>
-              <option value="late">Late-night reminder</option>
-              <option value="friday">Friday afternoon</option>
-              <option value="holiday">Christmas Day</option>
-              <option value="battery">Low battery</option>
-              <option value="charging">Charging</option>
-              <option value="offline">Wi-Fi offline</option>
-              <option value="upgrade">Firmware update</option>
-              <option value="custom" disabled>Custom scenario</option>
-            </select><svg aria-hidden="true"><use href="icons.svg#chevron"/></svg>
-          </label>
-          <button class="icon" id="reset" title="Reset scenario and badge settings" aria-label="Reset scenario and badge settings"><svg aria-hidden="true"><use href="icons.svg#reset"/></svg></button>
-        </div>
-        <button id="clock" aria-label="Edit date and time" title="Edit date and time">
-          <time id="time">09:45</time>
-          <span id="date"></span><svg aria-hidden="true"><use href="icons.svg#edit"/></svg>
-        </button>
-        <div class="row playback" role="group" aria-label="Virtual clock">
-          <button id="play" class="primary icon" title="Play" aria-label="Play"><svg aria-hidden="true"><use href="icons.svg#play"/></svg></button>
-          <label class="select">
-            <select id="speed" aria-label="Clock speed">
-              <option value="1">1×</option><option value="15">15×</option>
-              <option value="60">60×</option><option value="300">300×</option>
-            </select><svg aria-hidden="true"><use href="icons.svg#chevron"/></svg>
-          </label>
-          <button data-jump="1">+1m</button>
-          <button data-jump="15">+15m</button>
-          <button data-jump="60">+1h</button>
-        </div>
-      </div>
-      <div class="tabs" role="tablist" aria-label="Scenario options">
-        <button id="agenda-tab" role="tab" aria-selected="true" aria-controls="agenda"><svg aria-hidden="true"><use href="icons.svg#agenda"/></svg>Agenda</button>
-        <button id="device-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="device"><svg aria-hidden="true"><use href="icons.svg#device"/></svg>Device</button>
-        <button id="frames-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="frames"><svg aria-hidden="true"><use href="icons.svg#frames"/></svg>Frames</button>
-        <button id="case-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="parts"><svg aria-hidden="true"><use href="icons.svg#cube"/></svg>Case</button>
-      </div>
-      <section id="agenda" role="tabpanel" aria-labelledby="agenda-tab">
-        <div class="line">
-          <h3>Meetings</h3>
-          <button id="add"><svg aria-hidden="true"><use href="icons.svg#plus"/></svg>Add meeting</button>
-        </div>
-        <ul id="meetings"></ul>
-        <p id="tip"></p>
-      </section>
-      <section id="device" role="tabpanel" aria-labelledby="device-tab" hidden>
-        <h3>Weather</h3>
-        <div class="row climate">
-          <label class="select">
-            <select id="sky" aria-label="Weather">
-              <option value="0">Clear</option><option value="2">Partly cloudy</option>
-              <option value="3">Cloudy</option><option value="45">Fog</option>
-              <option value="51">Drizzle</option><option value="61">Rain</option>
-              <option value="95">Thunderstorm</option><option value="71">Snow</option>
-              <option value="-1">Wind</option><option value="off">Off</option>
-            </select><svg aria-hidden="true"><use href="icons.svg#chevron"/></svg>
-          </label>
-          <label class="degrees"><input type="number" id="temperature" aria-label="Degrees Celsius" min="-50" max="60" step="1" value="25">°C</label>
-        </div>
-        <div class="row periods" role="group" aria-label="Time of day">
-          <button data-hour="9">Morning</button>
-          <button data-hour="14">Afternoon</button>
-          <button data-hour="20">Night</button>
-        </div>
-        <label class="line" for="battery">Battery <output id="percent" for="battery">65%</output></label>
-        <input type="range" id="battery" min="0" max="100" value="65">
-        <label class="switch">Charging<input type="checkbox" id="charging"></label>
-        <label class="switch">Wi-Fi connected<input type="checkbox" id="wifi" checked></label>
-        <label class="switch">Fail calendar sync<input type="checkbox" id="fail"></label>
-        <label class="switch">Offer an update<input type="checkbox" id="update"></label>
-        <p>Tap Bip while free to test sync. Wi-Fi, calendar and update requests stay in your browser.</p>
-        <output id="sync" aria-live="polite"></output>
-      </section>
-      <section id="frames" role="tabpanel" aria-labelledby="frames-tab" hidden>
-        <div class="line"><h3>Frame inspector</h3><button id="live">Live</button></div>
-        <div class="row scrub">
-          <button class="icon" id="previous" title="Previous frame" aria-label="Previous frame"><svg aria-hidden="true"><use href="icons.svg#prev"/></svg></button>
-          <input type="range" id="scrubber" min="1" max="1" value="1" aria-label="Captured frame">
-          <button class="icon" id="next" title="Next frame" aria-label="Next frame"><svg aria-hidden="true"><use href="icons.svg#next"/></svg></button>
-        </div>
-        <div class="line"><output id="counter"></output><output id="phase"></output></div>
-        <p id="scan"></p>
-        <label class="line" for="ghost">Ghosting <output for="ghost" id="strength"></output></label>
-        <input type="range" id="ghost" min="0" max="100" step="1" value="28">
-        <p>E-paper estimates how ink settles across scans. Switch to Ideal to see the exact drawing for the same frame.</p>
-      </section>
-      <section id="parts" role="tabpanel" aria-labelledby="case-tab" hidden>
-        <p>Buy the badge without touch, keep everything inside and swap its white shell for this printed drop.</p>
-        <h3 class="reused">You reuse</h3>
-        <ul>
-          <li>
-            <button data-part="board" data-side="-1" aria-pressed="false"><span><strong>Board and display</strong><small>The Waveshare ESP32-S3-ePaper-1.54 V2, moved in one piece.</small></span></button>
-          </li>
-          <li>
-            <button data-part="speaker" data-side="1" aria-pressed="false"><span><strong>Speaker</strong><small>It slides between two guides behind the tip of the drop.</small></span></button>
-          </li>
-          <li>
-            <button data-part="battery" data-side="-1" aria-pressed="false"><span><strong>Battery</strong><small>The original 502535 cell sits between the GPIO header and the buttons.</small></span></button>
-          </li>
-          <li>
-            <button data-part="insulator" data-side="1" data-tag="Green insulator" aria-pressed="false"><span><strong>Green insulating sheet</strong><small>It stays between the board and the battery.</small></span></button>
-          </li>
-          <li>
-            <button data-part="standoffs" data-side="-1" data-tag="Standoffs ×2" aria-pressed="false"><span><strong>Brass standoffs</strong> <span class="quantity">×2</span><small>They hold the top of the board. The cover screws go into them.</small></span></button>
-          </li>
-          <li>
-            <button data-part="pointed" data-side="1" data-tag="Pointed screws ×2" aria-pressed="false"><span><strong>Pointed screws</strong> <span class="quantity">×2</span><small>They hold the bottom of the board, beside USB-C.</small></span></button>
-          </li>
-          <li>
-            <button data-part="machine" data-side="-1" data-tag="Short screws ×2" aria-pressed="false"><span><strong>Short screws</strong> <span class="quantity">×2</span><small>They came from the back of the white case. Here they hold the clip and the cover.</small></span></button>
-          </li>
-        </ul>
-        <h3>You print</h3>
-        <ul>
-          <li>
-            <button data-part="front" data-side="-1" aria-pressed="false"><span><strong>Front shell</strong><small>Black PETG. The name is engraved above the display.</small></span></button>
-            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/01-front-shell.stl" target="_blank" rel="noopener" aria-label="Front shell, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
-          </li>
-          <li>
-            <button data-part="cover" data-side="1" aria-pressed="false"><span><strong>Back cover</strong><small>Black PETG. Four side springs take up the play in your print.</small></span></button>
-            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/02-back-cover.stl" target="_blank" rel="noopener" aria-label="Back cover, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
-          </li>
-          <li>
-            <button data-part="clip" data-side="1" aria-pressed="false"><span><strong>Pocket clip</strong><small>Black PETG, with a little bird on its branch.</small></span></button>
-            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/03-pocket-clip.stl" target="_blank" rel="noopener" aria-label="Pocket clip, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
-          </li>
-          <li>
-            <button data-part="scarf" data-side="1" aria-pressed="false"><span><strong>Scarf</strong><small>Orange PETG or PLA. It presses into two holes below the display.</small></span></button>
-            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/04-scarf.stl" target="_blank" rel="noopener" aria-label="Scarf, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
-          </li>
-          <li>
-            <button data-part="buttons" data-side="1" data-tag="Bip and Pop" aria-pressed="false"><span><strong>Bip and Pop buttons</strong><small>Orange PETG. Bip has one dot and Pop has two.</small></span></button>
-            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/05-BOOT-one-dot.stl" target="_blank" rel="noopener" aria-label="Bip and Pop buttons, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
-          </li>
-          <li>
-            <button data-part="usb-plug" data-side="-1" aria-pressed="false"><span><strong>USB-C plug</strong><small>Black TPU, with a strap so you never lose it.</small></span></button>
-            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/07-USB-C-plug-TPU.stl" target="_blank" rel="noopener" aria-label="USB-C plug, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
-          </li>
-          <li>
-            <button data-part="sd-plug" data-side="1" aria-pressed="false"><span><strong>microSD plug</strong><small>Black TPU, also on a strap.</small></span></button>
-            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/08-microSD-plug-TPU.stl" target="_blank" rel="noopener" aria-label="microSD plug, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
-          </li>
-        </ul>
-        <p><a href="https://github.com/raphaelbs/tintinha/tree/main/docs/case" target="_blank" rel="noopener">Assembly guide and all files<svg aria-hidden="true"><use href="icons.svg#external"/></svg></a></p>
-        <p>This revision was checked in CAD and still needs a physical fit test. The board and the white case are simplified in this model.</p>
-      </section>
-    </aside>
   </main>
-
-  <dialog id="clock-dialog" aria-labelledby="clock-heading">
-    <form id="clock-form">
-      <h2 id="clock-heading">Date and time</h2>
-      <label>Date<input type="date" id="new-date" min="2025-01-01" max="2035-12-31" required></label>
-      <label>Time<input type="time" id="new-time" required></label>
-      <div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Set time</button></div>
-    </form>
-  </dialog>
-  <dialog id="editor" aria-labelledby="editor-heading">
-    <form id="event-form">
-      <h2 id="editor-heading">Add meeting</h2>
-      <label>Title<input type="text" id="title" autocomplete="off" maxlength="40" required pattern=".*\S.*"></label>
-      <label>Date<input type="date" id="event-date" min="2025-01-01" max="2035-12-31" required></label>
-      <div class="row">
-        <label>Starts at<input type="time" id="start" required></label>
-        <label>Minutes<input type="number" id="duration" min="1" max="1440" required></label>
-      </div>
-      <div class="row durations">
-        <button type="button" data-min="15">15 min</button>
-        <button type="button" data-min="30">30 min</button>
-        <button type="button" data-min="60">1 hour</button>
-      </div>
-      <div class="actions">
-        <button type="button" id="delete" aria-label="Delete meeting" title="Delete meeting" class="icon"><svg aria-hidden="true"><use href="icons.svg#delete"/></svg></button>
-        <button type="button" data-close>Cancel</button>
-        <button class="primary">Save meeting</button>
-      </div>
-    </form>
-  </dialog>
-  <dialog id="help-dialog" aria-labelledby="help-heading">
-    <h2 id="help-heading">Badge controls</h2>
-    <p>Tap either orange button or its label. Bip has one dot, Pop has two. Their jobs change with the screen, so each label shows what a tap does now. You can also use the keyboard.</p>
-    <h3><kbd>P</kbd> Pop</h3>
-    <p>Open the menu or move down. Hold to move up.</p>
-    <h3><kbd>B</kbd> Bip</h3>
-    <p>Sync and check for updates, or finish a meeting. In the menu, tap to select and hold to go back.</p>
-    <h3>3D case</h3>
-    <p>Drag to turn it and scroll or pinch to zoom. With the model focused, use the arrow keys, + and -.</p>
-    <p>The clock speeds up between alarms and runs at real speed while the badge is awake.</p>
-    <p>Badge settings are saved in this browser when you leave the menu. The calendar and all connections are simulated.</p>
-    <div class="actions"><button class="primary" data-close>Got it</button></div>
-  </dialog>
-  <dialog id="reset-dialog" aria-labelledby="reset-heading">
-    <h2 id="reset-heading">Reset the simulator?</h2>
-    <p>This restores morning meetings and clears the badge settings saved in this browser.</p>
-    <div class="actions"><button data-close>Cancel</button><button id="confirm-reset" class="primary">Reset</button></div>
-  </dialog>
 </body>
 </html>

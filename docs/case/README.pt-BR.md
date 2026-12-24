@@ -2,7 +2,7 @@
 
 Uma capinha em forma de gota para substituir a caixa branca da **Waveshare ESP32-S3-ePaper-1.54 V2 sem toque**. Tudo que vem dentro da caixa branca passa para a gota. Você não precisa comprar mais nada. O conector GPIO 2 × 6 fica rente às costas.
 
-[Girar, abrir e desmontar em 3D](https://raphaelbs.github.io/tintinha/#3d) · [Arquivos para imprimir](stl/) · [Outras tampas](optional/) · [Testes de encaixe](fit-test/) · [Guide in English](README.md)
+[Girar, abrir e desmontar em 3D](https://raphaelbs.github.io/tintinha/simulator.html#3d) · [Arquivos para imprimir](stl/) · [Outras tampas](optional/) · [Testes de encaixe](fit-test/) · [Guide in English](README.md)
 
 ![Frente e costas da gota preta, com o nome tintinha gravado acima da tela e um passarinho pendurado no galho do clipe](images/case.jpg)
 

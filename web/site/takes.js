@@ -1,0 +1,69 @@
+// The real firmware draws every screen of the start page, in the visitor's
+// language. One badge stays awake to be played with. Short-lived ones pose
+// for the other scenes, one at a time.
+import { language } from './i18n.js';
+import { scenario } from './scenes.js';
+
+function badge(name, on) {
+  const { epoch, scene } = scenario(name);
+  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker.onerror = event => on.error?.(event);
+  worker.onmessage = ({ data }) => on[data.type]?.(data);
+  worker.postMessage({ type: 'load', epoch, scene: { ...scene, language } });
+  return worker;
+}
+
+const press = (worker, key, down) => worker.postMessage({ type: 'key', key, down });
+const shots = {};
+let queue = Promise.resolve();
+
+// The badge that answers to Bip and Pop.
+let mine, watch = {};
+export function awake(handlers = {}) {
+  watch = handlers;
+  mine ||= badge('morning', {
+    frame: ({ bits }) => { mine.bits = bits; watch.frame?.(bits); },
+    keys: data => { mine.jobs = data; watch.keys?.(data); },
+    sleep: () => { mine.first?.(mine.bits); },
+    error: () => { mine.fail?.(); watch.error?.(); },
+  });
+  if (mine.jobs) watch.keys?.(mine.jobs);
+  return mine;
+}
+export const key = (name, down) => press(awake(watch), name, down);
+
+function take(name) {
+  // The question about a finished meeting comes from pressing Bip during one.
+  const asked = name === 'over';
+  return new Promise((resolve, reject) => {
+    let bits, timer, asking = false;
+    const done = (finish, value) => { clearTimeout(timer); worker.terminate(); finish(value); };
+    const worker = badge(asked ? 'meeting' : name, {
+      frame: data => {
+        bits = data.bits;
+        if (!asking) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => done(resolve, bits), 700);
+      },
+      sleep: () => {
+        if (!asked) return done(resolve, bits);
+        if (asking) return;
+        asking = true;
+        press(worker, 'boot', true);
+        setTimeout(() => press(worker, 'boot', false), 80);
+      },
+      error: () => done(reject, Error('The badge did not wake up')),
+    });
+    timer = setTimeout(() => done(reject, Error('The badge took too long')), 20000);
+  });
+}
+
+export function shot(name) {
+  return shots[name] ||= name === 'morning'
+    ? new Promise((resolve, reject) => {
+      const worker = awake(watch);
+      worker.first = resolve;
+      worker.fail = () => reject(Error('The badge did not wake up'));
+    })
+    : queue = queue.catch(() => {}).then(() => take(name));
+}

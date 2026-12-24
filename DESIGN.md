@@ -230,6 +230,8 @@ The 3∶4 case render represents a 54 × 72 mm projection. Align the square canv
 
 **3D badge.** The badge opens as a model with the live canvas on its display. The flat render stands in while it loads, and stays without WebGL. Bip and Pop keep their labels in both. On the model a line ties each label to its button, moves with it and turns into dashes when the button is out of sight. Keep the Closed, Open, Exploded and What you reuse segments below the badge, with one line of text above them. Part names sit just outside the silhouette, next to their part. An **accent** dot marks what you print and a **meeting-green** dot marks what you reuse. A selected part turns **blue** in the model, its label and the Case list. Reduced motion jumps between views and opens What you reuse on the parts instead of playing the swap.
 
+**Start page.** One stage fills the page and the badge fills the stage. Tintinha speaks in a pixel balloon set in Tiny5, one short line at a time, in the first person. The sky, the sun or moon and a large Tiny5 clock tell the time of day, and the light on the badge follows them. Keep text out of cards. Yellow is for the sun, so **accent** orange stays with her buttons, her scarf and the points you can touch. Back is always at the lower left. Scene controls and the progress strip appear only during the day. Below 1000px the clock, the balloon and the badge stack. The page and the simulator share their colors in `theme.css`.
+
 **Dialogs and feedback.** Place labels above fields and align confirmation actions to the right. Use native input validation. Show sync failures as text in the device panel and in a dark status message over the stage.
 
 ## Do's and Don'ts

@@ -1,0 +1,80 @@
+/* Fonts and colors shared by the start page and the simulator. */
+@font-face {
+  font-family: Figtree;
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url(fonts/figtree.woff2) format("woff2");
+}
+@font-face {
+  font-family: Tiny5;
+  font-display: swap;
+  src: url(fonts/tiny5.woff2) format("woff2");
+}
+:root {
+  --ink: #1c2733;
+  --muted: #576776;
+  --line: #d8dfe5;
+  --light: #f1f5f8;
+  --blue: #275fa7;
+  --sky: #e3effa;
+  --accent: #ff783b;
+  --surface: #fff;
+  --page: #fff;
+  --solid: #1c2733;
+  --solid-hover: #37495b;
+  --on-solid: #fff;
+  --hairline: #e9edf1;
+  --grid: #b8d0e5;
+  --stage-text: #40576c;
+  --leader: #718eaa;
+  --dots: #b8420c;
+  --danger: #aa2d19;
+  --track: #798996;
+  --live: #246149;
+  --live-back: #e2f5ea;
+  --lift: #41638814;
+  --glow: transparent;
+  color-scheme: light dark;
+  --header: 72px;
+  --gap: clamp(24px, 3vw, 44px);
+  color: var(--ink);
+  background: var(--page);
+  font: 500 16px/1.4 Figtree, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: #acbdcb transparent;
+  caret-color: var(--blue);
+  accent-color: var(--blue);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e8eef3;
+    --muted: #a5b4c1;
+    --line: #35434f;
+    --light: #263440;
+    --blue: #8bb8f2;
+    --sky: #2f4357;
+    --surface: #18222b;
+    --page: #131a21;
+    --solid: #e8eef3;
+    --solid-hover: #c3d0dc;
+    --on-solid: #18222b;
+    --hairline: #283540;
+    --grid: #4b667f;
+    --stage-text: #c3d3e1;
+    --leader: #8aa6bf;
+    --dots: #ff9c6e;
+    --danger: #ff9d8c;
+    --track: #64757f;
+    --live: #9fdcbd;
+    --live-back: #1d3a2e;
+    --lift: #0a131b4d;
+    --glow: #a9c8e52e;
+    scrollbar-color: #4c5f70 transparent;
+  }
+}
+* { box-sizing: border-box; }
+::selection { background: #ffe0c8; color: #1c2733; }
+.translating body { visibility: hidden; }
+[hidden] { display: none !important; }

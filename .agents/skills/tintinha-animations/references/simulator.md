@@ -3,7 +3,7 @@
 ## Establish the input
 
 1. Record the firmware version below the badge, browser, scenario, time, input method, animation preference and steps. If a new scenario changes the result, check the saved language, title visibility, meeting choices, weather and inactive hours. Save current evidence before clearing settings.
-2. Use [the public simulator](https://raphaelbs.github.io/tintinha/) for a released version. For local changes use [Build and test locally](../../../../web/README.md#build-and-test-locally). Compare the version printed on the page with the version under **Info** in the actual badge menu.
+2. Use [the public simulator](https://raphaelbs.github.io/tintinha/simulator.html) for a released version. For local changes use [Build and test locally](../../../../web/README.md#build-and-test-locally). Compare the version printed on the page with the version under **Info** in the actual badge menu.
 3. Use **POWER** or **P** for a tap, a burst or a long reverse step. Hold **BOOT** or **B** to leave the menu. Keep the browser active so it can sample real-time button edges. The worker serializes synthetic contacts and releases past the firmware's 20 ms debounce window.
 4. Pause the clock for a menu transition. For an alert, choose **Play**. Fast playback approaches each alarm at the selected speed and returns to 1× through the wake. A manual time jump moves directly to its destination. Verify the alarm timestamp in a native scheduling test as well.
 

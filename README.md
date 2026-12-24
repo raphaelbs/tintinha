@@ -21,7 +21,7 @@ The badge downloads your schedule over Wi-Fi, then uses its own clock for remind
 
 ## Get started
 
-- **Just curious?** [Open the simulator](https://raphaelbs.github.io/tintinha/). It's 09:45 and a 15-minute call starts at 10:00. Turn on sound, choose **60×** and press **Play** to hear the reminders. Try **Bip** and **Pop** with a tap, a click or the **B** and **P** keys. The demo uses a fictional calendar and runs entirely in your browser.
+- **Just curious?** [Meet Tintinha](https://raphaelbs.github.io/tintinha/), spend a day with her or press her buttons. The [full simulator](https://raphaelbs.github.io/tintinha/simulator.html) goes further. It's 09:45 and a 15-minute call starts at 10:00. Turn on sound, choose **60×** and press **Play** to hear the reminders. Try **Bip** and **Pop** with a tap, a click or the **B** and **P** keys. The demo uses a fictional calendar and runs entirely in your browser.
 - **Building your first badge?** The [setup guide](SETUP.md) walks you through the [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), the [Google Apps Script relay](relay/Code.gs) and Wi-Fi setup from your phone.
 - **Already running v1.2.1 or later?** Open **Updates → Check now** from the main menu and choose **Install**. On v1.2.1 through v1.7.0, look under **Settings → Updates**. After the restart, press **Pop** and highlight **Info** to see the installed version.
 - **Sharing your workspace?** Turn off **Settings → Screen & sound → Show titles** to hide meeting names on the status and confirmation screens.
@@ -157,9 +157,9 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
   <a href="docs/case/"><img src="docs/case/images/case.jpg" width="620" alt="Gotinha Direta from the front and back, with the name tintinha above the display, an orange scarf, side buttons and a little bird on the pocket clip"></a>
 </p>
 
-The black drop in the [simulator](https://raphaelbs.github.io/tintinha/) is **Gotinha Direta**, a printable replacement for the white case on the non-touch Waveshare V2. **You reuse everything that came inside the white case**, down to the screws: board and display, speaker, battery, insulating sheet, standoffs and fasteners.
+The black drop in the [simulator](https://raphaelbs.github.io/tintinha/simulator.html) is **Gotinha Direta**, a printable replacement for the white case on the non-touch Waveshare V2. **You reuse everything that came inside the white case**, down to the screws: board and display, speaker, battery, insulating sheet, standoffs and fasteners.
 
-[**See it in 3D**](https://raphaelbs.github.io/tintinha/#3d) and turn the case, open the back, take it apart or watch the same parts move from the white case to the drop. The display keeps running the firmware.
+[**See it in 3D**](https://raphaelbs.github.io/tintinha/simulator.html#3d) and turn the case, open the back, take it apart or watch the same parts move from the white case to the drop. The display keeps running the firmware.
 
 Start with the [small fit tests](docs/case/fit-test/), then print the [STL files](docs/case/stl/) and follow the [assembly guide](docs/case/). It also covers two [backs without a clip](docs/case/optional/). The battery has to sit between the GPIO header and the buttons, so [check yours](docs/case/README.md#check-your-battery) first. This revision was checked in CAD and still needs a physical fit test.
 
@@ -167,7 +167,7 @@ Start with the [small fit tests](docs/case/fit-test/), then print the [STL files
 
 ## Before a release
 
-The [browser simulator](https://raphaelbs.github.io/tintinha/) runs the badge's C++ through WebAssembly. Edit calls in **Agenda** or change weather, power and connectivity in **Device**. In **Frames**, step through an animation. Switch between **Ideal** for the original drawing and **E-paper** for an estimate of ink settling and ghosting. The browser uses simulated Wi-Fi, city searches and updates. [How it works and how to build it](web/README.md).
+The [browser simulator](https://raphaelbs.github.io/tintinha/simulator.html) runs the badge's C++ through WebAssembly. Edit calls in **Agenda** or change weather, power and connectivity in **Device**. In **Frames**, step through an animation. Switch between **Ideal** for the original drawing and **E-paper** for an estimate of ink settling and ghosting. The browser uses simulated Wi-Fi, city searches and updates. [How it works and how to build it](web/README.md).
 
 The [native simulator](test/simulate.sh) produced the screen captures and time lapses on this page. [Run it locally](SETUP.md#testing-before-a-push) and open `motion.html` to compare the drawing and both display masks through the final hold. The [release workflow](.github/workflows/release.yml) builds and tests the ESP32 firmware before publishing an [over-the-air update](SETUP.md#updates-over-wi-fi). The [Simulator workflow](.github/workflows/pages.yml) checks the browser's pixels and audio against the native run before updating GitHub Pages.
 

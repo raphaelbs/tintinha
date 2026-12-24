@@ -1,6 +1,19 @@
 # Tintinha in the browser
 
-[Open the simulator](https://raphaelbs.github.io/tintinha/) on a phone or a computer. The clock starts paused at **09:45** on a Monday. The two calls are fictional. You can try the badge without setting up Wi-Fi, a Google account or a calendar.
+The site has two pages. [The start page](https://raphaelbs.github.io/tintinha/) introduces Tintinha in 3D. [The simulator](https://raphaelbs.github.io/tintinha/simulator.html) lets you change her calendar, the clock, the weather and more.
+
+## The start page
+
+- **The names around her** open a closer look at the screen, the buttons, the back and the inside.
+- **Spend a day with her** plays six scenes, from morning to bedtime. The strip along the bottom fills until the next scene. Turning or zooming the badge pauses it.
+- **Play with her** connects Bip and Pop to the firmware. Use their labels, the buttons on the model or the **B** and **P** keys.
+- Scroll, pinch, double-click or press **+**, **-** and **0** to zoom. **Back**, **Esc** and the name at the top return to the start.
+
+The firmware draws every screen in the visitor's language when the page opens, so the scenes follow each release. [takes.js](site/takes.js) keeps one badge awake to play with and wakes others in turn to pose for the scenes. [home.js](site/home.js) holds the scenes and the text, and [figure.js](site/figure.js) the camera, light and labels. Without WebGL the page shows a picture and **Play with her** opens the simulator.
+
+## The simulator
+
+[Open the simulator](https://raphaelbs.github.io/tintinha/simulator.html) on a phone or a computer. The clock starts paused at **09:45** on a Monday. The two calls are fictional. You can try the badge without setting up Wi-Fi, a Google account or a calendar.
 
 The simulator uses the [Gotinha Direta case](../docs/case/). Tap the upper orange button (**Bip**, one dot) or the lower one (**Pop**, two dots). On the board they are BOOT and PWR. Their jobs change with the screen, so each label shows what a tap does right now, from **Sync** and **Menu** to **Select** and **Down**. The lines and labels respond to the same taps and long presses. Enlarge the display for a closer look. Both keys stay available.
 
@@ -21,7 +34,7 @@ The badge opens as a 3D model. Drag to turn it and scroll or pinch to zoom. The 
 - **Exploded** separates every part. The slider sets the distance. Tap a part or its name to find out what it does.
 - **What you reuse** starts with the original white case, takes it off and moves the same parts into the drop. Drag the slider to go back and forth.
 
-A [direct link](https://raphaelbs.github.io/tintinha/#3d) opens the **Case** tab, which lists what you reuse and what you print, with a link to each file.
+A [direct link](https://raphaelbs.github.io/tintinha/simulator.html#3d) opens the **Case** tab, which lists what you reuse and what you print, with a link to each file.
 
 ## Controls
 
@@ -46,7 +59,7 @@ The demo starts with weather, animation and two reminders enabled and automatic 
 
 The [case render](site/gotinha.webp) comes from the printable parts. Its 1080 × 1440 image represents a 54 × 72 mm view. A 27 mm display begins at (11.25, 26) mm from the upper left. The live canvas fits that opening. This flat view stands in while the 3D model loads and when there is no WebGL. The [pressed keys](site/gotinha-keys.webp) cover only the two caps, so pressing a button leaves the firmware drawing untouched.
 
-The [3D model](site/case.glb) was exported from the same CAD, in millimeters, with one node per part. The board and the white case are simplified shapes. [case.js](site/case.js) loads it with a trimmed copy of [three.js](https://threejs.org/) 0.180.0 after the page starts, so the simulator itself does not wait for either. To update the library, install that version with esbuild 0.25.9 and bundle the [list of exports](three.entry.js):
+The [3D model](site/case.glb) was exported from the same CAD, in millimeters, with one node per part. The board and the white case are simplified shapes. [model.js](site/model.js) loads it for both pages with a trimmed copy of [three.js](https://threejs.org/) 0.180.0 after the page starts, so the simulator itself does not wait for either. To update the library, install that version with esbuild 0.25.9 and bundle the [list of exports](three.entry.js):
 
 ```bash
 npx esbuild web/three.entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=web/site/three.js
@@ -54,7 +67,7 @@ npx esbuild web/three.entry.js --bundle --format=esm --minify --legal-comments=i
 
 ### Translate the page
 
-Write new text in English in [index.html](site/index.html), or wrap it in `t('…')` in a script. Then add the same English text as a key to each `site/lang-*.js` file. The browser test fails when a key is missing. If one English word needs two translations, set a different key with `data-key`.
+Write new text in English in [index.html](site/index.html) or [simulator.html](site/simulator.html), or wrap it in `t('…')` in a script. Then add the same English text as a key to each `site/lang-*.js` file. The browser test fails when a key is missing. If one English word needs two translations, set a different key with `data-key`.
 
 ### Inspect a transition
 

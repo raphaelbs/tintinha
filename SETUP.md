@@ -295,7 +295,7 @@ The report uses the calendar's connection after a background sync, or after a **
 
 ### Testing before a push
 
-The [interactive simulator](https://raphaelbs.github.io/tintinha/) lets you try the latest published firmware on desktop and mobile. For a local branch, follow the [WebAssembly build and browser checks](web/README.md). Both simulators use the same firmware drawing functions.
+The [interactive simulator](https://raphaelbs.github.io/tintinha/simulator.html) lets you try the latest published firmware on desktop and mobile. For a local branch, follow the [WebAssembly build and browser checks](web/README.md). Both simulators use the same firmware drawing functions.
 
 On Linux with PlatformIO, Python 3, Bash, GCC and G++ installed, run these commands from the repository root. The simulation reuses the libraries downloaded by the build. Both builds pack the same [Quintal artwork](art/quintal) with the Python standard library.
 

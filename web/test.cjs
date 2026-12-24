@@ -22,12 +22,15 @@ const server = http.createServer((req, res) => {
   });
 });
 
-async function observe(page, url) {
+// Requests may only go to the folder the site is served from.
+const folder = url => url.replace(/[^/]*$/, '');
+
+function complaints(page, url) {
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
   page.on('request', req => {
-    if (!req.url().startsWith(url.split('#')[0]) && !req.url().startsWith('blob:')) errors.push(req.url());
+    if (!req.url().startsWith(folder(url)) && !req.url().startsWith('blob:')) errors.push(req.url());
   });
   page.on('response', response => {
     if (response.status() >= 400) errors.push(response.url());
@@ -36,6 +39,11 @@ async function observe(page, url) {
     }
   });
   page.setDefaultTimeout(12500);
+  return errors;
+}
+
+async function observe(page, url) {
+  const errors = complaints(page, url);
   // Observe the public worker protocol without adding a testing API to the site.
   await page.addInitScript(() => {
     window.log = { frames: [], audio: [], sleeps: [], failures: [], starts: 0 };
@@ -677,6 +685,185 @@ async function solid(browser, url) {
   console.log('PASS 3D badge by default, keys on the model and their labels, names beside parts, reused parts, enlarged pixels, phone');
 }
 
+// The start page: names around her, the day, her buttons and the zoom.
+async function start(browser, url) {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  const errors = complaints(p, url);
+  p.setDefaultTimeout(60000);
+  const settled = mode => p.waitForSelector(`#stage.ready[data-mode=${mode}][data-settled=true]`);
+  const said = () => p.textContent('#said');
+  const buttons = () => p.locator('#foot button:visible').evaluateAll(all => all.map(el => el.id).join());
+  // Reads the canvas that becomes her display.
+  const paper = () => p.evaluate(() => {
+    const { data } = document.querySelector('#paper').getContext('2d').getImageData(0, 0, 200, 200);
+    const bits = new Uint8Array(5000);
+    for (let i = 0; i < 40000; i++) if (data[i * 4 + 3] && data[i * 4] < 128) bits[i >> 3] |= 128 >> (i & 7);
+    return Array.from(bits);
+  }).then(bits => Buffer.from(bits));
+  const until = async (test, what) => {
+    for (let i = 0; i < 300; i++) {
+      if (await test()) return;
+      await p.waitForTimeout(100);
+    }
+    assert.fail(what);
+  };
+
+  await p.goto(url);
+  await settled('menu');
+  assert.equal(await buttons(), 'go,live');
+  await until(async () => (await paper()).some(byte => byte), 'She should wake up');
+  const morning = await paper();
+  if (reference) assert(morning.equals(fs.readFileSync(path.join(reference, 'browser-morning.pbm')).subarray(-5000)));
+
+  // Every name opens its own view, and Back always leads home.
+  const names = await p.locator('.pin').allTextContents();
+  assert.equal(names.length, 4);
+  const speech = new Set();
+  for (const name of names) {
+    await p.click(`.pin >> text="${name}"`);
+    await settled('spot');
+    assert.equal(await buttons(), 'out');
+    speech.add(await said());
+    await p.click('#out');
+    await settled('menu');
+    assert.equal(await p.locator('.pin').count(), 4);
+  }
+  assert.equal(speech.size, 4);
+
+  // The labels, the keys of the model and the keyboard all reach the firmware.
+  await p.click('#live');
+  await settled('live');
+  const jobs = () => p.locator('.key b').allTextContents().then(all => all.join());
+  await until(async () => await jobs() === 'Sync,Menu', 'Labels should name the jobs');
+  await p.click('.key >> nth=1');
+  await until(async () => await jobs() === 'Open,Down', 'Pop should open the menu');
+  await until(async () => !(await paper()).equals(morning), 'Her display should show the menu');
+  await settled('live');
+  const [boot] = await p.locator('#model circle').evaluateAll(all => all.map(el => el.getBoundingClientRect()).map(box => [box.x, box.y + box.height / 2]));
+  await p.mouse.click(...boot);
+  await until(async () => await jobs() === 'Select,Down', 'The key on the model should press Bip');
+  await p.keyboard.press('b', { delay: 780 });
+  await until(async () => await jobs() === 'Open,Down', 'Holding B should go back');
+
+  // The wheel zooms at the mouse, then lets the page scroll.
+  const middle = await p.locator('#model canvas').boundingBox();
+  await p.mouse.move(middle.x + middle.width / 2, middle.y + middle.height / 2);
+  await p.mouse.wheel(0, -400);
+  await p.waitForSelector('#stage.near');
+  await p.mouse.wheel(0, 800);
+  await p.mouse.wheel(0, 800);
+  await p.waitForSelector('#stage:not(.near)');
+  await p.keyboard.press('Escape');
+  await settled('menu');
+  await until(async () => (await paper()).equals(morning), 'Home shows the morning again');
+
+  // Six scenes, five of them drawn from other moments of the day.
+  await p.click('#go');
+  const scenes = [];
+  for (let i = 0; i < 6; i++) {
+    if (i) await p.click('#next');
+    await settled('day');
+    const before = scenes.at(-1)?.drawing;
+    if (before) await until(async () => !(await paper()).equals(before), 'Scene ' + i + ' should have its own screen');
+    await p.waitForTimeout(300);
+    scenes.push({ clock: await p.textContent('#clock'), said: await said(), drawing: await paper() });
+  }
+  assert.deepEqual(scenes.map(scene => scene.clock), ['09:45', '09:50', '10:05', '10:08', '14:30', '23:15']);
+  assert.equal(new Set(scenes.map(scene => scene.said)).size, 6);
+  assert.equal(new Set(scenes.map(scene => scene.drawing.toString('base64'))).size, 6);
+  assert.equal(await buttons(), 'out,live');
+  await p.click('#brand');
+  await settled('menu');
+  assert.deepEqual(errors, []);
+  await p.close();
+
+  // With motion the day runs by itself. Pause keeps its place.
+  const m = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const wrong = complaints(m, url);
+  m.setDefaultTimeout(60000);
+  await m.goto(url);
+  await m.waitForSelector('#stage.ready');
+  await m.click('#go');
+  await m.waitForTimeout(1500);
+  await m.click('#pause');
+  const strip = () => m.evaluate(() => [...document.querySelectorAll('#time i')].map(piece => getComputedStyle(piece, '::after').width).join());
+  const held = await strip();
+  assert.equal(held.split(',').length, 6);
+  await m.waitForTimeout(1200);
+  assert.equal(await strip(), held, 'Pause should hold the scene');
+  await m.click('#pause');
+  await m.waitForFunction(() => document.querySelector('#clock').textContent === '09:50');
+  assert.deepEqual(wrong, []);
+  await m.close();
+  console.log('PASS start page, names and Back, live buttons, zoom, six firmware scenes, autoplay and pause');
+
+  // Every language and size keeps the text on the stage and apart.
+  const sizes = [[390, 844], [340, 640], [820, 1100], [1024, 700], [1440, 900]];
+  for (const [i, locale] of ['pt-BR', 'es-MX', 'fr-FR', 'de-DE', 'zh-CN'].entries()) {
+    const l = await browser.newPage({ viewport: { width: sizes[i][0], height: sizes[i][1] }, locale, colorScheme: i % 2 ? 'light' : 'dark', reducedMotion: 'reduce' });
+    const bad = complaints(l, url);
+    l.setDefaultTimeout(60000);
+    await l.goto(url);
+    for (const [width, height] of i ? [sizes[i]] : sizes) {
+      await l.setViewportSize({ width, height });
+      const tidy = async (mode, selector) => {
+        await l.waitForTimeout(80);
+        await l.waitForSelector(`#stage.ready[data-mode=${mode}][data-settled=true]`);
+        const clash = await l.evaluate(selector => {
+          const stage = document.querySelector('#stage').getBoundingClientRect();
+          const all = [...document.querySelectorAll(selector)].filter(el => el.offsetParent && getComputedStyle(el).visibility !== 'hidden')
+            .map(el => [el.id || el.textContent, el.getBoundingClientRect()]);
+          const found = all.filter(([, a]) => a.left < stage.left || a.right > stage.right || a.top < stage.top || a.bottom > stage.bottom).map(([name]) => name + ' leaves the stage');
+          all.forEach(([name, a], i) => { for (const [other, b] of all.slice(i + 1)) {
+            if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) found.push(name + ' covers ' + other);
+          } });
+          return found;
+        }, selector);
+        assert.deepEqual(clash, [], `${locale} ${mode} ${width} × ${height}`);
+      };
+      await tidy('menu', '#hello, .pin, .go');
+      await l.click('#live');
+      await tidy('live', '#clock, #bubble, .key, #out');
+      await l.click('#out');
+      await l.click('#go');
+      for (let step = 0; step < 6; step++) {
+        if (step) await l.click('#next');
+        await tidy('day', '#clock, #bubble, #out, #play, #live');
+      }
+      await l.click('#out');
+      for (let spot = 0; spot < 4; spot++) {
+        await l.click(`.pin >> nth=${spot}`);
+        await tidy('spot', '#bubble, #out');
+        await l.click('#out');
+      }
+      assert.equal(await l.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    assert.deepEqual(await l.evaluate(() => import('./i18n.js').then(({ missing }) => [...missing])), []);
+    assert.deepEqual(bad, []);
+    await l.close();
+  }
+  console.log('PASS start page in five more languages, five sizes, dark and light');
+}
+
+// Without WebGL the start page keeps a picture and leads to the simulator.
+async function picture(browser, url) {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = complaints(p, url);
+  await p.goto(url);
+  await p.locator('#go').waitFor({ state: 'hidden' });
+  assert(await p.isVisible('#flat img'));
+  await p.click('#live');
+  await p.waitForURL(/simulator\.html$/);
+  await p.waitForSelector('[data-state="sleep"]');
+  await p.goto(url + '#3d');
+  await p.waitForURL(/simulator\.html#3d$/);
+  await p.click('h1 a');
+  await p.waitForURL(url);
+  assert.deepEqual(errors, []);
+  await p.close();
+  console.log('PASS picture without WebGL, old 3D link and the way back from the simulator');
+}
+
 (async () => {
   let url = site;
   if (!/^https?:/.test(url)) {
@@ -691,8 +878,11 @@ async function solid(browser, url) {
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
   try {
-    await Promise.all([run(browser, url), visit(browser, url), mobile(browser, url)]);
-    await Promise.all([solid(drawing, url), system(browser, url)]);
+    const simulator = url + 'simulator.html';
+    await Promise.all([run(browser, simulator), visit(browser, simulator), mobile(browser, simulator)]);
+    await Promise.all([solid(drawing, simulator), system(browser, simulator)]);
+    await picture(browser, url);
+    await start(drawing, url);
   } finally {
     await Promise.all([browser.close(), drawing.close()]);
   }
