@@ -196,6 +196,7 @@ export default {
   'Open': '打开',
   'Select': '选择',
   'Next': '下一个',
+  'Start': '开始',
   'Previous': '上一个',
   'Back': '返回',
   'Exit': '退出',

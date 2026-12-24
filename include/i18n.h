@@ -63,6 +63,11 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(TONE_SHORT,    "Short", "Curto", "Corto", "Bref", "Kurz", "短音") \
   X(SILENT,        "Silent", "Silencioso", "Silencio", "Silencieux", "Lautlos", "静音") \
   X(ANIMATIONS,    "Animations", "Animações", "Animaciones", "Animations", "Animationen", "动画") \
+  X(TEST_SCREEN,   "Test screen", "Testar tela", "Probar pantalla", "Tester l'écran", "Display testen", "测试屏幕") \
+  X(FILM_1,        "Film the screen up close.", "Filme a tela bem de perto.", "Graba la pantalla de cerca.", "Filme l'écran de très près.", "Display nah filmen.", "近距离拍摄屏幕。") \
+  X(FILM_2,        "Hold still, no flash.", "Sem mexer e sem flash.", "Sin moverte y sin flash.", "Sans bouger, sans flash.", "Ruhig halten, kein Blitz.", "保持不动，关闭闪光灯。") \
+  X(FILM_3,        "It takes a minute.", "Leva um minuto.", "Tarda un minuto.", "Cela dure une minute.", "Dauert eine Minute.", "约需一分钟。") \
+  X(FILM_KEYS,     "\2 starts    \1 leaves", "\2 começa    \1 sai", "\2 empieza    \1 sale", "\2 commence    \1 quitte", "\2 startet    \1 beendet", "\2 开始    \1 退出") \
   X(POWER_BOTH,    "Both", "Ambos", "Ambos", "Les deux", "Beides", "两者") \
   X(POWER_PERCENT, "Percentage", "Porcentagem", "Porcentaje", "Pourcentage", "Prozent", "百分比") \
   X(POWER_ICON,    "Icon", "Ícone", "Icono", "Icône", "Symbol", "图标") \

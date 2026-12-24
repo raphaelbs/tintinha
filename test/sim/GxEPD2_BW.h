@@ -14,6 +14,7 @@ struct GxEPD2_154_D67 {
   const uint8_t *drawing = nullptr;  // independent of the two controller masks
   sim::Frame black{}, white{};
   bool haveBlack = false, haveWhite = false;
+  bool raw = false;  // the panel test stops short of the drawing on purpose
   uint8_t level[40000]{};
   void (*busy)(const void *) = nullptr;
   GxEPD2_154_D67(int, int, int, int) {}
@@ -43,7 +44,10 @@ struct GxEPD2_154_D67 {
       assert((control == 0xC0 || control == 0x03) && !haveBlack && !haveWhite && !driving);
     }
   }
-  void _writeData(uint8_t value) { if (command == 0x22) control = value; }
+  void _writeData(uint8_t value) {
+    if (command == 0x22) control = value;
+    if (command == 0x3C) raw = value != 0x80;
+  }
   void _writeData(const uint8_t *data, uint16_t size) {
     if (command == 0x32) {
       assert(!driving && size == 153 && data[1] == 0 && data[37] == 0);
@@ -58,8 +62,31 @@ struct GxEPD2_154_D67 {
     memcpy((command == 0x26 ? black : white).data(), data, size);
     ready = true;
   }
+  // Ink moves by what the masks say, whatever the drawing says.
+  void activateRaw() {
+    auto &panel = sim::board.panel;
+    for (size_t i = 0; i < panel.size(); i++) {
+      assert(!(black[i] & white[i]));
+      for (int b = 0; b < 8; b++) {
+        uint8_t &ink = level[i * 8 + b];
+        if (!rawInk) ink = panel[i] >> b & 1 ? 8 : 0;
+        const int step = motion ? 1 : 8;
+        if (black[i] >> b & 1) ink = max(0, ink - step);
+        if (white[i] >> b & 1) ink = min(8, ink + step);
+      }
+    }
+    rawInk = true;
+    for (size_t i = 0; i < panel.size(); i++) panel[i] = (panel[i] & ~black[i]) | white[i];
+    ++sim::board.rawScans;
+    sim::board.levels.assign(level, level + sizeof level);
+#ifdef __EMSCRIPTEN__
+    sim::web::frame(2, panel.data(), level);
+#endif
+  }
+  bool rawInk = false;
   void activate() {
     auto &panel = sim::board.panel;
+    if (raw) return activateRaw();
     bool any = false;
     if (motion && !driving) {
       sim::board.drivenBlack.fill(0);
@@ -137,7 +164,7 @@ struct GxEPD2_BW : Adafruit_GFX {
     assert(!epd2.driving);
     sim::board.fullRefreshes++;
     sim::board.blankings += epd2._initial_write;
-    epd2._initial_write = epd2._initial_refresh = false;
+    epd2._initial_write = epd2._initial_refresh = epd2.rawInk = false;
 #ifdef __EMSCRIPTEN__
     sim::web::frame(0, _buffer);
 #endif

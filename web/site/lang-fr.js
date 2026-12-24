@@ -196,6 +196,7 @@ export default {
   'Open': 'Ouvrir',
   'Select': 'Choisir',
   'Next': 'Suivant',
+  'Start': 'Démarrer',
   'Previous': 'Précédent',
   'Back': 'Retour',
   'Exit': 'Quitter',

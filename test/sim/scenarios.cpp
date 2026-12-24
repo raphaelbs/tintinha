@@ -1960,6 +1960,49 @@ static void menuUpdate() {
 #include "telemetry_cases.h"
 #include "wifi_cases.h"
 
+// Settings > Screen & sound > Test screen. The mock keeps the ink of every
+// pixel, so check how far the patches got rather than their drawing.
+static void panelTest() {
+  init("[" + meeting(0) + "]");
+  const Frame sleeping = board.panel;
+  const auto ink = [](int x, int y) { return board.levels.at((25 * y + x / 8) * 8 + 7 - x % 8); };
+  const auto picture = [&](const std::string &name) {
+    if (!output) return;
+    std::ofstream image(std::string(output) + "/" + name + ".pgm", std::ios::binary);
+    image << "P5\n200 200\n8\n";
+    for (int y = 0; y < 200; ++y) for (int x = 0; x < 200; ++x) image.put(ink(x, y));
+  };
+  Buttons b;
+  b.settings(); b.down(4); b.select(); b.down(6); b.select();
+  const auto opened = b;
+  b.select();
+  b.t += 3500; b.presses.push_back({plic, b.t}); b.t += 1500;  // stop during the first greys
+  b.back(); b.back(); b.back();
+  wake(start - 1100, plic, b.presses);
+  assert(board.rawScans == 13 && sameAboveTimeline(board.panel, sleeping));
+  for (int i = 0; i < 12; ++i) {
+    static constexpr int left[] = {8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0};
+    assert(ink(20 + i % 4 * 48, 60 + i / 4 * 54) == left[i]);
+  }
+  picture("panel-test-1");
+  board.rawScans = 0;
+  b = opened;
+  b.select();
+  b.t = 80000;
+  b.select(); b.back(); b.back(); b.back();
+  wake(start - 900, plic, b.presses);
+  assert(board.rawScans == 3 * 13 + 24 + 192 + 9 && sameAboveTimeline(board.panel, sleeping));
+  assert(ink(8, 40) == 6 && ink(9, 40) == 8 && ink(160, 60) == 6 && ink(160, 110) == 0 && ink(160, 160) == 0);
+  picture("panel-test-6");
+  board.rawScans = 0;
+  b = opened;
+  b.down();  // Plic leaves the instructions
+  b.back(); b.back(); b.back();
+  wake(start - 800, plic, b.presses);
+  assert(!board.rawScans && sameAboveTimeline(board.panel, sleeping));
+  puts("PASS  screen test for a camera, its greys, stopping halfway and leaving before it starts");
+}
+
 int main(int argc, char **argv) {
   output = argc > 1 ? argv[1] : nullptr;
   if (argc > 2 && !strcmp(argv[2], "en")) sampleLanguage = LANG_EN;
@@ -2032,6 +2075,7 @@ int main(int argc, char **argv) {
   telemetryTest::privacy();
   telemetryTest::menu();
   menuUpdate();
+  panelTest();
   wifiTest::hint();
   wifiTest::phone();
   wifiTest::rejoin();

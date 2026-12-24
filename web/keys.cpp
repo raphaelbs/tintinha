@@ -59,6 +59,11 @@ using namespace sim::web;
   void wrap_##name params asm("__wrap_" symbol); \
   void wrap_##name params
 
+#define WRAP_BOOL(symbol, name, params, args) \
+  bool real_##name params asm("__real_" symbol); \
+  bool wrap_##name params asm("__wrap_" symbol); \
+  bool wrap_##name params
+
 WRAP("_Z6renderRK4View", render, (const View &v)) {
   // USB mode listens once its drawing is up. See drawLines below.
   if (v.screen == Screen::Maintenance) any("Wait");
@@ -96,7 +101,8 @@ WRAP("_Z12drawCarouselPKcPK8MenuItemiibi", carousel,
 WRAP("_Z9drawLinesPKcPKS0_ib", lines, (const char *title, const char *const *text, int n, bool full)) {
   any("Wait");
   real_lines(title, text, n, full);
-  if (n > 2) any("Back");  // one or two lines report progress
+  if (title == tr(S_TEST_SCREEN)) keys("Back", "", "Start", "Back");
+  else if (n > 2) any("Back");  // one or two lines report progress
 }
 WRAP("_Z12drawQrScreenPKcS0_PKS0_ib", qr,
      (const char *title, const char *code, const char *const *text, int n, bool full)) {
@@ -117,4 +123,10 @@ WRAP("_Z16drawBatteryChartv", chart, ()) {
   any("Wait");
   real_chart();
   any("Back");
+}
+WRAP_BOOL("_Z9testPanelPFbvE", panel, (bool (*cancelled)()), (cancelled)) {
+  any("Cancel");
+  const bool done = real_panel(cancelled);
+  any("Back");
+  return done;
 }

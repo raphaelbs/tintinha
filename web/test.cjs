@@ -467,6 +467,17 @@ async function visit(browser, url) {
   await check();
   console.log('PASS network prompts, QR explanation, going back and the fictional phone');
 
+  await preset('morning');
+  await press('bbbpbbbbpbbbbbb', 'Next', 'Select');  // Settings > Screen & sound > Test screen
+  await press('p', 'Back', 'Start');
+  await press('p', 'Cancel', 'Cancel');
+  const pulses = await p.evaluate(() => log.frames.length);
+  await p.waitForFunction(n => log.frames.length >= n + 13, pulses);
+  await press('b', 'Next', 'Select');      // any button stops it
+  await press('PPP', 'Menu', 'Sync');
+  await check();
+  console.log('PASS screen test starts, draws its first patches and stops on a button');
+
   await preset('offline');
   await press('p', 'Menu', 'Wi-Fi');       // the sync fails and Ploc becomes the shortcut
   await p.waitForSelector('[data-state="sleep"]');

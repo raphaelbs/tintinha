@@ -177,6 +177,11 @@ static void languages() {
     wake(start - 940, plic, b.presses);
     capture("labels-list" + suffix, board.frames.at(1));
     capture("labels-settings" + suffix, board.frames.at(4));
+    b = {};
+    b.down(); b.select(); b.down(4); b.select(); b.down(6); b.select(); b.down(); b.back(); b.back(); b.back();
+    wake(start - 930, plic, b.presses);
+    capture("test-row" + suffix, board.frames.at(13));
+    capture("test-film" + suffix, board.frames.at(14));
     noNetworks = true;
     added = {};
     board.online = false;

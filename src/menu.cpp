@@ -417,6 +417,16 @@ static bool toneSettings() {
   }, [](int c) { return pickTone(c == 0 ? Chime::Reminder : Chime::Meeting); });
 }
 
+static bool screenTest() {
+  const char *lines[] = {tr(S_FILM_1), tr(S_FILM_2), tr(S_FILM_3), "", tr(S_FILM_KEYS)};
+  drawLines(tr(S_TEST_SCREEN), lines, 5, false);
+  const Key k = waitKey();
+  if (k != Key::Select) return k == Key::None;
+  const bool done = testPanel([] { return digitalRead(PIN_PLIC) == LOW || digitalRead(PIN_PLOC) == LOW; });
+  waitRelease();
+  return done && waitKey() == Key::None;
+}
+
 static bool screenSettings() {
   static_assert(S_POWER_ICON - S_POWER_BOTH + 1 == (int)BatteryDisplay::Count);
   return settingsGroup(S_GROUP_SCREEN, [](Row *rows) {
@@ -426,7 +436,8 @@ static bool screenSettings() {
     setRow(rows[3], tr(S_LANGUAGE), langName(cfg.lang));
     setRow(rows[4], tr(S_ANIMATIONS), tr(cfg.motion == Motion::On ? S_ON : S_OFF));
     setRow(rows[5], tr(S_BATTERY), tr((Str)(S_POWER_BOTH + (int)cfg.batteryDisplay)));
-    return 6;
+    setRow(rows[6], tr(S_TEST_SCREEN));
+    return 7;
   }, [](int c) {
     switch (c) {
       case 0: cfg.showTitles = !cfg.showTitles; break;
@@ -435,6 +446,7 @@ static bool screenSettings() {
       case 3: cfg.lang = (cfg.lang + 1) % LANG_COUNT; break;
       case 4: cfg.motion = cfg.motion == Motion::On ? Motion::Off : Motion::On; break;
       case 5: cfg.batteryDisplay = (BatteryDisplay)(((int)cfg.batteryDisplay + 1) % (int)BatteryDisplay::Count); break;
+      case 6: return screenTest();
     }
     return false;
   });

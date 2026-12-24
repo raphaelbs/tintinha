@@ -90,6 +90,8 @@ struct Device {
   std::vector<int16_t> samples;  // one channel from the latest playback
   int fullRefreshes = 0;
   int blankings = 0;  // extra passes to white before the first full refresh after init
+  int rawScans = 0;  // drives of the panel test
+  std::vector<uint8_t> levels;  // ink of every pixel after the last one, 0 to 8
   int inks = 0;  // whole-panel black passes, kept out of `frames`
   Frame panel{};
   std::vector<Frame> frames;

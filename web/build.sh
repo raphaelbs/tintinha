@@ -14,7 +14,7 @@ printf '#define FW_VERSION "%s"\n' "$version" >"$tmp/fw_version.h"
 
 # keys.cpp stands between the firmware and these drawing calls.
 wrap=()
-for symbol in $(sed -n 's/^WRAP("\([^"]*\)".*/\1/p' web/keys.cpp); do
+for symbol in $(sed -n 's/^WRAP[_BOL]*("\([^"]*\)".*/\1/p' web/keys.cpp); do
   wrap+=("-Wl,--wrap=$symbol")
 done
 

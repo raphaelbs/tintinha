@@ -1149,3 +1149,5 @@ void drawUpdateFailed() {
     centeredAt(tr(S_PRESS_ANY), 100, 191, 188, Font::Compact);
   });
 }
+
+#include "paneltest.h"
