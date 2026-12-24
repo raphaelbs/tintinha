@@ -46,7 +46,7 @@ static void screen(const View &v, bool syncing) {
     case Screen::Free: case Screen::Busy: case Screen::NoData:
       // POWER is remembered during a sync and opens the menu afterward.
       if (syncing) return keys("Wait", "", "Menu", "");
-      return keys(v.screen == Screen::Busy ? "End call" : "Sync", "USB mode", "Menu", "");
+      return keys(v.screen == Screen::Busy ? "End call" : v.wifiDown ? "Wi-Fi" : "Sync", "USB mode", "Menu", "");
   }
 }
 }  // namespace sim::web

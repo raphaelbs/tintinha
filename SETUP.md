@@ -60,10 +60,11 @@ When you flash with **new** values in `secrets.h`, the badge copies them once in
 
 The badge keeps up to 6 networks in flash. When you move somewhere new, it scans once and joins the strongest saved network in range. After that it goes back to the fast reconnect.
 
-1. Press **Pop** (the bottom button, PWR on the board), then go to **Menu → Wi-Fi → + Add network**.
+1. If the badge has no Wi-Fi, the top of the screen says **Bip: Wi-Fi**. Tap **Bip** (the top button, BOOT on the board) to start. If a saved network is back in range, the badge joins it and you're done. To add a network at any other time, press **Pop** (the bottom button, PWR on the board) and go to **Wi-Fi → + Add network**.
 2. The badge shows a QR code. Scan it with your phone's camera to join the badge's own small Wi-Fi (`Badge-XXXX`, with a new random password each time).
-3. A setup page opens on the phone. If it doesn't, go to `http://192.168.4.1`. Pick the network, type its password and tap **Save**. You can also paste a new **calendar link** there.
-4. The badge tests the connection and shows the result. Press any button.
+3. When your phone joins, the badge says **Phone connected!** and the setup page should open by itself. If it doesn't, scan the second QR code or go to `http://4.3.2.1`. If your phone still can't reach the page, turn off mobile data and try again. Phones often prefer it over a Wi-Fi without internet.
+4. Tap your network, type its password and tap **Connect**. You can also paste a new **calendar link** there. To change only the link, pick a saved network and leave the password empty.
+5. The badge tests the connection. If it was offline, it then syncs your calendar. If the password was wrong, choose **Try again** to go back to the QR code, with your network still selected on the page.
 
 To delete a network: **Menu → Wi-Fi**, select it, then choose **Forget**. Setup gives up after 5 minutes, and any button cancels it.
 
@@ -91,10 +92,11 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 | **Free until** | A checked meeting starts within four hours today. The badge shows the start time, title, duration and timeline. |
 | **In a meeting** (inverted) | A checked meeting is in progress. The badge shows its end time and keeps the timeline visible. |
 | **Can't sync** + reason | No calendar data yet (Wi-Fi, URL or access problem) |
+| **Bip: Wi-Fi** | The badge couldn't join a network. Tap **Bip** to [set up Wi-Fi](#3-wi-fi-adding-a-network-from-your-phone). With automatic sync, it also keeps retrying the saved networks by itself. **Pop** opens the menu on **Wi-Fi**. |
 | **! Offline** | The last successful sync is more than two hours old. Check **Info** for the time and last error. |
 
 **Buttons while it sleeps**
-- Tap **Bip** during a meeting to finish it early. Outside a meeting, tap **Bip** to sync the calendar and [check for firmware](#updates-over-wi-fi). During the day, **Let me look!** temporarily replaces the greeting or countdown and Tintinha [checks a calendar](#tintinha). With animations enabled, the drop turns into two arrows. The meeting time stays visible. While a tapped sync runs, drops beside the buttons show **sync** for **Bip** and **menu** for **Pop**. Hold **Bip** for about 1 s to stay awake for flashing.
+- Tap **Bip** during a meeting to finish it early. Outside a meeting, tap **Bip** to sync the calendar and [check for firmware](#updates-over-wi-fi), or to [set up Wi-Fi](#3-wi-fi-adding-a-network-from-your-phone) if the badge is offline. During the day, **Let me look!** temporarily replaces the greeting or countdown and Tintinha [checks a calendar](#tintinha). With animations enabled, the drop turns into two arrows. The meeting time stays visible. While a tapped sync runs, drops beside the buttons show **sync** for **Bip** and **menu** for **Pop**. Hold **Bip** for about 1 s to stay awake for flashing.
 - **Pop**: open the menu.
 
 **In the menu**
@@ -185,7 +187,7 @@ Fast e-paper updates are experimental. [InkBoy warns about image retention and p
 
 Open **Settings → Weather** and tap **Bip** on **Weather** to turn it on. It starts off, including on badges upgraded from older firmware. The first lookup uses the connection's public IP address to estimate a city. You can view the city and region under **City**.
 
-1. If the estimate is wrong, select **Change city** and scan the QR code on the badge. This joins the badge's temporary Wi-Fi hotspot. Open [the local setup page](http://192.168.4.1) if your phone does not open it automatically.
+1. If the estimate is wrong, select **Change city** and scan the QR code on the badge. This joins the badge's temporary Wi-Fi hotspot. Scan the second QR code or open [the local setup page](http://4.3.2.1) if your phone does not open it automatically.
 2. Enter a city, optionally followed by a comma and region. The badge closes the hotspot and uses a saved network to look up the name.
 3. Pick a match on the badge with **Pop** and confirm with **Bip**. The choice is saved separately for each network. **Locate by IP** repeats automatic detection. **Refresh** keeps the selected city and fetches a new forecast.
 

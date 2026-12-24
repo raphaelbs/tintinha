@@ -32,7 +32,7 @@ EM_JS(void, sendAudio, (const uint8_t *data, int n), {
 EM_JS(void, notify, (const char *json), { const s = JSON.parse(UTF8ToString(json)); if (s.type === "sleep") Module.hw.report(s); else postMessage(s); });
 
 // Things a visitor cannot tell from the screen alone. The site explains them.
-static bool seed = false, synced = false, connecting = false, phone = false;
+static bool seed = false, synced = false, connecting = false, phone = false, rejoined = false;
 
 namespace sim::web {
 void forgetKeys();  // keys.cpp
@@ -80,10 +80,21 @@ void forgetNet(int index) {
   weather::load();
 }
 void addNet(const char *ssid, const char *) {
-  for (const auto &net : nets) if (!strcmp(ssid, net.ssid)) return;
-  if (netCount() == MAX_NETS) return;
-  nets.emplace_back();
-  strlcpy(nets.back().ssid, ssid, sizeof nets.back().ssid);
+  int i = 0;
+  while (i < netCount() && strcmp(ssid, nets[i].ssid)) ++i;
+  if (i < netCount() || i == MAX_NETS) nets.erase(nets.begin() + min(i, MAX_NETS - 1));
+  nets.emplace(nets.begin());  // like the firmware, newest first
+  strlcpy(nets[0].ssid, ssid, sizeof nets[0].ssid);
+  st.wifiCached = false;
+}
+bool hasCalendar() { return true; }
+// The fictional phone brings a network that works, even with Wi-Fi switched off.
+bool joinNet(int index, uint32_t, int32_t, const uint8_t *) {
+  delay(1450);
+  rejoined |= !board.online;
+  st.wifiCached = board.wifiActive = board.online = true;
+  st.netIdx = index;
+  return true;
 }
 const char *calendarUrl() {
   synced = !seed;  // weather and update checks never ask for it
@@ -136,6 +147,7 @@ static void report(bool installed) {
   d["installed"] = installed;
   d["connections"] = board.connections;
   d["synced"] = synced;
+  d["rejoined"] = rejoined;
   d["history"] = hist.n;
   d["error"] = st.lastErr;
   d["weather"] = bool(cfg.weatherEnabled);
@@ -181,7 +193,7 @@ static void restore(JsonVariantConst storage, unsigned language) {
   auto list = storage["nets"].as<JsonArrayConst>();
   if (list) {
     nets.clear();
-    for (auto s : list) if (s.is<const char *>()) addNet(s.as<const char *>(), "");
+    for (int i = list.size(); i--;) if (list[i].is<const char *>()) addNet(list[i].as<const char *>(), "");
   }
   board.timezone = 0;  // the virtual clock already supplies local civil time
   board.ipLocation = R"({"success":true,"city":"Recife","region":"Pernambuco","country_code":"BR","latitude":-8.05,"longitude":-34.88})";
@@ -279,7 +291,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   if (seed && cfg.weatherEnabled) weather::refresh(board.now(), weather::Request::Refresh);
   board.ms = board.timer = 0;
   sim::web::pending = 0;
-  synced = connecting = phone = board.hotspot = false;
+  synced = connecting = phone = rejoined = board.hotspot = false;
   board.wakeSources = 0;
   board.wake = pin < 0 ? 0 : 1ULL << pin;
   board.frames.clear();
@@ -294,6 +306,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   board.adc = adcFor(scene["battery"] | 75, board.usb);
   board.fullRefreshMs = seed ? 0 : 460;
   board.online = scene["wifi"] | true;
+  board.nearby = {"Guest garden"};
+  if (board.online) for (const auto &net : nets) if (net.ssid != board.nearby[0]) board.nearby.push_back(net.ssid);
+  board.phoneJoins = 3500;
+  board.phoneOpens = 1500;
+  board.replies = {{{"s", "Guest garden"}}};
   board.calendarCode = seed || !(scene["fail"] | false) ? 200 : 503;
   sim::ota = {};
   const String base = "https://github.com/raphaelbs/tintinha/releases/";

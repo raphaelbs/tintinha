@@ -75,6 +75,10 @@ struct Device {
   int network = -1, weatherCode = 200;
   String ipLocation, cityQuery, cityResults, forecast;
   bool hotspot = false;
+  uint32_t hotspotAt = 0;
+  uint32_t phoneJoins = 0, phoneLeaves = 0, phoneOpens = 1;  // ms after the hotspot starts, 0 = never
+  std::vector<std::string> nearby;  // visible networks, strongest first
+  std::vector<std::map<std::string, std::string>> replies;  // the form it sends each time: s, t, p and c
   String form;
   int submitStatus = 0;
   std::vector<String> weatherRequests;

@@ -103,6 +103,7 @@ hw.report = state => {
     scene.update = false;
     requested = -1;
   }
+  if (state.rejoined) scene.wifi = true;
   postMessage(state);
 };
 

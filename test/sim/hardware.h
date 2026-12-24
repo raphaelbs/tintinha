@@ -128,22 +128,43 @@ struct I2SClass {
 // No real network requests. The production parser reads the simulated relay response.
 struct IPAddress {
   IPAddress() = default;
-  IPAddress(int, int, int, int) {}
-  String toString() const { return "192.168.4.1"; }
+  int part[4]{};
+  IPAddress(int a, int b, int c, int d) : part{a, b, c, d} {}
+  String toString() const {
+    return std::to_string(part[0]) + "." + std::to_string(part[1]) + "." + std::to_string(part[2]) + "." + std::to_string(part[3]);
+  }
   bool operator==(const IPAddress &) const { return false; }
 };
-constexpr int WIFI_STA = 1, WIFI_AP = 2, WL_CONNECTED = 3, WL_NO_SSID_AVAIL = 4;
+constexpr int WIFI_STA = 1, WIFI_AP = 2, WL_CONNECTED = 3, WL_NO_SSID_AVAIL = 4, WIFI_AUTH_OPEN = 0, WIFI_AUTH_WPA2_PSK = 3;
 inline struct Radio {
   void persistent(bool) {}
   void mode(int) {}
-  int scanNetworks(bool, bool, bool, int) { return 0; }
+  int scanNetworks(bool, bool, bool, int) { return sim::board.nearby.size(); }
   void scanDelete() {}
-  int RSSI(int) { return 0; }
-  String SSID(int) { return ""; }
+  int RSSI(int i) { return -40 - i; }
+  String SSID(int i) { return sim::board.nearby.at(i); }
+  int channel(int) { return 6; }
+  int encryptionType(int i) {
+    const auto &name = sim::board.nearby.at(i);
+    return name == "Cafe" || name == "Guest garden" ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
+  }
+  uint8_t *BSSID(int i) {
+    static uint8_t address[6];
+    memset(address, 0x10 + i, 6);
+    return address;
+  }
   void macAddress(uint8_t *mac) { memset(mac, 0xab, 6); }
   void softAP(const char *name, const char *password) {
     assert(!strcmp(name, "Badge-ABAB") && strlen(password) == 8);
     sim::board.hotspot = true;
+    sim::board.hotspotAt = sim::board.ms;
+  }
+  void softAPConfig(IPAddress, IPAddress, IPAddress, IPAddress, IPAddress) { assert(!sim::board.hotspot); }
+  struct { void enableDhcpCaptivePortal() { assert(sim::board.hotspot); } } AP;
+  int softAPgetStationNum() {
+    const auto &b = sim::board;
+    const uint32_t t = b.ms - b.hotspotAt;
+    return b.phoneJoins && t >= b.phoneJoins && (!b.phoneLeaves || t < b.phoneLeaves);
   }
   void softAPdisconnect(bool) { sim::board.hotspot = false; }
   IPAddress softAPIP() { return {}; }

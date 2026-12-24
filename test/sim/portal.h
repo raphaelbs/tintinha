@@ -14,46 +14,55 @@ struct DNSServer {
   void processNextRequest() {}
   void stop() {}
 };
+enum HTTPClientStatus { HC_NONE, HC_WAIT_READ };
 struct WebServer {
   explicit WebServer(int) {}
-  std::function<void()> get, post;
-  int step = 0;
-#ifdef __EMSCRIPTEN__
-  const uint32_t opened = sim::board.ms;
-  bool posted = false;
-#endif
+  std::function<void()> get, post, probe;
+  bool opened = false, posted = false;
+  uint32_t openedAt = 0;
   void on(const char *path, int method, std::function<void()> handler) {
     if (method == HTTP_GET && !strcmp(path, "/")) get = handler;
     if (method == HTTP_POST && !strcmp(path, "/save")) post = handler;
   }
-  void onNotFound(std::function<void()>) {}
-  void begin() { assert(get && post); }
+  void onNotFound(std::function<void()> handler) { probe = handler; }
+  void begin() { assert(get && post && probe); }
   void stop() {}
   void handleClient() {
-    assert(sim::board.hotspot);
-    if (++step == 1) get();
-#ifdef __EMSCRIPTEN__
-    // Leave time to see the QR code or go back before a fictional phone
-    // submits the form.
-    if (!posted && sim::board.ms - opened > 5000) {
+    auto &b = sim::board;
+    assert(b.hotspot);
+    const uint32_t t = b.ms - b.hotspotAt;
+    if (!opened) {
+      // Without a set time the phone is already there, and never shows as a station.
+      if (b.phoneJoins && (!b.phoneOpens || t < b.phoneJoins + b.phoneOpens)) return;
+      probe();
+      assert(b.submitStatus == 302);
+      b.submitStatus = 0;
+      get();
+      opened = true;
+      openedAt = b.ms;
+    } else if (!posted && b.ms - openedAt >= (b.phoneJoins ? 3000 : 1) && (!b.cityQuery.isEmpty() || !b.replies.empty())) {
       posted = true;
       post();
+      if (b.replies.size() > 1) b.replies.erase(b.replies.begin());
     }
-#else
-    if (step == 2 && !sim::board.cityQuery.isEmpty()) post();
-#endif
   }
   String arg(const char *key) {
-#ifdef __EMSCRIPTEN__
-    if (!strcmp(key, "s")) return "Guest garden";
-    if (!strcmp(key, "p") || !strcmp(key, "c")) return "";
-#endif
-    assert(!strcmp(key, "q"));
-    return sim::board.cityQuery;
+    if (!strcmp(key, "q")) return sim::board.cityQuery;
+    auto &reply = sim::board.replies.at(0);
+    return reply.count(key) ? String(reply.at(key)) : String();
   }
   void send(int status, const char *, String body) {
-    if (step == 1) sim::board.form = body;
-    else sim::board.submitStatus = status;
+    if (opened || status != 200) sim::board.submitStatus = status;
+    else sim::board.form = body;
   }
-  void sendHeader(const char *, String, bool) {}
+  void sendHeader(const char *name, String value, bool) {
+    assert(strcmp(name, "Location") || value == "http://4.3.2.1/");
+  }
+
+protected:
+  HTTPClientStatus _currentStatus = HC_NONE;
+  unsigned long _statusChange = 0;
+  struct { int available() { return 0; } } _currentClient;
+  struct { bool hasClient() { return false; } } _server;
+  void closeClient() {}
 };

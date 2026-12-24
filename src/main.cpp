@@ -4,7 +4,8 @@
 // Wi-Fi only when due, redraw only if the screen content changed, then deep
 // sleep until the next timeline tick, reminder, meeting boundary or sync.
 //
-// Buttons while asleep:  BOOT = end the current meeting or sync if free
+// Buttons while asleep:  BOOT = end the current meeting or sync if free,
+//                               or set up Wi-Fi if the badge can't connect
 //                        Hold BOOT ~1 s to stay awake for flashing
 //                        PWR  = open the menu
 #include <Arduino.h>
@@ -628,12 +629,16 @@ static Mood petMood(const View &v) {
 }
 
 // ---------------------------------------------------------------- main
+// The Wi-Fi setup also asks for the calendar link. A failed request to it leaves the network cached: that is not a Wi-Fi problem.
+bool wifiDown() { return !netCount() || !hasCalendar() || (st.fails && !st.wifiCached); }
+
 static View buildView(uint32_t now, int battPct, float vbat) {
   View v = calendarView(now);
   v.battPct = battPct;
   v.lowBatt = battPct >= 0 && vbat < LOW_BATT_V;
   v.stale = cfg.syncMin && st.lastSyncOk && now > st.lastSyncOk + STALE_AFTER_MIN * 60u &&
             (st.fails || nextSyncWindow(now) == now);  // scheduled pauses are intentional
+  v.wifiDown = v.screen != Screen::Busy && wifiDown();  // during a meeting BOOT can end it
   v.conditions = weather::at(now);
   v.period = weather::period(toLocal(now) % 86400 / 3600, v.conditions);
   holidayOn(toLocal(now) / 86400, v.holiday);
@@ -652,6 +657,9 @@ static const View *shownView(const View &v, uint32_t hash, float vbat, View &pre
   uint32_t at = v.now - v.now % 86400 + st.shownMinute * 60 + st.shownSecond;
   if (at > v.now) at -= 86400;
   previous = buildView(at, v.battPct, vbat);
+  if (viewHash(previous) == st.shownHash) return &previous;
+  // Wi-Fi may have dropped or come back in this wake.
+  previous.wifiDown = !previous.wifiDown;
   return viewHash(previous) == st.shownHash ? &previous : nullptr;
 }
 
@@ -681,13 +689,16 @@ static void showStatus(const View &v, float vbat, StatusChange change) {
   remember(v, h);
 }
 
-static void openMenu(uint32_t &now, int battPct, float vbat, bool syncing) {
+// Returns true if Wi-Fi is back and a sync should follow.
+static bool openMenu(uint32_t &now, int battPct, float vbat, bool syncing, bool wifiSetup = false) {
   const View status = buildView(now, battPct, vbat);
   View previous{};
-  runMenu(shownView(status, viewHash(status), vbat, previous), syncing);
+  const View *from = shownView(status, viewHash(status), vbat, previous);
+  const bool joined = wifiSetup ? runWifiShortcut(from) : runMenu(from, syncing);
   st.shownHash = 0;  // the menu left no status on the panel
   uiCharging = Serial.isPlugged();  // right after the wake a computer may not have answered yet
   if (rtcOk) now = rtcNow();
+  return joined;
 }
 
 // Called only after the wake press has been released. A timeout or cancel
@@ -819,7 +830,7 @@ void setup() {
   }
 
   // The menu may change settings, networks and meeting choices.
-  if (wake == Wake::PwrButton) openMenu(now, battPct, vbat, false);
+  const bool joined = wake == Wake::PwrButton && openMenu(now, battPct, vbat, false);
 
   bool bootSync = wake == Wake::BootButton;
   bool manualTap = false;
@@ -856,6 +867,7 @@ void setup() {
       delay(30);  // debounce the release before accepting a second press
       if (rtcOk) now = rtcNow();
       if (askToEndMeeting(now, battPct, vbat)) bootSync = false;
+      else if (wifiDown()) bootSync = openMenu(now, battPct, vbat, false, true);
       else manualTap = true;
     }
   }
@@ -863,7 +875,7 @@ void setup() {
   if (st.lastSyncOk && rtcOk && now >= st.nextSyncAt && cfg.syncMin) {
     st.nextSyncAt = nextSyncWindow(now);
   }
-  const bool syncDue = bootSync || wake == Wake::PowerOn || !rtcOk ||
+  const bool syncDue = bootSync || joined || wake == Wake::PowerOn || !rtcOk ||
                        st.lastSyncOk == 0 || now >= st.nextSyncAt;
   bool markShown = false;  // the panel shows the sync indicator
   if (syncDue) {
@@ -902,7 +914,7 @@ void setup() {
   }
   if (syncDue && pwrPressed && wake != Wake::PwrButton) {
     LOG("PWR pressed during sync: opening menu\n");
-    openMenu(now, battPct, vbat, markShown);
+    if (openMenu(now, battPct, vbat, markShown)) st.nextSyncAt = now;
     markShown = false;
   }
 

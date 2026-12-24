@@ -123,6 +123,7 @@ function restart() {
     nextAlarm = result.next;
     scene.weather = result.weather;
     $('sky').value = scene.weather ? scene.sky : 'off';
+    if (result.rejoined) scene.wifi = $('wifi').checked = true;
     if (result.installed) scene.update = $('update').checked = false;
   });
 }

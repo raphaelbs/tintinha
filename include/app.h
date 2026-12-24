@@ -83,13 +83,19 @@ const WifiNet &netAt(int i);
 void addNet(const char *ssid, const char *pass);
 void forgetNet(int i);
 const char *calendarUrl();  // nullptr if not set
+bool hasCalendar();
 void setCalendarUrl(const char *url);
 bool connectWifi();
+bool joinNet(int i, uint32_t timeoutMs, int32_t channel = 0, const uint8_t *bssid = nullptr);  // sets lastErr if it fails
+bool wifiDown();  // nothing set up yet, or the last sync could not join a network (main.cpp)
 void wifiOff();
 
 // Phone setup (portal.cpp): badge hotspot + QR code + web page.
-enum class SetupResult { Saved, Cancelled, TimedOut };
-SetupResult runWifiSetup();
+enum class SetupResult { Saved, Cancelled, TimedOut, NotJoined };
+// Rejoin uses a saved network instead if one is back in range. Retry follows
+// NotJoined and lets the phone return to the same hotspot.
+enum class SetupStart { New, Rejoin, Retry };
+SetupResult runWifiSetup(SetupStart start);
 SetupResult runCitySetup(String &query);
 
 enum class Chime { Meeting, Reminder };
@@ -179,6 +185,7 @@ struct Confirmation {
   bool keepWifi = false;
   Str refuse = S_CANCEL;
   bool pictured = false;  // Tintinha asks: the question goes in her speech bubble
+  uint16_t seconds = CONFIRM_S;  // how long to wait for an answer
 };
 enum class Answer { Confirm, Cancel, Timeout };
 
@@ -197,6 +204,7 @@ struct View {
   Screen screen;
   const Event *cur = nullptr, *next = nullptr;
   bool stale = false, lowBatt = false;
+  bool wifiDown = false;  // and BOOT opens the Wi-Fi setup
   int battPct = -1;
   uint32_t now = 0;
   Mood mood = Mood::Normal;
@@ -256,7 +264,9 @@ void hideMenuKeys();     // slide the button icons off a menu screen
 
 // ---------------------------------------------------------------- menu (menu.cpp)
 // `from`: what the panel shows, if known. The menu then opens without a flash.
-void runMenu(const View *from, bool syncing = false);
+// Returns true if it brought Wi-Fi back, so a sync should follow.
+bool runMenu(const View *from, bool syncing = false);
+bool runWifiShortcut(const View *from);  // the same, straight to the Wi-Fi setup
 bool pollMenuPress();
 void waitRelease();
 Answer askConfirmation(View &prompt, const View *from = nullptr, bool syncing = false, uint32_t until = 0);

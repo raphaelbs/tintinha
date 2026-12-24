@@ -163,7 +163,7 @@ static void moods() {
     prepare(featured ? "[" + meeting(at(15) - start) + "]" : "[]");
     cfg.syncMin = 30;
     saveSettings();
-    board.online = false;
+    board.calendarCode = 503;  // BOOT opens the setup instead if it was the Wi-Fi
     st.nextSyncAt = at(14);
     wake(at(14));
     checkTap(at(14, 5), sick, featured);

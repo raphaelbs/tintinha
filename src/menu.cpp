@@ -11,6 +11,7 @@
 enum class Key : uint8_t { None, Down, Up, Select, Back };
 
 static bool dirty = false;  // settings or meeting choices changed
+static bool rejoined = false;  // the badge was offline and Wi-Fi works again
 
 // Waiting for a key: light sleep, woken by a button (GPIO wake-up) or the timeout,
 // instead of polling. Same idea as InkBoy's menu_idle.c. Not while a computer is
@@ -115,10 +116,11 @@ static int move(int &cursor, Key k, int n) {
 // Keep the final choice in the view for a clean partial redraw on dismissal.
 Answer askConfirmation(View &prompt, const View *from, bool syncing, uint32_t until) {
   showPrompt(prompt, from, syncing);
-  uint32_t limit = CONFIRM_S * 1000u;
+  const uint32_t seconds = prompt.dialog->seconds;
+  uint32_t limit = seconds * 1000u;
   if (until) {
     const uint32_t now = rtcNow();
-    limit = now && now < until ? min<uint32_t>(CONFIRM_S, until - now) * 1000u : 0;
+    limit = now && now < until ? min<uint32_t>(seconds, until - now) * 1000u : 0;
   }
   const uint32_t start = millis();
   Answer result = Answer::Timeout;
@@ -688,9 +690,36 @@ static bool forgetMenu(int net) {
   return answer == Answer::Timeout;
 }
 
+// A typo should not send anyone back through the menu.
+static SetupResult setUpWifi(SetupStart start) {
+  const bool down = wifiDown();
+  for (;; start = SetupStart::Retry) {
+    const SetupResult result = runWifiSetup(start);
+    rejoined |= down && result == SetupResult::Saved;
+    if (result != SetupResult::NotJoined) return result;
+    // Allow for someone still looking at their phone.
+    Confirmation question{S_ADD_WIFI, S_NO_JOIN, netAt(0).ssid, st.lastErr, S_TRY_AGAIN, false, S_KEEP_NET, false, 60};
+    View prompt{Screen::Confirm};
+    prompt.dialog = &question;
+    prompt.battPct = uiBattPct;
+    const Answer answer = askConfirmation(prompt);
+    if (answer == Answer::Timeout) return SetupResult::TimedOut;
+    if (answer == Answer::Cancel) return SetupResult::Cancelled;
+  }
+}
+
+bool runWifiShortcut(const View *from) {
+  openMenuDisplay(from, false);
+  rejoined = false;
+  setUpWifi(SetupStart::Rejoin);
+  closeMenuDisplay();
+  input = {};
+  return rejoined;
+}
+
 static bool wifiMenu() {
   static Row rows[MAX_NETS + 2];
-  int cursor = 0;
+  int cursor = wifiDown() ? netCount() : 0;  // + Add network
   for (;;) {
     const int n = netCount();
     for (int i = 0; i < n; i++)
@@ -704,9 +733,8 @@ static bool wifiMenu() {
     if (k == Key::None) return true;
     if (k == Key::Back || (k == Key::Select && cursor == n + 1)) return false;
     if (k == Key::Select && cursor == n) {
-      const SetupResult r = runWifiSetup();
-      if (r == SetupResult::TimedOut) return true;
-      if (r == SetupResult::Saved) dirty = true;
+      if (setUpWifi(SetupStart::New) == SetupResult::TimedOut || rejoined) return true;  // leave the menu to sync
+      cursor = n == netCount() ? n : 0;  // a new network comes first
       continue;
     }
     if (k == Key::Select) {
@@ -778,15 +806,15 @@ static bool batteryScreen() {
 }
 
 // ---------------------------------------------------------------- main menu
-void runMenu(const View *from, bool syncing) {
+bool runMenu(const View *from, bool syncing) {
   waitRelease();  // ignore the press that woke us
   if (telemetry::shouldAsk()) askToShare(from, syncing);
   bool full = !openMenuDisplay(from, syncing);
   const Settings before = cfg;
   const InactiveHours previous = inactive;
   const String version = String("v") + fwVersion();
-  dirty = false;
-  int cursor = 0, step = 0;
+  dirty = rejoined = false;
+  int cursor = wifiDown() ? 1 : 0, step = 0;  // without a connection, start on Wi-Fi
   for (;;) {
     uint8_t alerting;
     const uint8_t total = meetingCount(alerting);
@@ -795,7 +823,7 @@ void runMenu(const View *from, bool syncing) {
     char pct[12] = "";
     if (uiBattPct >= 0) snprintf(pct, sizeof pct, "%d%%", uiBattPct);
     const MenuItem items[] = {
-      {S_MEETINGS, count}, {S_WIFI, st.wifiCached ? netAt(st.netIdx).ssid : nullptr},
+      {S_MEETINGS, count}, {S_WIFI, wifiDown() ? tr(S_OFFLINE) : st.wifiCached ? netAt(st.netIdx).ssid : nullptr},
       {S_SETTINGS}, {S_UPDATES, tr(cfg.autoUpdate ? S_AUTOMATIC : S_OFF)},
       {S_INFO, version.c_str()}, {S_BATTERY, pct}, {S_EXIT}
     };
@@ -830,4 +858,5 @@ void runMenu(const View *from, bool syncing) {
     st.nextSyncAt = cfg.syncMin ? 0 : UINT32_MAX;
   closeMenuDisplay();
   input = {};
+  return rejoined;
 }

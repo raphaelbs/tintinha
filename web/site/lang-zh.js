@@ -203,6 +203,7 @@ export default {
   'Check': '检查',
   'End call': '结束会议',
   'USB mode': 'USB 模式',
+  'Wi-Fi': 'Wi-Fi',
   'Install': '安装',
   'Not now': '以后再说',
   'Forget': '忘记',
@@ -228,7 +229,7 @@ export default {
   'It’s Christmas morning. The language in the badge settings also sets the holiday calendar.': '今天是元旦。胸牌设置中的语言也决定节日日历。',
   'Drag the battery slider down to zero under Device to see the charging prompt.': '在设备中把电量拖到零，查看充电提示。',
   'Open Battery on the badge to see the charge history.': '在胸牌上打开电池，查看充电记录。',
-  'Tap Bip to test a failed connection. Cached meetings stay on the badge.': '点按 Bip 测试连接失败，已缓存的会议仍会保留。',
+  'Tap Bip: the connection fails and the button becomes a shortcut. Tap it again to set up Wi-Fi with a fictional phone.': '点按 Bip：连接会失败，按钮随即变成快捷方式。再点一次，用虚拟手机设置 Wi-Fi。',
   'Tap Bip to check for a fictional update. Pop switches between Install and Not now, and Bip confirms.': '点按 Bip 检查虚拟更新。Pop 在安装和以后再说之间切换，Bip 确认。',
   // The start page.
   'Tintinha · Your next meeting, right on your desk': 'Tintinha · 下一个会议，就在桌上',

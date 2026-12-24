@@ -77,7 +77,7 @@ export function scenario(name) {
       break;
     case 'offline':
       device.wifi = false;
-      tip = 'Tap Bip to test a failed connection. Cached meetings stay on the badge.';
+      tip = 'Tap Bip: the connection fails and the button becomes a shortcut. Tap it again to set up Wi-Fi with a fictional phone.';
       break;
     case 'upgrade':
       device.update = true;

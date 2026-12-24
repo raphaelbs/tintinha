@@ -203,6 +203,7 @@ export default {
   'Check': 'Verificar',
   'End call': 'Encerrar',
   'USB mode': 'Modo USB',
+  'Wi-Fi': 'Wi-Fi',
   'Install': 'Instalar',
   'Not now': 'Agora não',
   'Forget': 'Esquecer',
@@ -228,7 +229,7 @@ export default {
   'It’s Christmas morning. The language in the badge settings also sets the holiday calendar.': 'É manhã de Natal. O idioma nos ajustes do crachá também define os feriados.',
   'Drag the battery slider down to zero under Device to see the charging prompt.': 'Em Aparelho, leve a bateria até zero para ver o pedido de carga.',
   'Open Battery on the badge to see the charge history.': 'Abra Bateria no crachá para ver o histórico de carga.',
-  'Tap Bip to test a failed connection. Cached meetings stay on the badge.': 'Toque em Bip para testar uma conexão que falha. As reuniões salvas continuam no crachá.',
+  'Tap Bip: the connection fails and the button becomes a shortcut. Tap it again to set up Wi-Fi with a fictional phone.': 'Toque em Bip: a conexão falha e o botão vira um atalho. Toque de novo para configurar o Wi-Fi com um celular fictício.',
   'Tap Bip to check for a fictional update. Pop switches between Install and Not now, and Bip confirms.': 'Toque em Bip para procurar uma atualização fictícia. Pop alterna entre Instalar e Agora não, e Bip confirma.',
   // The start page.
   'Tintinha · Your next meeting, right on your desk': 'Tintinha · Sua próxima reunião, em cima da mesa',

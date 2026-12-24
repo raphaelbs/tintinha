@@ -24,6 +24,7 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(CANCEL,        "Cancel", "Cancelar", "Cancelar", "Annuler", "Abbrechen", "取消") \
   X(NO_TITLE,      "(no title)", "(sem título)", "(sin título)", "(sans titre)", "(ohne Titel)", "（无标题）") \
   X(OFFLINE,       "Offline", "Sem rede", "Sin red", "Hors ligne", "Offline", "离线") \
+  X(BIP_WIFI,      "Bip: Wi-Fi", "Bip: Wi-Fi", "Bip: Wi-Fi", "Bip : Wi-Fi", "Bip: WLAN", "Bip：Wi-Fi") \
   X(LOW_BATT,      "Low", "Fraca", "Baja", "Faible", "Niedrig", "电量低") \
   X(SYNCING,       "Syncing...", "Sincronizando", "Sincronizando", "Synchro...", "Sync läuft", "同步中...") \
   X(SYNC_FIRST,    "Let me", "Deixa", "¡A", "Fais", "Mal", "我来") \
@@ -31,6 +32,7 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(TOMORROW,      "Tomorrow", "Amanhã", "Mañana", "Demain", "Morgen", "明天") \
   X(CANT_SYNC,     "Can't sync", "Sem sincronia", "Sin sincronizar", "Synchro échouée", "Sync fehlgeschlagen", "无法同步") \
   X(PRESS_BOOT,    "Press Bip (top button) to retry.", "Aperte Bip (botão de cima) e tente de novo.", "Pulsa Bip (botón de arriba) para reintentar.", "Appuie sur Bip (en haut) pour réessayer.", "Bip (obere Taste) drücken: neuer Versuch.", "按 Bip（上方按钮）重试。") \
+  X(PRESS_WIFI,    "Press Bip (top button) to set up Wi-Fi.", "Aperte Bip (botão de cima) e configure o Wi-Fi.", "Pulsa Bip (arriba) para configurar el Wi-Fi.", "Appuie sur Bip (en haut) pour régler le Wi-Fi.", "Bip (oben) drücken, um WLAN einzurichten.", "按 Bip（上方按钮）设置 Wi-Fi。") \
   X(CHARGE_ME,     "Charge me", "Me carregue", "Cárgame", "Recharge-moi", "Lade mich", "请充电") \
   X(BATT_EMPTY,    "Battery is almost empty.", "A bateria está quase vazia.", "La batería está casi vacía.", "La batterie est presque vide.", "Der Akku ist fast leer.", "电池电量即将耗尽。") \
   X(PRESS_AFTER,   "Press a button after charging.", "Aperte um botão depois de carregar.", "Pulsa un botón tras cargar.", "Appuie sur un bouton après la charge.", "Nach dem Laden Taste drücken.", "充电后按任意键。") \
@@ -185,8 +187,8 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(E_NO_NET_WIFI, "No internet on this Wi-Fi", "Sem internet neste Wi-Fi", "Sin internet en este Wi-Fi", "Pas d'internet sur ce Wi-Fi", "Kein Internet in diesem WLAN", "此 Wi-Fi 无法上网") \
   X(E_DNS,         "No internet (DNS)", "Sem internet (DNS)", "Sin internet (DNS)", "Pas d'internet (DNS)", "Kein Internet (DNS)", "无法上网（DNS）") \
   X(E_HTML,        "Got HTML: check access", "Veio HTML: confira o acesso", "Llegó HTML: revisa el acceso", "HTML reçu : vérifie l'accès", "HTML erhalten: Zugriff prüfen", "收到 HTML：请检查权限") \
-  X(E_NO_LINK,     "No calendar link: Menu > Wi-Fi", "Sem link da agenda: Menu > Wi-Fi", "Sin enlace: Menú > Wi-Fi", "Pas de lien : Menu > Wi-Fi", "Kein Kalenderlink: Menü > WLAN", "无日历链接：菜单 > Wi-Fi") \
-  X(E_NO_WIFI,     "No Wi-Fi saved: Menu > Wi-Fi", "Nenhum Wi-Fi salvo: Menu > Wi-Fi", "Ningún Wi-Fi guardado: Menú > Wi-Fi", "Aucun Wi-Fi : Menu > Wi-Fi", "Kein WLAN gespeichert: Menü > WLAN", "未保存 Wi-Fi：菜单 > Wi-Fi") \
+  X(E_NO_LINK,     "No calendar link yet", "Sem link da agenda", "Sin enlace del calendario", "Pas de lien d'agenda", "Kein Kalenderlink", "尚无日历链接") \
+  X(E_NO_WIFI,     "No Wi-Fi saved yet", "Nenhum Wi-Fi salvo", "Ningún Wi-Fi guardado", "Aucun Wi-Fi enregistré", "Kein WLAN gespeichert", "尚未保存 Wi-Fi") \
   X(E_WRONG_PASS,  "Wi-Fi: wrong password?", "Wi-Fi: senha errada?", "Wi-Fi: ¿contraseña incorrecta?", "Wi-Fi : mauvais mot de passe ?", "WLAN: falsches Passwort?", "Wi-Fi：密码错误？") \
   X(E_NONE_NEAR,   "No saved Wi-Fi nearby", "Nenhum Wi-Fi salvo por perto", "Ningún Wi-Fi guardado cerca", "Aucun Wi-Fi connu à portée", "Kein bekanntes WLAN in der Nähe", "附近没有已保存的 Wi-Fi") \
   X(E_NOT_FOUND,   "Network not found", "Rede não encontrada", "Red no encontrada", "Réseau introuvable", "Netz nicht gefunden", "未找到网络") \
@@ -196,22 +198,31 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(LOOKING_1,     "Looking for nearby", "Procurando redes", "Buscando redes", "Recherche des réseaux", "Suche WLANs", "正在搜索") \
   X(LOOKING_2,     "networks...", "por perto...", "cercanas...", "à proximité...", "in der Nähe...", "附近的网络...") \
   X(SCAN_PHONE,    "Scan with your phone", "Escaneie com o celular", "Escanea con tu móvil", "Scanne avec ton téléphone", "Mit dem Handy scannen", "用手机扫描") \
+  X(JOIN_HOTSPOT,  "to join %s", "e entre em %s", "y únete a %s", "et rejoins %s", "und %s beitreten", "加入 %s") \
+  X(PHONE_JOINED,  "Phone connected!", "Celular conectado!", "¡Móvil conectado!", "Téléphone connecté !", "Handy verbunden!", "手机已连接！") \
+  X(PAGE_OPENS,    "The page opens by itself.", "A página abre sozinha.", "La página se abre sola.", "La page s'ouvre seule.", "Die Seite öffnet sich.", "页面会自动打开。") \
+  X(NOT_OPEN,      "If it doesn't, scan this", "Se não abrir, escaneie", "Si no se abre, escanea", "Sinon, scanne ce code", "Falls nicht: scannen", "没有打开？请扫描") \
+  X(DATA_OFF_1,    "No page? Turn off", "Não abriu? Desligue", "¿No se abre? Apaga", "Rien ? Coupe les données", "Keine Seite? Mobile", "没有打开？请关闭") \
+  X(DATA_OFF_2,    "mobile data and scan", "os dados móveis e escaneie", "los datos móviles y escanea", "mobiles, puis scanne", "Daten aus und scannen", "移动数据后再扫描") \
   X(OR_OPEN,       "or open %s", "ou abra %s", "o abre %s", "ou ouvre %s", "oder %s öffnen", "或打开 %s") \
   X(TESTING,       "Testing %s...", "Testando %s...", "Probando %s...", "Test de %s...", "Teste %s...", "正在测试 %s...") \
   X(CONNECTED_TO,  "Connected to %s", "Conectado a %s", "Conectado a %s", "Connecté à %s", "Verbunden mit %s", "已连接到 %s") \
-  X(SAVED_NO_JOIN, "Saved, but could not join %s", "Salva, mas não conectou em %s", "Guardada, pero no se unió a %s", "Enregistré, mais échec sur %s", "Gespeichert, aber %s geht nicht", "已保存，但无法连接 %s") \
-  X(IT_IS_SAVED,   "It is saved.", "Está salva.", "Está guardada.", "Il est enregistré.", "Es ist gespeichert.", "已保存。") \
+  X(NO_JOIN,       "Couldn't connect", "Não conectou", "No se conectó", "Connexion échouée", "Keine Verbindung", "无法连接") \
+  X(TRY_AGAIN,     "Try again", "Tentar de novo", "Reintentar", "Réessayer", "Nochmal", "重试") \
+  X(KEEP_NET,      "Keep it saved", "Manter salva", "Dejar guardada", "Garder ce réseau", "Behalten", "仍然保留") \
   /* Wi-Fi setup: page on the phone */ \
-  X(W_TITLE,       "Add a Wi-Fi network", "Adicionar uma rede Wi-Fi", "Añadir una red Wi-Fi", "Ajouter un réseau Wi-Fi", "WLAN hinzufügen", "添加 Wi-Fi 网络") \
+  X(W_TITLE,       "Choose your Wi-Fi", "Escolha o seu Wi-Fi", "Elige tu Wi-Fi", "Choisis ton Wi-Fi", "Wähle dein WLAN", "选择你的 Wi-Fi") \
   X(W_NETWORK,     "Network", "Rede", "Red", "Réseau", "Netzwerk", "网络") \
-  X(W_PICK,        "Pick or type a name", "Escolha ou digite o nome", "Elige o escribe un nombre", "Choisis ou tape un nom", "Auswählen oder Namen eingeben", "选择或输入名称") \
+  X(W_NAME,        "Network name", "Nome da rede", "Nombre de la red", "Nom du réseau", "Name des Netzwerks", "网络名称") \
+  X(W_OTHER,       "Another network", "Outra rede", "Otra red", "Autre réseau", "Anderes Netzwerk", "其他网络") \
+  X(W_SHOW,        "Show password", "Mostrar senha", "Mostrar contraseña", "Afficher le mot de passe", "Passwort anzeigen", "显示密码") \
   X(W_PASSWORD,    "Password", "Senha", "Contraseña", "Mot de passe", "Passwort", "密码") \
   X(W_OPEN_NET,    "Empty for open networks", "Vazio para redes abertas", "Vacío para redes abiertas", "Vide pour les réseaux ouverts", "Leer bei offenen Netzen", "开放网络请留空") \
   X(W_CAL_LINK,    "Calendar link", "Link da agenda", "Enlace del calendario", "Lien de l'agenda", "Kalenderlink", "日历链接") \
   X(W_OPTIONAL,    "(optional)", "(opcional)", "(opcional)", "(facultatif)", "(optional)", "（可选）") \
   X(W_KEEP_LINK,   "Leave empty to keep the current one", "Vazio mantém o atual", "Vacío para mantener el actual", "Vide pour garder l'actuel", "Leer lassen, um den aktuellen zu behalten", "留空则保留当前链接") \
   X(W_LINK_HINT,   "Apps Script web app URL ending in ?t=TOKEN", "URL do app da web do Apps Script terminando em ?t=TOKEN", "URL de la app web de Apps Script que termina en ?t=TOKEN", "URL de l'appli web Apps Script finissant par ?t=TOKEN", "URL der Apps-Script-Web-App, endet auf ?t=TOKEN", "以 ?t=TOKEN 结尾的 Apps Script 网页应用网址") \
-  X(W_SAVE,        "Save", "Salvar", "Guardar", "Enregistrer", "Speichern", "保存") \
+  X(W_CONNECT,     "Connect", "Conectar", "Conectar", "Connecter", "Verbinden", "连接") \
   X(W_FOOTER,      "2.4 GHz networks only. Wi-Fi with a login page (hotels) or a username (corporate) won't work: use your phone's hotspot instead.", "Só redes de 2,4 GHz. Wi-Fi com página de login (hotéis) ou usuário (empresas) não funciona: use o roteador do celular.", "Solo redes de 2,4 GHz. Las Wi-Fi con página de acceso (hoteles) o usuario (empresas) no funcionan: usa el punto de acceso del móvil.", "Réseaux 2,4 GHz uniquement. Les Wi-Fi avec page de connexion (hôtels) ou identifiant (entreprises) ne marchent pas : utilise le partage de connexion du téléphone.", "Nur 2,4-GHz-Netze. WLANs mit Anmeldeseite (Hotels) oder Benutzername (Firmen) gehen nicht: nimm den Hotspot deines Handys.", "仅支持 2.4 GHz 网络。需要登录页面（酒店）或用户名（公司）的 Wi-Fi 无法使用，请改用手机热点。") \
   X(W_CHECK,       "Check the fields", "Confira os campos", "Revisa los campos", "Vérifie les champs", "Eingaben prüfen", "请检查输入") \
   X(W_CHECK_TEXT,  "The name must be 1-32 characters and the password 8-63 (or empty for an open network).", "O nome precisa ter de 1 a 32 caracteres e a senha de 8 a 63 (ou vazia para rede aberta).", "El nombre debe tener de 1 a 32 caracteres y la contraseña de 8 a 63 (o vacía si la red es abierta).", "Le nom doit faire 1 à 32 caractères et le mot de passe 8 à 63 (ou vide pour un réseau ouvert).", "Der Name braucht 1-32 Zeichen und das Passwort 8-63 (oder leer bei offenem Netz).", "名称须为 1-32 个字符，密码须为 8-63 个字符（开放网络可留空）。") \

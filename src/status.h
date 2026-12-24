@@ -209,9 +209,16 @@ static void drawPetView(const View &v) {
   display.fillScreen(WHT);
   const int power = drawPower(3);
   textColor(BLK);
-  if (v.stale || v.lowBatt) {
+  useFont(Font::Compact);
+  if (v.wifiDown) {  // looks like a button, since BOOT now opens the Wi-Fi setup
+    const String label = fit(tr(S_BIP_WIFI), power - 90);
+    display.fillRoundRect(78, 1, textWidth(label.c_str()) + 9, 14, 4, BLK);
+    textColor(WHT);
+    at(83, 11);
+    put(label);
+    textColor(BLK);
+  } else if (v.stale || v.lowBatt) {
     const String warning = String("! ") + tr(v.stale ? S_OFFLINE : S_LOW_BATT);
-    useFont(Font::Compact);
     at(78, 11);
     put(fit(warning.c_str(), power - 81));
   }

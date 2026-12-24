@@ -459,10 +459,31 @@ async function visit(browser, url) {
   assert.match(await p.textContent('#notice'), /No need to scan/);
   await press('b', 'Select', 'Down');
   await press('b', 'Cancel', 'Cancel');
-  await jobs('Wait', 'Wait');              // the fictional phone answered
-  await jobs('Back', 'Back');
+  await jobs('Wait', 'Wait');              // the fictional phone joined
+  await jobs('Cancel', 'Cancel');          // second QR code
+  await jobs('Wait', 'Wait');              // and answered
+  await jobs('Select', 'Down');            // back on the list by itself
   await check();
   console.log('PASS network prompts, QR explanation, going back and the fictional phone');
+
+  await preset('offline');
+  await press('b', 'Wi-Fi', 'Menu');       // the sync fails and Bip becomes the shortcut
+  await p.waitForSelector('[data-state="sleep"]');
+  await press('p', 'Open', 'Down');        // the menu starts on Wi-Fi, with + Add network selected
+  await press('b', 'Select', 'Down');
+  await press('b', 'Cancel', 'Cancel');
+  await press('b', 'Select', 'Down');
+  await press('BB', 'Wi-Fi', 'Menu');
+  await p.waitForSelector('[data-state="sleep"]');
+  await press('b', 'Cancel', 'Cancel');
+  await jobs('Wait', 'Wait');              // the phone joins
+  await jobs('Cancel', 'Cancel');
+  await jobs('Wait', 'Menu');              // joined, and already syncing
+  await jobs('Sync', 'Menu');
+  await p.waitForSelector('[data-state="sleep"]');
+  assert(await p.evaluate(() => log.sleeps.at(-1).rejoined && !log.sleeps.at(-1).error && document.querySelector('#wifi').checked));
+  await check();
+  console.log('PASS offline Bip shortcut and menu, back online after the setup');
 
   await preset('morning');
   await press('pbb');                      // ignore the first meeting

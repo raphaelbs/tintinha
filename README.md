@@ -60,7 +60,7 @@ Try the **Sleeping** scenario and tap **Bip**. The calendar lands on her face li
 | --- | --- | --- |
 | Tap **Pop** | Open the menu | Move down |
 | Hold **Pop** | Open the menu | Move up |
-| Tap **Bip** | Sync and check for firmware while free, or ask to finish the current meeting | Select |
+| Tap **Bip** | Sync and check for firmware while free, set up Wi-Fi while offline, or ask to finish the current meeting | Select |
 | Hold **Bip** | Enter USB mode for up to 60 seconds. Tap either button to leave | Go back |
 
 ### A 10 AM meeting

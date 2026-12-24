@@ -17,14 +17,19 @@ using sim::Frame;
 using sim::Press;
 
 void loadNetworks() {}
-int netCount() { return board.network < 0 ? 0 : 2; }
+static WifiNet added{};
+static String joining;  // every network tried by the Wi-Fi setup
+static bool noNetworks = false, noCalendar = false;
+int netCount() { return noNetworks ? 0 : added.ssid[0] ? 3 : 2; }
 const WifiNet &netAt(int i) {
-  static const WifiNet nets[] = {{"Home-test", "pw-test"}, {"Office-test", "pw-test"}};
-  assert(i >= 0 && i < netCount());
-  return nets[i];
+  static const WifiNet saved[] = {{"Home-test", "pw-test"}, {"Office-test", "pw-test"}};
+  if (added.ssid[0] && !i--) return added;
+  assert(i >= 0 && i < 2);
+  return saved[i];
 }
 void forgetNet(int i) { board.forgotten = i; }
-const char *calendarUrl() { return "https://example.invalid/?t=test"; }
+const char *calendarUrl() { return noCalendar ? nullptr : "https://example.invalid/?t=test"; }
+bool hasCalendar() { return calendarUrl(); }
 static Frame atWifiStart;
 bool connectWifi() {
   assert(!board.hotspot);
@@ -32,15 +37,31 @@ bool connectWifi() {
   board.connections++;
   delay(board.networkDelay);
   board.wifiActive = board.online;
-  if (board.network >= 0) {
-    st.wifiCached = board.online;
-    if (board.online) st.netIdx = board.network;
-  }
+  st.wifiCached = board.online;
+  if (board.online && board.network >= 0) st.netIdx = board.network;
   return board.online;
 }
 void wifiOff() { board.wifiActive = false; }
-void addNet(const char *, const char *) { assert(false && "unexpected network change"); }
-void setCalendarUrl(const char *) { assert(false && "unexpected calendar change"); }
+void addNet(const char *ssid, const char *pass) {
+  assert(!board.replies.empty() && "unexpected network change");
+  strlcpy(added.ssid, ssid, sizeof added.ssid);
+  strlcpy(added.pass, pass, sizeof added.pass);
+  st.wifiCached = noNetworks = false;
+}
+bool joinNet(int i, uint32_t, int32_t, const uint8_t *) {
+  assert(!board.hotspot);
+  joining += String(netAt(i).ssid) + "/" + netAt(i).pass + " ";
+  delay(1000);
+  const bool ok = strcmp(netAt(i).pass, "wrong password");
+  st.wifiCached = board.wifiActive = ok;
+  st.netIdx = i;
+  if (!ok) setErr("%s", tr(S_E_PASS));
+  return ok;
+}
+void setCalendarUrl(const char *url) {
+  assert(!strcmp(url, "https://script.google.com/x?t=1"));
+  noCalendar = false;
+}
 
 constexpr uint32_t start = 1797858000;  // Monday 10:00 in UTC-3
 constexpr int boot = PIN_BTN_BOOT, pwr = PIN_BTN_PWR, alarm = PIN_RTC_INT;
@@ -156,6 +177,12 @@ static bool lit(const Frame &f, int x, int y) {
 // minute advances the scale. Everything above the pin must stay put.
 static bool sameAboveTimeline(const Frame &a, const Frame &b) {
   return !memcmp(a.data(), b.data(), 164 * 25);
+}
+
+// After losing Wi-Fi, only the top line changes to say that BOOT opens its setup.
+static bool onlyAddsHint(const Frame &before, const Frame &after) {
+  constexpr int top = 15 * 25;
+  return memcmp(before.data(), after.data(), top) && !memcmp(before.data() + top, after.data() + top, 5000 - top);
 }
 
 // The ink drops beside the buttons, with their white rim.
@@ -1129,7 +1156,7 @@ static void bootFeedback() {
     board.online = false;
     const auto last = board.panel;
     wake(start - 570, boot, {{boot, 0}});
-    assert(st.fails == 1 && board.panel == last && board.holds.size() == 1);
+    assert(st.fails == 1 && onlyAddsHint(last, board.panel) && board.holds.size() == 1);
     assert(!uiSyncing && atWifiStart != last);
   }
   init("[" + meeting(0) + "]");
@@ -1904,6 +1931,7 @@ static void menuUpdate() {
 #include "sync_cases.h"
 #include "update_cases.h"
 #include "telemetry_cases.h"
+#include "wifi_cases.h"
 
 int main(int argc, char **argv) {
   output = argc > 1 ? argv[1] : nullptr;
@@ -1977,6 +2005,12 @@ int main(int argc, char **argv) {
   telemetryTest::privacy();
   telemetryTest::menu();
   menuUpdate();
+  wifiTest::hint();
+  wifiTest::phone();
+  wifiTest::rejoin();
+  wifiTest::menu();
+  wifiTest::firstSetup();
+  wifiTest::languages();
   if (sim::trace && fclose(sim::trace)) return EXIT_FAILURE;
   printf("PASS  %zu motion scans including HOLD match the GFX buffer and stay on target after landing\n",
          sim::checkedScans);

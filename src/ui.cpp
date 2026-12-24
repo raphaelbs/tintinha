@@ -504,6 +504,7 @@ uint32_t viewHash(const View &v) {
   uint32_t h = 2166136261u;
   h = fnv(h, &v.screen, 1);
   h = fnv(h, &v.stale, 1);
+  h = fnv(h, &v.wifiDown, 1);
   h = fnv(h, &v.lowBatt, 1);
   h = fnv(h, &cfg.showTitles, 1);
   h = fnv(h, &cfg.lang, 1);
@@ -650,7 +651,7 @@ static void drawView(const View &v, int keyPose = MOTION_STEPS) {
     case Screen::Free:
     case Screen::Busy: drawPetView(v); break;
     case Screen::Confirm: drawPrompt(v); break;
-    case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(S_PRESS_BOOT)); break;
+    case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(v.wifiDown ? S_PRESS_WIFI : S_PRESS_BOOT)); break;
     case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;
     case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;
   }
@@ -979,7 +980,7 @@ void drawLines(const char *title, const char *const *lines, int n, bool full) {
 void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full) {
   static uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(8)], tmp[qrcodegen_BUFFER_LEN_FOR_VERSION(8)];
   const bool ok = qrcodegen_encodeText(qrText, tmp, qr, qrcodegen_Ecc_LOW, 1, 8, qrcodegen_Mask_AUTO, true);
-  presentScreen('q', title, nullptr, full, [&] {
+  presentScreen('q', qrText, nullptr, full, [&] {
     display.fillScreen(GxEPD_WHITE);
     drawHeader(title);
     int bottom = HEADER_H + 4;
@@ -993,8 +994,11 @@ void drawQrScreen(const char *title, const char *qrText, const char *const *line
       bottom = y0 + px;
     }
     textColor(GxEPD_BLACK);
-    useFont(Font::Regular);
-    for (int i = 0; i < n; i++) printCentered(lines[i], bottom + 20 + i * 20);
+    for (int i = 0; i < n; i++) {
+      fitFont(lines[i], Font::Regular, Font::Small, 192);
+      if (textWidth(lines[i]) > 192) useFont(Font::Compact);
+      printCentered(lines[i], bottom + 20 + i * 20);
+    }
   });
 }
 

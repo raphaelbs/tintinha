@@ -280,9 +280,9 @@ static void inactiveHours() {
 }
 
 static void sleepyBoot() {
-  init("[" + meeting(at(24, 50) - start) + "]");
-  withWeather();
   for (auto motion : {Motion::On, Motion::Off}) {
+    init("[" + meeting(at(24, 50) - start) + "]");
+    withWeather();
     cfg.motion = motion;
     saveSettings();
     for (int hour : {23, 24}) {
@@ -293,7 +293,8 @@ static void sleepyBoot() {
       board.online = hour == 23;
       board.networkDelay = 1750;
       wake(now + 5, boot, {{boot, 0}});
-      assert(board.panel == sleeping && !board.fullRefreshes && board.holds.empty());
+      assert(board.online ? board.panel == sleeping : onlyAddsHint(sleeping, board.panel));
+      assert(!board.fullRefreshes && board.holds.empty());
       assert(board.frames.size() == 2 + CLEAN_FRAMES && atWifiStart == board.frames[0]);
       assert(atWifiStart != sleeping && !uiSyncing && board.tones.empty());
       checkSyncChange(sleeping, atWifiStart, hour == 24);

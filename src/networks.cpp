@@ -88,10 +88,14 @@ const char *calendarUrl() {
   return calUrl;
 }
 
+bool hasCalendar() { return calendarUrl(); }
+
 void setCalendarUrl(const char *url) {
   strlcpy(calUrl, url, sizeof calUrl);
   saveNetworks();
 }
+
+static wl_status_t failure = WL_DISCONNECTED;  // before tryNet disconnects
 
 static bool tryNet(int i, int32_t channel, const uint8_t *bssid, uint32_t timeoutMs) {
   LOG("Wi-Fi: trying %s (ch %ld)\n", nets[i].ssid, channel);
@@ -106,6 +110,7 @@ static bool tryNet(int i, int32_t channel, const uint8_t *bssid, uint32_t timeou
     st.wifiCached = true;
     return true;
   }
+  failure = WiFi.status();
   WiFi.disconnect();
   delay(50);
   return false;
@@ -155,6 +160,14 @@ bool connectWifi() {
   }
 
   setErr("%s", tr(nc ? S_E_WRONG_PASS : S_E_NONE_NEAR));
+  return false;
+}
+
+bool joinNet(int i, uint32_t timeoutMs, int32_t channel, const uint8_t *bssid) {
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_STA);
+  if (tryNet(i, channel, bssid, timeoutMs)) return true;
+  setErr("%s", tr(failure == WL_NO_SSID_AVAIL ? S_E_NOT_FOUND : S_E_PASS));
   return false;
 }
 
