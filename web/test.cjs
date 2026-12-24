@@ -460,6 +460,7 @@ async function visit(browser, url) {
   await press('pbb');                      // ignore the first meeting
   await press('B');
   await press('B', 'Sync', 'Menu');
+  await p.waitForSelector('[data-state="sleep"]');  // the label comes before the drawing
   const ignored = await pixels(p);
   await preset('morning');
   assert(!ignored.equals(await pixels(p)), 'A preset restores its meetings');

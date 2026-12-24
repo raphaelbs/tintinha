@@ -221,7 +221,7 @@ export default {
   'Turn on sound and advance to 09:59 to hear the one-minute reminder.': 'Active le son et avance à 09:59 pour entendre le rappel d’une minute.',
   'Three meetings in a row. Look closely at the flower on the desk.': 'Trois réunions à la suite. Regarde bien la fleur sur le bureau.',
   'End the first meeting with Bip. The second one is still in progress.': 'Termine la première réunion avec Bip. La deuxième continue.',
-  'Tap Bip to wake Tintinha for a sleepy calendar check.': 'Touche Bip pour réveiller Tintinha, qui regardera l’agenda à moitié endormie.',
+  'Tap Bip to sync. Tintinha naps on under the calendar.': 'Touche Bip pour synchroniser. Tintinha continue sa sieste sous le calendrier.',
   'Turn off Wi-Fi under Device. Advance five minutes to test a cached reminder during inactive hours.': 'Coupe le Wi-Fi dans Appareil. Avance de cinq minutes pour tester un rappel enregistré pendant les heures creuses.',
   'A quiet Friday afternoon. Tintinha is ready for the weekend.': 'Un vendredi après-midi tranquille. Tintinha est prête pour le week-end.',
   'It’s Christmas morning. The language in the badge settings also sets the holiday calendar.': 'C’est le matin de Noël. La langue du badge définit aussi les jours fériés.',

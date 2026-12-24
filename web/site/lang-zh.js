@@ -221,7 +221,7 @@ export default {
   'Turn on sound and advance to 09:59 to hear the one-minute reminder.': '打开声音并前进到 09:59，即可听到一分钟提醒。',
   'Three meetings in a row. Look closely at the flower on the desk.': '连续三个会议。仔细看看桌上的花。',
   'End the first meeting with Bip. The second one is still in progress.': '用 Bip 结束第一个会议，第二个仍在进行。',
-  'Tap Bip to wake Tintinha for a sleepy calendar check.': '点按 Bip 唤醒 Tintinha，让她睡眼惺忪地看看日历。',
+  'Tap Bip to sync. Tintinha naps on under the calendar.': '点按 Bip 同步，Tintinha 会盖着日历继续打盹。',
   'Turn off Wi-Fi under Device. Advance five minutes to test a cached reminder during inactive hours.': '在设备中关闭 Wi-Fi，再前进五分钟，测试休息时段的缓存提醒。',
   'A quiet Friday afternoon. Tintinha is ready for the weekend.': '安静的周五下午，Tintinha 准备好过周末了。',
   'It’s Christmas morning. The language in the badge settings also sets the holiday calendar.': '今天是元旦。胸牌设置中的语言也决定节日日历。',
