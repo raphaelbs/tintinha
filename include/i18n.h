@@ -2,7 +2,7 @@
 //
 // Columns: English, Português (Brasil), Español, Français, Deutsch, 中文 (简体).
 // Strings are UTF-8. printf-style placeholders must stay in the same order in every
-// language. To add a language: append a column to every row, a name to LANG_NAMES
+// language. \1 draws the symbol of the upper button. To add a language: append a column to every row, a name to LANG_NAMES
 // and a day-name row in i18n.cpp, and bump LANG_COUNT.
 #pragma once
 #include <stdint.h>
@@ -24,15 +24,18 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(CANCEL,        "Cancel", "Cancelar", "Cancelar", "Annuler", "Abbrechen", "取消") \
   X(NO_TITLE,      "(no title)", "(sem título)", "(sin título)", "(sans titre)", "(ohne Titel)", "（无标题）") \
   X(OFFLINE,       "Offline", "Sem rede", "Sin red", "Hors ligne", "Offline", "离线") \
-  X(BIP_WIFI,      "Bip: Wi-Fi", "Bip: Wi-Fi", "Bip: Wi-Fi", "Bip : Wi-Fi", "Bip: WLAN", "Bip：Wi-Fi") \
   X(LOW_BATT,      "Low", "Fraca", "Baja", "Faible", "Niedrig", "电量低") \
   X(SYNCING,       "Syncing...", "Sincronizando", "Sincronizando", "Synchro...", "Sync läuft", "同步中...") \
   X(SYNC_FIRST,    "Let me", "Deixa", "¡A", "Fais", "Mal", "我来") \
   X(SYNC_LAST,     "look!", "eu ver!", "ver!", "voir !", "sehen!", "看看！") \
   X(TOMORROW,      "Tomorrow", "Amanhã", "Mañana", "Demain", "Morgen", "明天") \
   X(CANT_SYNC,     "Can't sync", "Sem sincronia", "Sin sincronizar", "Synchro échouée", "Sync fehlgeschlagen", "无法同步") \
-  X(PRESS_BOOT,    "Press Bip (top button) to retry.", "Aperte Bip (botão de cima) e tente de novo.", "Pulsa Bip (botón de arriba) para reintentar.", "Appuie sur Bip (en haut) pour réessayer.", "Bip (obere Taste) drücken: neuer Versuch.", "按 Bip（上方按钮）重试。") \
-  X(PRESS_WIFI,    "Press Bip (top button) to set up Wi-Fi.", "Aperte Bip (botão de cima) e configure o Wi-Fi.", "Pulsa Bip (arriba) para configurar el Wi-Fi.", "Appuie sur Bip (en haut) pour régler le Wi-Fi.", "Bip (oben) drücken, um WLAN einzurichten.", "按 Bip（上方按钮）设置 Wi-Fi。") \
+  X(PRESS_BOOT,    "Press \1 (top) to retry.", "Aperte \1 (em cima) e tente de novo.", "Pulsa \1 (arriba) para reintentar.", "Appuie sur \1 (en haut) pour réessayer.", "\1 (oben) drücken: neuer Versuch.", "按 \1（上方）重试。") \
+  X(PRESS_WIFI,    "Press \1 (top) to set up Wi-Fi.", "Aperte \1 (em cima) e configure o Wi-Fi.", "Pulsa \1 (arriba) para configurar el Wi-Fi.", "Appuie sur \1 (en haut) pour régler le Wi-Fi.", "\1 (oben) drücken, um WLAN einzurichten.", "按 \1（上方）设置 Wi-Fi。") \
+  X(KEY_OPEN,      "Open", "Abrir", "Abrir", "Ouvrir", "Öffnen", "打开") \
+  X(KEY_SELECT,    "Select", "Escolher", "Elegir", "Choisir", "Wählen", "选择") \
+  X(KEY_DOWN,      "Down", "Descer", "Bajar", "Descendre", "Runter", "向下") \
+  X(KEY_MENU,      "Menu", "Menu", "Menú", "Menu", "Menü", "菜单") \
   X(CHARGE_ME,     "Charge me", "Me carregue", "Cárgame", "Recharge-moi", "Lade mich", "请充电") \
   X(BATT_EMPTY,    "Battery is almost empty.", "A bateria está quase vazia.", "La batería está casi vacía.", "La batterie est presque vide.", "Der Akku ist fast leer.", "电池电量即将耗尽。") \
   X(PRESS_AFTER,   "Press a button after charging.", "Aperte um botão depois de carregar.", "Pulsa un botón tras cargar.", "Appuie sur un bouton après la charge.", "Nach dem Laden Taste drücken.", "充电后按任意键。") \

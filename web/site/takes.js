@@ -17,7 +17,7 @@ const press = (worker, key, down) => worker.postMessage({ type: 'key', key, down
 const shots = {};
 let queue = Promise.resolve();
 
-// The badge that answers to Bip and Pop.
+// The badge that answers to Plic and Ploc.
 let mine, watch = {};
 export function awake(handlers = {}) {
   watch = handlers;
@@ -33,7 +33,7 @@ export function awake(handlers = {}) {
 export const key = (name, down) => press(awake(watch), name, down);
 
 function take(name) {
-  // The question about a finished meeting comes from pressing Bip during one.
+  // The question about a finished meeting comes from pressing Plic during one.
   const asked = name === 'over';
   return new Promise((resolve, reject) => {
     let bits, timer, asking = false;

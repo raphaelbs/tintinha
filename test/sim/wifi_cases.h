@@ -172,6 +172,11 @@ static void languages() {
     b.back();
     wake(start - 950, pwr, b.presses);
     capture("wifi-menu" + suffix, board.frames.at(0));
+    b = {};
+    b.select(); b.back(); b.down(); b.select(); b.down(); b.back(); b.back();
+    wake(start - 940, pwr, b.presses);
+    capture("labels-list" + suffix, board.frames.at(1));
+    capture("labels-settings" + suffix, board.frames.at(4));
     noNetworks = true;
     added = {};
     board.online = false;

@@ -15,7 +15,7 @@ const day = [
   { time: 585, shot: 'morning', say: 'Hi! I’m Tintinha.', view: [18, 82, 75, 0], sky: 'dawn', sun: [.1, .56] },
   { time: 590, shot: 'reminder', say: 'Psst! Meeting in 10 minutes.', view: [6, 88, 48, -5], sky: 'dawn', sun: [.17, .5] },
   { time: 605, shot: 'meeting', say: 'Not now, I’m on a call.', view: [-16, 84, 49, -5], sky: 'noon', sun: [.26, .4] },
-  { time: 608, shot: 'meeting', then: 'over', say: 'Done early? Press Bip.', view: [48, 80, 47, -12], sky: 'noon', sun: [.3, .36] },
+  { time: 608, shot: 'meeting', then: 'over', say: 'Done early? Press Plic.', view: [48, 80, 47, -12], sky: 'noon', sun: [.3, .36] },
   { time: 870, shot: 'free', say: 'Free afternoon! Enjoy it.', view: [14, 86, 49, -5], sky: 'dusk', sun: [.78, .5] },
   { time: 1395, shot: 'night', say: 'Zzz...', view: [20, 82, 75, 0], sky: 'night' },
 ];
@@ -23,7 +23,7 @@ const seconds = 4.4;
 // at: the point each name is tied to, in the axes of the case CAD.
 const spots = [
   { name: 'The screen', at: [-13.5, 34, 4.6], side: -1, lift: -.05, view: [6, 87, 46, -4], shot: 'morning', say: 'No glare, always in sight.' },
-  { name: 'Bip and Pop', at: [22.6, 14.7, -1.6], side: 1, lift: .02, view: [58, 80, 47, -13], shot: 'over', say: 'Bip confirms. Pop opens the menu.' },
+  { name: 'Plic and Ploc', at: [22.6, 14.7, -1.6], side: 1, lift: .02, view: [58, 80, 47, -13], shot: 'over', say: 'Plic confirms. Ploc opens the menu.' },
   { name: 'The back', at: [20, 47, -3], side: 1, lift: -.09, view: [205, 80, 75, 0], shot: 'free', say: 'Clip me to your pocket!', light: 'back' },
   { name: 'Inside', at: [-20.6, 8, -2], side: -1, lift: .03, view: [32, 68, 75, 0], shot: 'morning' },
 ];
@@ -274,8 +274,8 @@ function play() {
   setSky('dawn', [.1, .5]);
   clockTo(585);
   body.look([24, 82, 74, 0], 4);
-  body.name([['boot', 'Bip', '•', 20, -.03], ['power', 'Pop', '••', 9.5, .03]].map(([name, title, dots, y, lift]) => (
-    { key: name, title, dots, at: [22.6, y, -1.65], side: 1, lift })));
+  body.name([['boot', 'Plic', 'plic', 20, -.03], ['power', 'Ploc', 'ploc', 9.5, .03]].map(([name, title, sign, y, lift]) => (
+    { key: name, title, sign, at: [22.6, y, -1.65], side: 1, lift })));
   const badge = awake({
     // She may still be drawing after you leave.
     frame: bits => { if (mode === 'live') paint(bits); },
@@ -285,7 +285,7 @@ function play() {
     error: () => { if (mode === 'live') speak('I can’t wake up here. Try the full simulator!'); },
   });
   if (badge.bits) paint(badge.bits);
-  speak('Press Pop!');
+  speak('Press Ploc!');
 }
 
 $('go').onclick = async () => { if (await ready) { step = 0; story(!reduce.matches); } };

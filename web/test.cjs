@@ -208,9 +208,10 @@ async function run(browser, url) {
     const seen = await drawings(p, from);
     assert(seen.at(-1).bits.equals(resting), name + ' should return after the sync');
     assert((await pixels(p)).equals(resting));
-    // The button drops slide in at the lower right. Once the status is back,
-    // the badge inks and redraws only that corner.
-    const besides = (bits, left) => ink(bits, left, 0, 180, 200).join() + ink(bits, 180, 0, 200, 129).join();
+    // The button labels slide in from the right. Once the status is back,
+    // the badge inks and redraws only their area.
+    const besides = (bits, left) => [[left, 0, 161, 174], [161, 0, 200, 133], [161, 159, 200, 174], [left, 174, 140, 200]]
+      .map(area => ink(bits, ...area).join()).join(';');
     const end = seen.findIndex(f => f.bits.equals(resting));
     assert(end > 1);
     for (const f of seen.slice(end)) assert.equal(besides(f.bits, 0), besides(resting, 0));
@@ -218,7 +219,7 @@ async function run(browser, url) {
     assert.notEqual(art[0], ink(resting, 76, 13, 200, 129).join(), name + ' should look at the calendar');
     assert.equal(new Set(art).size, 1, name + ' should settle on one drawing');
     const still = seen.slice(0, end).map(f => besides(f.bits, 28));
-    assert.equal(new Set(still).size, 1, 'Only the drops move during a sync');
+    assert.equal(new Set(still).size, 1, 'Only the drop and the labels move during a sync');
     return art[0];
   };
   const morning = await peek('Morning');
@@ -226,7 +227,7 @@ async function run(browser, url) {
   assert.notEqual(await peek('Afternoon'), morning);
   await preset('morning');
   assert((await pixels(p)).equals(initial));
-  console.log('PASS calendar peek during a sync, only the drops move, back to the same status');
+  console.log('PASS calendar peek during a sync, only the drop and the labels move, back to the same status');
 
   await click('#sound');
   await p.selectOption('#speed', '300');
@@ -383,7 +384,7 @@ async function visit(browser, url) {
     return true;
   };
   await jobs('Sync', 'Menu');
-  assert.equal(await p.getAttribute('#boot', 'aria-label'), 'Bip: Sync. Hold: USB mode');
+  assert.equal(await p.getAttribute('#boot', 'aria-label'), 'Plic: Sync. Hold: USB mode');
   await press('p', 'Open', 'Down');
   await press('b', 'Select', 'Down');      // Meetings
   await press('P', 'Back', 'Down');        // hold wraps to the last row
@@ -412,7 +413,7 @@ async function visit(browser, url) {
   await p.keyboard.press('b', { delay: 60 });
   await jobs('Wait', 'Menu');
   await jobs('Install', 'Down');
-  assert.equal(await p.getAttribute('#boot', 'aria-label'), 'Bip: Install. Hold: Not now');
+  assert.equal(await p.getAttribute('#boot', 'aria-label'), 'Plic: Install. Hold: Not now');
   await press('p', 'Not now', 'Down');
   await press('b', 'Sync', 'Menu');
   await check();
@@ -467,7 +468,7 @@ async function visit(browser, url) {
   console.log('PASS network prompts, QR explanation, going back and the fictional phone');
 
   await preset('offline');
-  await press('b', 'Wi-Fi', 'Menu');       // the sync fails and Bip becomes the shortcut
+  await press('b', 'Wi-Fi', 'Menu');       // the sync fails and Plic becomes the shortcut
   await p.waitForSelector('[data-state="sleep"]');
   await press('p', 'Open', 'Down');        // the menu starts on Wi-Fi, with + Add network selected
   await press('b', 'Select', 'Down');
@@ -483,7 +484,7 @@ async function visit(browser, url) {
   await p.waitForSelector('[data-state="sleep"]');
   assert(await p.evaluate(() => log.sleeps.at(-1).rejoined && !log.sleeps.at(-1).error && document.querySelector('#wifi').checked));
   await check();
-  console.log('PASS offline Bip shortcut and menu, back online after the setup');
+  console.log('PASS offline Plic shortcut and menu, back online after the setup');
 
   await preset('morning');
   await press('pbb');                      // ignore the first meeting
@@ -625,7 +626,7 @@ async function solid(browser, url) {
   await p.keyboard.press('ArrowDown');
   await p.keyboard.press('ArrowLeft');
   await settled('closed');
-  assert.equal(await frames(), n, 'Arrows turn the model instead of pressing Pop');
+  assert.equal(await frames(), n, 'Arrows turn the model instead of pressing Ploc');
   assert(await drawn() !== closed);
   // The labels follow the keys around to the back.
   for (let i = 0; i < 16; i++) await p.keyboard.press('ArrowRight');
@@ -634,7 +635,7 @@ async function solid(browser, url) {
   await show('closed');
   assert(await drawn() === closed, 'Closed goes back to its first angle');
 
-  // Press Pop on its label, then on the key of the model itself.
+  // Press Ploc on its label, then on the key of the model itself.
   await p.click('#power span');
   await p.waitForFunction(n => log.frames.length > n, n);
   await settled('closed');
@@ -758,12 +759,12 @@ async function start(browser, url) {
   const jobs = () => p.locator('.key b').allTextContents().then(all => all.join());
   await until(async () => await jobs() === 'Sync,Menu', 'Labels should name the jobs');
   await p.click('.key >> nth=1');
-  await until(async () => await jobs() === 'Open,Down', 'Pop should open the menu');
+  await until(async () => await jobs() === 'Open,Down', 'Ploc should open the menu');
   await until(async () => !(await paper()).equals(morning), 'Her display should show the menu');
   await settled('live');
   const [boot] = await p.locator('#model circle').evaluateAll(all => all.map(el => el.getBoundingClientRect()).map(box => [box.x, box.y + box.height / 2]));
   await p.mouse.click(...boot);
-  await until(async () => await jobs() === 'Select,Down', 'The key on the model should press Bip');
+  await until(async () => await jobs() === 'Select,Down', 'The key on the model should press Plic');
   await p.keyboard.press('b', { delay: 780 });
   await until(async () => await jobs() === 'Open,Down', 'Holding B should go back');
 

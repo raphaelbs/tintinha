@@ -296,8 +296,7 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
         box.querySelector('svg').append(group);
         button.className = item.key ? 'pin key' : 'pin';
         if (item.key) {
-          button.innerHTML = '<small></small><b>…</b>';
-          button.firstChild.textContent = `${item.title} ${item.dots}`;
+          button.innerHTML = `<small>${item.title}<svg aria-hidden="true"><use href="icons.svg#${item.sign}"/></svg></small><b>…</b>`;
           button.onpointerdown = event => { button.setPointerCapture(event.pointerId); press(item.key, event.pointerId); };
           // Keyboards and screen readers click without a pointer.
           button.onclick = event => {

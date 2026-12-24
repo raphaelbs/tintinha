@@ -28,7 +28,7 @@ const views = {
   reuse: { angle: [32, 66], size: [92, 128], center: [0, 0, 1], flat: 1 },
 };
 const captions = {
-  closed: 'Drag to turn it. Tap Bip or Pop to use the badge.',
+  closed: 'Drag to turn it. Tap Plic or Ploc to use the badge.',
   open: 'Two short screws hold the clip and the cover. Two teeth hold the bottom edge.',
   exploded: 'Tap a part to find out what it is.',
 };
@@ -128,7 +128,7 @@ function pose() {
       part.goal.opacity = white;
     }
     if (name === 'wires') part.goal.opacity = 1 - smooth(spread, 0, .05);
-    // Bip and Pop sink on the model as they do on the flat render.
+    // Plic and Ploc sink on the model as they do on the flat render.
     if (name in names && $(name).classList.contains('pressed')) offset.x -= .65;
     part.goal.swing = view === 'open' && lid.includes(name) ? -1.95 : 0;
   }
@@ -182,7 +182,7 @@ const rail = () => sizes[0] < 480 ? 74 : 134;
 // The distance at which this view fits the stage.
 function distance() {
   const [w, h] = views[view].size;
-  // Leave a side free for Bip and Pop, or both sides for the names.
+  // Leave a side free for Plic and Ploc, or both sides for the names.
   const room = view === 'closed' ? rail() : flat(view) ? Math.min(230, sizes[0] * .42) : 0;
   const aspect = Math.max(80, sizes[0] - room) / sizes[1];
   const half = Math.tan(camera.fov * Math.PI / 360);
@@ -310,7 +310,7 @@ function label(show) {
     }
   }
 
-  // Bip and Pop keep the labels of the flat badge, now tied to the model.
+  // Plic and Ploc keep the labels of the flat badge, now tied to the model.
   const using = view === 'closed';
   for (const key of keys) {
     key.line.group.style.display = using ? '' : 'none';
@@ -491,7 +491,7 @@ canvas.addEventListener('keydown', event => {
   const turn = { ArrowLeft: [-.14, 0], ArrowRight: [.14, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12] }[event.key];
   const zoom = { '+': .88, '=': .88, '-': 1.14 }[event.key];
   if (!turn && !zoom || event.metaKey || event.ctrlKey || event.altKey) return;
-  // Down belongs to Pop everywhere else on the page.
+  // Down belongs to Ploc everywhere else on the page.
   event.preventDefault();
   event.stopPropagation();
   flight = undefined;

@@ -60,6 +60,7 @@ nav a { display: flex; align-items: center; min-height: 44px; color: inherit; fo
 /* While you play, the names become buttons that say what each key does now. */
 .key { display: grid; place-content: center; justify-items: center; gap: 3px; min-width: 104px; height: 50px; padding: 0 10px; border-radius: 11px; color: var(--ink); background: var(--surface); box-shadow: 0 2px 6px #0e1b2a40; text-decoration: none; line-height: 1; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; }
 .key small { font-size: .75rem; font-weight: 600; color: var(--muted); }
+.key small svg { width: 11px; height: 12px; margin-left: 4px; vertical-align: -1px; color: var(--dots); }
 .key b { font-weight: 720; }
 .key.down { color: #1c2733; background: var(--accent); }
 .key.down small { color: inherit; }

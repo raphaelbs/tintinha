@@ -37,14 +37,16 @@ Print one of each. Open the files in millimeters at 100% scale and keep their or
 | [02 Back cover](stl/02-back-cover.stl) | Black PETG | Four side springs take up the play between your two prints |
 | [03 Pocket clip](stl/03-pocket-clip.stl) | Black PETG | The screw bar is the bird's branch. It hangs upside down until you turn the badge over |
 | [04 Scarf](stl/04-scarf.stl) | Orange PETG or colored PLA | Smooth face down, both pins up |
-| [05 Bip (BOOT)](stl/05-BOOT-one-dot.stl) | Orange PETG | One dot, closer to the card slot |
-| [06 Pop (PWR)](stl/06-PWR-two-dots.stl) | Orange PETG | Two dots, closer to USB-C |
+| [05 Plic (BOOT)](stl/05-Plic.stl) | Orange PETG | A falling drop, closer to the card slot |
+| [06 Ploc (PWR)](stl/06-Ploc.stl) | Orange PETG | The drop landing in water, closer to USB-C |
 | [07 USB-C plug](stl/07-USB-C-plug-TPU.stl) | Black TPU | Optional. Its strap bends sideways inside the shell |
 | [08 microSD plug](stl/08-microSD-plug-TPU.stl) | Black TPU | Optional. Its strap goes in straight |
 
 In the slicer preview, check that the letters, the bird and the four slots beside the cover springs stay open. PLA is fine for a first fit test. It is more brittle than PETG in the springs, the clip and the screw holes.
 
 **Parts from an older case do not fit.** Print 01, 02 and 03 together.
+
+**Print the buttons with their symbols on the bed**, without supports, at 0.2 mm layers. If a button comes loose, add a brim or turn it over. They have 0.28 mm of vertical play in the opening. If they still rattle, try the [snug Plic](optional/05-Plic-snug.stl) and [Ploc](optional/06-Ploc-snug.stl), with 0.16 mm. All four fit an R3.3 front shell you already printed.
 
 **Prefer a smooth back?** Replace 02 and 03 with [02B, held by the two short screws](optional/02B-screw-on-cover.stl), or [02C, a snap-fit cover without screws](optional/02C-snap-fit-cover.stl). Both have the bird and fit the same front shell. There is also a [plain clip](optional/03-plain-clip.stl) without the drawing.
 
@@ -71,7 +73,7 @@ Power off, unplug USB-C and remove the microSD card. Disconnect the battery by i
 
    <img src="images/usb-strap.svg" width="560" alt="Front section of the lower shell. The strap enters beside the USB-C port and turns left into the gap below the display">
 
-2. **Insert the buttons from inside.** Leave the wide flanges inside. Hold Bip and Pop outward as you lower the board.
+2. **Insert the buttons from inside.** Leave the wide flanges inside. Hold Plic and Ploc outward as you lower the board.
 3. **Seat the board by its edges.** Face the display toward the window with USB-C at the bottom. Looking from the back, GPIO is on the right. All four board holes should sit flat on the posts. Check that the buttons spring back. Keep pressure off the glass.
 4. **Fasten the board.** Put the brass standoffs at the top and the pointed screws at the bottom. Alternate sides and tighten by hand just until seated. The board must be in place before the 4 mm threads go in, or they may bottom out.
 5. **Seat the speaker.** Point the 15 × 11 mm sound face toward the tip of the drop and the wires toward SPK. Slide the frame into the guides from behind. Two spring fingers hold the frame against the sound port. Leave the diaphragm clear.

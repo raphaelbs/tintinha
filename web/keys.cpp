@@ -10,7 +10,7 @@ void postKeys(const char *json);
 static std::string shown;
 void forgetKeys() { shown.clear(); }
 
-// The upper button is Bip (BOOT) and the lower one is Pop (PWR).
+// The upper button is Plic (BOOT) and the lower one is Ploc (PWR).
 static void keys(const char *bip, const char *bipHold, const char *pop, const char *popHold) {
   JsonDocument d;
   d["type"] = "keys";

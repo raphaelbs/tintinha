@@ -24,8 +24,8 @@ bool uiTapped = false;
 static bool epdPowered = false;
 bool uiKnown = false;
 static int partialCount = 0;
-static bool syncKeys = false;  // the button drops of a tapped sync are up
-static bool menuKeysUp = false;  // the button drops are over a menu screen, see keys.h
+static bool syncKeys = false;  // the button labels of a tapped sync are up
+static bool menuKeysUp = false;  // the button labels are over a menu screen, see keys.h
 
 // ---------------------------------------------------------------- fast mask updates
 // Adapted from InkBoy's SSD1681 driver (MIT License, Copyright (c) 2026 kuslota,
@@ -331,9 +331,28 @@ static void useFont(Font f) {
   curFont = f;
 }
 
+static uint16_t inkColor = GxEPD_BLACK;
 static void textColor(uint16_t c) {
   textInit();
+  inkColor = c;
   u8g.setForegroundColor(c);
+}
+
+// Plic, the upper button, is a falling drop. Ploc is the drop hitting the water.
+// The same symbols are cut into the printed buttons. Text can hold them too: \1 and \2.
+constexpr int KEY_ART_H = 11;
+static int keyArtWidth(int button) { return button ? 11 : 9; }
+
+static void drawKeyArt(int button, int x, int y, uint16_t ink) {
+  static const char *const art[] = {
+    "....#...." "....#...." "...###..." "...###..." "..#####.." ".#######." ".#######." "#########" "#########" ".#######."
+    "..#####..",
+    ".....#....." ".....#....." "....###...." "...#####..." "...#####..." "....###...." "..........." ".##.....##."
+    "##.......##" ".##.....##." "...#####...",
+  };
+  const int w = keyArtWidth(button);
+  for (int i = 0; i < w * KEY_ART_H; ++i)
+    if (art[button][i] == '#') display.drawPixel(x + i % w, y + i / w, ink);
 }
 
 static void at(int x, int y) { curX = x, curY = y; }
@@ -346,11 +365,21 @@ static void pickFont(const char *s) {
 
 static uint16_t textWidth(const char *s) {
   pickFont(s);
-  return u8g.getUTF8Width(s);
+  int symbols = 0;
+  for (const char *c = s; (c = strpbrk(c, "\1\2")); ++c) symbols += keyArtWidth(*c - 1);
+  return u8g.getUTF8Width(s) + symbols;  // the font has no width for them
 }
 
 static void put(const char *s) {
   pickFont(s);
+  if (const char *c = strpbrk(s, "\1\2")) {
+    String before(s);
+    before.remove(c - s);
+    put(before.c_str());
+    drawKeyArt(*c - 1, curX, curY - KEY_ART_H + 1, inkColor);
+    curX += keyArtWidth(*c - 1);
+    return put(c + 1);
+  }
   u8g.drawUTF8(curX, curY, s);
   curX += u8g.getUTF8Width(s);
 }
@@ -642,7 +671,7 @@ static void drawPrompt(const View &v) {
     at(46, y + 22);
     put(tr(i ? prompt.refuse : prompt.accept));
   }
-  drawKeys(KeyIcon::Enter, KeyIcon::Down);  // they stay until the question is answered
+  drawKeys({}, {});  // the two answers are the words. They stay until the question is answered
 }
 
 static void drawView(const View &v, int keyPose = MOTION_STEPS) {
@@ -656,7 +685,7 @@ static void drawView(const View &v, int keyPose = MOTION_STEPS) {
     case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;
   }
   syncKeys = uiSyncing && uiTapped;
-  if (syncKeys) drawKeys(KeyIcon::Sync, KeyIcon::Menu, keyPose);
+  if (syncKeys) drawKeys({nullptr, true}, {tr(S_KEY_MENU)}, keyPose);
 }
 
 // The frame buffer still holds whatever was drawn since the wake. Only deep sleep
@@ -761,7 +790,7 @@ void renderSyncStart(const View *from, const View &v) {
     present(true, [&] { drawView(v); });
   } else {
     // A changed battery or a cache miss can require a full redraw. Show
-    // the first pose right away, then move the sync icon and button drops.
+    // the first pose right away, then move the sync icon and button labels.
     if (!known) present(true, [&] { draw(1); });
     if (cfg.motion == Motion::Off || !animateTransition(draw, false, known ? 1 : 2)) {
       // Keep rapid scans opt-in. Two standard partials still show feedback.
@@ -891,7 +920,8 @@ void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, 
       if (i == cursor) display.fillRoundRect(x - 6, 189, 13, 7, 3, BLK);
       else display.drawCircle(x, 192, 2, BLK);
     }
-    layMenuKeys(keysIn ? pose : MOTION_STEPS);
+    const Str leave = footer ? S_W_BACK : S_EXIT;  // only a submenu has a footer
+    layMenuKeys({tr(cursor == n - 1 ? leave : S_KEY_OPEN)}, {tr(S_KEY_DOWN)}, keysIn ? pose : MOTION_STEPS);
   };
   // Also listen on a static step, a full refresh and the final settling scans.
   display.epd2.setBusyCallback(watchMenuKeys);
@@ -958,7 +988,10 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
       textColor(GxEPD_BLACK);
       printCentered(tr(S_NOTHING_HERE), 110);
     }
-    layMenuKeys();
+    // Every list ends with Back. A label must not hide the value being changed.
+    const int row = cursor - first;
+    const char *select = tr(cursor == n - 1 ? S_W_BACK : S_KEY_SELECT);
+    layMenuKeys({row == 5 || row == 6 ? nullptr : select}, {row == 7 ? nullptr : tr(S_KEY_DOWN)});
   });
   display.epd2.setBusyCallback(nullptr);
 }

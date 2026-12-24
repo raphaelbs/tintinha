@@ -145,8 +145,8 @@ canvas { width: 100%; height: auto; aspect-ratio: 1; display: block; image-rende
 .keypad b { font-weight: 750; white-space: nowrap; }
 .keypad b.long { font-size: .82em; letter-spacing: -.02em; }
 .keypad small { display: flex; gap: 5px; font-size: .74rem; font-weight: 620; color: var(--muted); }
-.keypad .dots { font-style: normal; letter-spacing: 1px; color: var(--dots); }
-.keypad .pressed :is(small, .dots) { color: inherit; }
+.keypad .sign { width: 11px; height: 12px; align-self: center; color: var(--dots); }
+.keypad .pressed :is(small, .sign) { color: inherit; }
 .keypad .pressed span { color: #1c2733; background: var(--accent); transform: translateX(-3px); }
 .keypad .pressed::before { background: var(--ink); }
 

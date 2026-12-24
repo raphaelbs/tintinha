@@ -211,10 +211,12 @@ static void drawPetView(const View &v) {
   textColor(BLK);
   useFont(Font::Compact);
   if (v.wifiDown) {  // looks like a button, since BOOT now opens the Wi-Fi setup
-    const String label = fit(tr(S_BIP_WIFI), power - 90);
-    display.fillRoundRect(78, 1, textWidth(label.c_str()) + 9, 14, 4, BLK);
+    useFont(Font::CompactBold);
+    const char *label = tr(S_WIFI);
+    display.fillRoundRect(78, 0, keyArtWidth(0) + textWidth(label) + 16, 16, 5, BLK);
+    drawKeyArt(0, 84, 2, WHT);
     textColor(WHT);
-    at(83, 11);
+    at(84 + keyArtWidth(0) + 4, 12);
     put(label);
     textColor(BLK);
   } else if (v.stale || v.lowBatt) {

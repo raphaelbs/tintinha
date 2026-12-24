@@ -1,65 +1,73 @@
-// The ink drops beside the two side buttons. Included by ui.cpp.
-// They sit on top of the screen and take no room in any layout. A drop slides in
-// plain and gets its icon on landing, so few pixels have to change color twice.
+// Labels beside the two side buttons. Included by ui.cpp.
+// They sit on top of the screen and take no room in any layout. A label slides in
+// plain and gets its text on landing, so few pixels have to change color twice.
 #pragma once
 
-enum class KeyIcon : uint8_t { Sync, Menu, Enter, Down };
+struct KeyTag {
+  const char *word = nullptr;  // none: just the button's symbol
+  bool sync = false;           // two arrows instead of a word
+};
 
-constexpr int KEY_ICON = 9, KEY_X = 190;
-constexpr int BIP_Y = 146;  // the upper button is right beside this row
-constexpr int POP_Y = 190;  // the lower one is past the bottom edge, so stay in the corner
-constexpr int KEY_TIP = 16, KEY_R = 8;  // rows above and below the middle of the round part
+constexpr int PLIC_Y = 146;  // the upper button is right beside this row
+constexpr int PLOC_Y = 187;  // the lower one is past the bottom edge, so stay in the corner
+constexpr int TAG_H = 22, TAG_RIM = 2;
+constexpr int SYNC_ICON = 9;
 
-// Half the width of each row, from the tip down.
-static constexpr int8_t keyDrop[] = {0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 8, 8, 7, 7, 6, 5, 4, 2};
-static_assert(sizeof keyDrop == KEY_TIP + KEY_R + 1);
+static KeyTag shownTags[2];
 
-static void drawKey(KeyIcon icon, int cy, int pose) {
-  static const char *const art[] = {
-    "..####..#" ".#....#.#" "#......##" "#....####" "#........" "#.......#" "#.......#" ".#.....#." "..#####..",
-    "#########" "#########" "........." "........." "#########" "........." "........." "#########" "#########",
-    "........#" "........#" "..#.....#" ".##.....#" "#########" ".##......" "..#......" "........." ".........",
-    "...###..." "...###..." "...###..." "...###..." "#########" ".#######." "..#####.." "...###..." "....#....",
-  };
-  static constexpr int8_t away[MOTION_STEPS + 1] = {18, 15, 11, 7, 4, 1, 0};
-  const int cx = KEY_X + away[pose], top = cy - KEY_TIP;
-  // A white rim keeps the drop apart from text, a selected row or a black button.
-  for (int row = 0; row < int(sizeof keyDrop); ++row)
-    display.fillRect(cx - keyDrop[row] - 1, top + row - 1, 2 * keyDrop[row] + 3, 3, WHT);
-  for (int row = 0; row < int(sizeof keyDrop); ++row)
-    display.drawFastHLine(cx - keyDrop[row], top + row, 2 * keyDrop[row] + 1, BLK);
+static int tagWidth(const KeyTag &tag, int button) {
+  useFont(Font::CompactBold);
+  const int text = tag.word ? textWidth(tag.word) + 5 : tag.sync ? SYNC_ICON + 5 : 0;
+  return 8 + text + keyArtWidth(button) + 6;
+}
+
+static void drawKey(const KeyTag &tag, int button, int pose) {
+  static constexpr uint8_t away[MOTION_STEPS + 1] = {100, 78, 54, 32, 14, 4, 0};  // percent still off screen
+  static const char arrows[] =
+    "..####..#" ".#....#.#" "#......##" "#....####" "#........" "#.......#" "#.......#" ".#.....#." "..#####..";
+  const int width = tagWidth(tag, button), top = (button ? PLOC_Y : PLIC_Y) - TAG_H / 2;
+  int x = 200 - width + (width + TAG_RIM) * away[pose] / 100;
+  // A white rim keeps the label apart from text, a selected row or a black button.
+  display.fillRoundRect(x - TAG_RIM, top - TAG_RIM, width + 20, TAG_H + 2 * TAG_RIM, 8, WHT);
+  display.fillRoundRect(x, top, width + 20, TAG_H, 6, BLK);
   if (pose < MOTION_STEPS) return;
-  const char *bits = art[int(icon)];
-  for (int y = 0; y < KEY_ICON; ++y)
-    for (int x = 0; x < KEY_ICON; ++x)
-      if (bits[y * KEY_ICON + x] == '#')
-        display.drawPixel(cx + x - KEY_ICON / 2, cy + y - KEY_ICON / 2, WHT);
+  x += 8;
+  if (tag.word) {
+    textColor(WHT);
+    at(x, top + (langIsCjk() ? 16 : 15));
+    put(tag.word);
+  } else if (tag.sync) {
+    for (int i = 0; i < SYNC_ICON * SYNC_ICON; ++i)
+      if (arrows[i] == '#') display.drawPixel(x + i % SYNC_ICON, top + 6 + i / SYNC_ICON, WHT);
+  }
+  drawKeyArt(button, 200 - 6 - keyArtWidth(button), top + 5, WHT);
 }
 
-static void drawKeys(KeyIcon bip, KeyIcon pop, int pose = MOTION_STEPS) {
+static void drawKeys(const KeyTag &plic, const KeyTag &ploc, int pose = MOTION_STEPS) {
   if (!pose) return;
-  drawKey(bip, BIP_Y, pose);
-  drawKey(pop, POP_Y, pose);
+  shownTags[0] = plic;
+  shownTags[1] = ploc;
+  drawKey(plic, 0, pose);
+  drawKey(ploc, 1, pose);
 }
 
-// Menu screens keep what is under the drops, so hiding them needs no redraw.
-constexpr int UNDER_X = 176 / 8, UNDER_Y = BIP_Y - KEY_TIP - 2;
+// Menu screens keep what is under the labels, so hiding them needs no redraw.
+constexpr int UNDER_X = 80 / 8, UNDER_Y = PLIC_Y - TAG_H / 2 - TAG_RIM;
 static uint8_t under[200 - UNDER_Y][25 - UNDER_X];
 
-static void layMenuKeys(int pose = MOTION_STEPS) {
+static void layMenuKeys(const KeyTag &plic, const KeyTag &ploc, int pose = MOTION_STEPS) {
   for (int y = UNDER_Y; y < 200; ++y)
     memcpy(under[y - UNDER_Y], display._buffer + y * 25 + UNDER_X, sizeof under[0]);
-  drawKeys(KeyIcon::Enter, KeyIcon::Down, pose);
+  drawKeys(plic, ploc, pose);
   menuKeysUp = true;
 }
 
-// Everything the drops and their rims touch, including their way to the edge.
+// Everything the labels and their rims touch, including their way to the edge.
 static void inkKeyArea() {
-  for (int cy : {BIP_Y, POP_Y})
-    for (int row = 0; row < int(sizeof keyDrop); ++row) {
-      const int left = KEY_X - keyDrop[row] - 1;
-      display.fillRect(left, cy - KEY_TIP + row - 1, 200 - left, 3, BLK);
-    }
+  for (int button : {0, 1}) {
+    const int width = tagWidth(shownTags[button], button) + TAG_RIM;
+    display.fillRect(200 - width, (button ? PLOC_Y : PLIC_Y) - TAG_H / 2 - TAG_RIM, width, TAG_H + 2 * TAG_RIM, BLK);
+  }
 }
 
 static void changeKeys(const std::function<void()> &edit) {
@@ -68,14 +76,14 @@ static void changeKeys(const std::function<void()> &edit) {
   fastScan(prevFrame, FRAMES_STATIC);
 }
 
-// The drops can leave a shadow. Ink just their area and draw what belongs there
+// The labels can leave a shadow. Ink just their area and draw what belongs there
 // again, both at regular strength. The rest of the screen is never driven.
 static void cleanKeyArea(const std::function<void()> &redraw) {
   changeKeys(inkKeyArea);
   changeKeys(redraw);
 }
 
-// The moving drops and captions leave traces across the whole carousel. Once it
+// The moving icons and captions leave traces across the whole carousel. Once it
 // rests, blink the panel. Inking just the traces would show every old caption
 // again for a moment.
 static void cleanCarousel() {
@@ -94,7 +102,7 @@ void hideMenuKeys() {
   auto draw = [](int pose) {
     for (int y = UNDER_Y; y < 200; ++y)
       memcpy(display._buffer + y * 25 + UNDER_X, under[y - UNDER_Y], sizeof under[0]);
-    drawKeys(KeyIcon::Enter, KeyIcon::Down, MOTION_STEPS - pose);
+    drawKeys(KeyTag(shownTags[0]), KeyTag(shownTags[1]), MOTION_STEPS - pose);
   };
   menuKeysUp = false;
   if (!uiKnown || !fastBuffers()) return;

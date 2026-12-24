@@ -33,7 +33,7 @@ export function resetOccurrences() {
 }
 
 // The buttons keep their names while their jobs follow the badge's screen.
-const names = { boot: 'Bip', power: 'Pop' };
+const names = { boot: 'Plic', power: 'Ploc' };
 function label(key, tap, hold) {
   tap = t(tap);
   hold = hold && t(hold);

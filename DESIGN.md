@@ -173,7 +173,7 @@ The white editor puts the time, playback controls and meeting list together. The
 **Key Characteristics**
 
 - A square pixel display inside a taller case.
-- One dot on Bip (BOOT) above two dots on Pop (PWR), matching the printed keys.
+- A falling drop on Plic (BOOT) above a drop landing in water on Ploc (PWR), the same on the screen, the site and the printed keys.
 - Tabular numerals and thin dividers in the editor.
 
 ## Colors
@@ -214,11 +214,11 @@ Keep editor rows flat. Use a small shadow for stage tools (`0 2px 5px #41638814`
 
 ## Shapes
 
-The 3∶4 case render represents a 54 × 72 mm projection. Align the square canvas with the 27 mm opening at (11.25, 26) mm. Bip and Pop sit 45.7 and 56.2 mm down from the top. Form controls have a 1px border and 10px corners. Use 12px corners on the tool group and 8px on its segments.
+The 3∶4 case render represents a 54 × 72 mm projection. Align the square canvas with the 27 mm opening at (11.25, 26) mm. Plic and Ploc sit 45.7 and 56.2 mm down from the top. Form controls have a 1px border and 10px corners. Use 12px corners on the tool group and 8px on its segments.
 
 ## Components
 
-**Badge keys.** Connect each cap to its label with a line. The label pairs the fixed name and its dots with the job a tap has on the current screen. The continuous touch target covers all three and is at least 44px tall. Pressing a key swaps in the corresponding recessed cap and moves its label toward the shell. With motion enabled the press takes 30ms and the release takes 100ms. Reduced motion skips the transitions and the simulated refresh flash.
+**Badge keys.** Connect each cap to its label with a line. The label pairs the fixed name and its symbol with the job a tap has on the current screen. The continuous touch target covers all three and is at least 44px tall. Pressing a key swaps in the corresponding recessed cap and moves its label toward the shell. With motion enabled the press takes 30ms and the release takes 100ms. Reduced motion skips the transitions and the simulated refresh flash.
 
 **Display tools.** Fill the selected E-paper or Ideal segment with ink. Keep sound and zoom as separate square buttons with accessible names.
 
@@ -228,7 +228,7 @@ The 3∶4 case render represents a 54 × 72 mm projection. Align the square canv
 
 **Device and Frames.** Show a white thumb on each switch. Move it 18px when checked. Use ink for the range controls. Live stays fully opaque at the latest scan and becomes Go live during inspection. Other disabled buttons use 46% opacity.
 
-**3D badge.** The badge opens as a model with the live canvas on its display. The flat render stands in while it loads, and stays without WebGL. Bip and Pop keep their labels in both. On the model a line ties each label to its button, moves with it and turns into dashes when the button is out of sight. Keep the Closed, Open, Exploded and What you reuse segments below the badge, with one line of text above them. Part names sit just outside the silhouette, next to their part. An **accent** dot marks what you print and a **meeting-green** dot marks what you reuse. A selected part turns **blue** in the model, its label and the Case list. Reduced motion jumps between views and opens What you reuse on the parts instead of playing the swap.
+**3D badge.** The badge opens as a model with the live canvas on its display. The flat render stands in while it loads, and stays without WebGL. Plic and Ploc keep their labels in both. On the model a line ties each label to its button, moves with it and turns into dashes when the button is out of sight. Keep the Closed, Open, Exploded and What you reuse segments below the badge, with one line of text above them. Part names sit just outside the silhouette, next to their part. An **accent** dot marks what you print and a **meeting-green** dot marks what you reuse. A selected part turns **blue** in the model, its label and the Case list. Reduced motion jumps between views and opens What you reuse on the parts instead of playing the swap.
 
 **Start page.** One stage fills the page and the badge fills the stage. Tintinha speaks in a pixel balloon set in Tiny5, one short line at a time, in the first person. The sky, the sun or moon and a large Tiny5 clock tell the time of day, and the light on the badge follows them. Keep text out of cards. Yellow is for the sun, so **accent** orange stays with her buttons, her scarf and the points you can touch. Back is always at the lower left. Scene controls and the progress strip appear only during the day. Below 1000px the clock, the balloon and the badge stack. The page and the simulator share their colors in `theme.css`.
 

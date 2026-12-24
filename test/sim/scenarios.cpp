@@ -181,18 +181,33 @@ static bool sameAboveTimeline(const Frame &a, const Frame &b) {
 
 // After losing Wi-Fi, only the top line changes to say that BOOT opens its setup.
 static bool onlyAddsHint(const Frame &before, const Frame &after) {
-  constexpr int top = 15 * 25;
+  constexpr int top = 16 * 25;
   return memcmp(before.data(), after.data(), top) && !memcmp(before.data() + top, after.data() + top, 5000 - top);
 }
 
-// The ink drops beside the buttons, with their white rim.
-static bool nearKeys(int x, int y) { return x >= 180 && y >= 129; }
+// The labels beside the buttons, with their white rim. Measured here on purpose,
+// so that a label that outgrows its place in the firmware fails.
+static int keyLeft[2] = {200, 200};
+static void expectKeys(const char *plic, const char *ploc, bool sync = false) {
+  const char *words[] = {plic, ploc};
+  for (int i : {0, 1}) {
+    GFXcanvas1 canvas(1, 1);
+    U8G2_FOR_ADAFRUIT_GFX font;
+    font.begin(canvas);
+    font.setFont(langIsCjk() ? u8g2_font_wqy12_t_gb2312 : u8g2_font_helvB08_tf);
+    const int text = words[i] ? font.getUTF8Width(words[i]) + 5 : sync ? 14 : 0;
+    keyLeft[i] = 200 - (8 + text + (i ? 11 : 9) + 6) - 2;
+  }
+}
+static bool nearKeys(int x, int y) {
+  return (y >= 133 && y < 159 && x >= keyLeft[0]) || (y >= 174 && x >= keyLeft[1]);
+}
 
 // The landing is the last of six poses and the first of up to eight
 // pulses towards the final image. A queued tap can skip earlier poses.
 constexpr size_t DROP_POSES = 6, DRIVE_PULSES = 8;
 constexpr size_t TURN_SCANS = DROP_POSES - 1 + DRIVE_PULSES;
-// Idle in a menu: the button drops leave, their area is inked, then cleared.
+// Idle in a menu: the button labels leave, their area is inked, then cleared.
 constexpr int HIDE_FRAMES = 3;
 // After a carousel step the whole panel is inked instead (not counted).
 constexpr int REST_FRAMES = 2;
@@ -332,7 +347,7 @@ static void dropGhosting() {
     for (int i = 0; i < 14; ++i) dir < 0 ? b.up() : b.down();
     if (dir > 0) b.back();  // otherwise let the menu time out
     wake(start - 1100, pwr, b.presses);
-    // Before the menu times out, the button drops slide away.
+    // Before the menu times out, the button labels slide away.
     const size_t last = dir < 0 ? 15 : 14;
     assert(board.holds.size() == last && board.frames[0] == board.frames[14]);
     checkNetDrive(board.frames[0], board.frames[last]);
@@ -369,14 +384,15 @@ static void dropGhosting() {
 // The icons beside the buttons come with a click and leave after one idle
 // second, without a redraw of their own on the way in.
 static void buttonDrops() {
-  // Tip and base of the lower drop, where no menu screen has anything else.
-  const auto present = [](const Frame &f) { return !lit(f, 190, 178) && !lit(f, 190, 197); };
+  // Inside the lower label, right beside the edge, where no menu screen has anything else.
+  const auto present = [](const Frame &f) { return !lit(f, 197, 180) && !lit(f, 197, 194); };
   for (auto motion : {Motion::Off, Motion::On}) {
     const bool moving = motion == Motion::On;
     init("[" + meeting(5 * 3600) + "]");
     cfg.motion = motion;
     saveSettings();
     const Frame sleeping = board.panel;
+    expectKeys(tr(S_KEY_OPEN), tr(S_KEY_DOWN));
     Buttons quick;
     quick.down(); quick.back();
     wake(start - 1100, pwr, quick.presses);
@@ -395,10 +411,9 @@ static void buttonDrops() {
     assert(board.holds.size() == (moving ? 2u : 0u) && board.panel == sleeping);
     for (int y = 0; y < 200; ++y)
       for (int x = 0; x < 200; ++x) {
-        if (nearKeys(x, y)) assert(lit(idle, x, y));
-        else assert(lit(idle, x, y) == lit(first, x, y));
+        if (!nearKeys(x, y)) assert(lit(idle, x, y) == lit(first, x, y));
         // The cleanup covers every pixel the drops ever inked, and little else.
-        if (!nearKeys(x, y)) assert(lit(inked, x, y) == lit(idle, x, y));
+        assert(nearKeys(x, y) ? !lit(inked, x, y) : lit(inked, x, y) == lit(idle, x, y));
         bool touched = !lit(first, x, y) && lit(idle, x, y);
         for (size_t i = 0; moving && i < board.holds[0]; ++i) touched |= !lit(board.scans[i], x, y) && lit(idle, x, y);
         if (touched) assert(!lit(inked, x, y));
@@ -407,10 +422,10 @@ static void buttonDrops() {
     capture(moving ? "icons-gone" : "icons-gone-still", idle);
     if (moving) {
       // Leaving takes at most two color changes per pixel, and only for the
-      // icons and the narrow strip that a drop crosses on its way out.
+      // text and what the labels cover on their way out.
       int twice = 0;
       for (int y = 129; y < 200; ++y)
-        for (int x = 180; x < 200; ++x) {
+        for (int x = 100; x < 200; ++x) {
           int flips = 0;
           bool last = lit(first, x, y);
           for (size_t i = 0; i < board.holds[0]; ++i) {
@@ -421,7 +436,7 @@ static void buttonDrops() {
           assert(flips <= 2);
           twice += flips == 2;
         }
-      assert(twice <= 2 * (81 + 110));
+      assert(twice <= 900);
       for (int i = 0; i < 6; ++i) {
         capture("icons-out-" + std::to_string(i), board.scans[i]);
         capture("icons-in-" + std::to_string(i), board.scans[board.holds[0] + i]);
@@ -451,7 +466,8 @@ static void buttonDrops() {
 
     // Settings values run under the drops and must come back whole.
     Buttons list;
-    list.settings(); list.down(4); list.select();  // Battery is on the row beside Bip
+    list.settings(); list.down(4); list.select();  // Battery is on the row beside Plic
+    expectKeys(tr(S_KEY_SELECT), tr(S_KEY_DOWN));
     const size_t shown = 8;
     list.t += 4000; list.back(); list.back(); list.back();
     wake(start - 950, pwr, list.presses);
@@ -459,7 +475,7 @@ static void buttonDrops() {
     int text = 0;
     for (int y = 0; y < 200; ++y) {
       for (int x = 0; x < 200; ++x) {
-        if (nearKeys(x, y)) text += y < 154 && !lit(values, x, y);
+        if (nearKeys(x, y)) text += y < 159 && !lit(values, x, y);
         else assert(lit(values, x, y) == lit(covered, x, y));
       }
     }
@@ -541,7 +557,7 @@ static void knownPictures() {
     init("[" + meeting(0) + "]");
     cfg.motion = motion;
     saveSettings();
-    // A sync that changes the calendar on the panel, with its button drops.
+    // A sync that changes the calendar on the panel, with its button labels.
     const Frame before = board.panel;
     board.events = "[" + meeting(600) + "]";
     wake(start - 1100, boot, {{boot, 0}});
@@ -679,7 +695,7 @@ static void rapidMenuTaps() {
   pause.t += 5000;
   pause.down(); pause.back();
   wake(start - 1100, pwr, pause.presses, "PWR");
-  // The button drops leave during the pause: one burst and three drawings.
+  // The button labels leave during the pause: one burst and three drawings.
   assert(board.holds.size() == 8 && board.frames.at(5) == normal[5]);
   for (auto [frame, hold] : {std::pair{6, 5}, {6 + REST_FRAMES + 1, 7}}) {
     const auto &target = normal.at(frame == 6 ? 6 : 0);
@@ -882,13 +898,14 @@ static void menuVersion() {
     assert(ink > 0);
   };
   auto checkFooter = [](const Frame &frame, bool submenu, int selected) {
+    expectKeys(tr(S_KEY_OPEN), tr(S_KEY_DOWN));
     // Only Settings has text to the left of the dots. No version in either footer.
     int text = 0;
     for (int y = 185; y < 200; ++y) {
       for (int x = 0; x < 200; ++x) {
         if (lit(frame, x, y)) continue;
         if (submenu && x < 78) { ++text; continue; }
-        if (x > 180) continue;  // the drop of the lower button
+        if (nearKeys(x, y)) continue;
         assert(y >= 189 && y <= 195);
         assert(submenu ? x >= 80 && x <= 176 : x >= 52 && x <= 148);
       }
@@ -897,6 +914,7 @@ static void menuVersion() {
     // The selected dot is solid. All other dots have hollow centers.
     for (int i = 0; i < 7; ++i) {
       const int x = (submenu ? 86 : 58) + i * 14;
+      if (nearKeys(x + 2, 192)) continue;  // under the label until it leaves
       assert(!lit(frame, x, 190));
       assert(lit(frame, x, 192) == (i != selected));
     }
@@ -1041,6 +1059,7 @@ static void batterySettings() {
 }
 
 static void checkBubbleChange(const Frame &a, const Frame &b, bool tick = false, int top = 5, bool keys = false) {
+  expectKeys(nullptr, tr(S_KEY_MENU), true);
   bool changed = false;
   for (int y = 0; y < (tick ? 164 : 200); ++y)
     for (int x = 0; x < 200; ++x) {
@@ -1053,13 +1072,15 @@ static void checkBubbleChange(const Frame &a, const Frame &b, bool tick = false,
 
 // The largest illustration is 118 x 116. A featured meeting places it higher.
 struct Area { int x, y, w = 118, h = 116; };
-// Only a tapped sync has the button drops, and they can cover a corner of it.
+// Only a tapped sync has the button labels, and they can cover a corner of it.
 static bool underKeys(int x, int y) { return uiTapped && nearKeys(x, y); }
+static void expectSyncKeys() { expectKeys(nullptr, tr(S_KEY_MENU), true); }
 static Area artwork(bool agenda) { return agenda ? Area{76, 14} : Area{73, 32}; }
 
 // A sync swaps the bubble and the illustration. Battery, availability,
 // weather, title and timeline must stay exactly where they were.
 static void checkSyncChange(const Frame &idle, const Frame &syncing, bool agenda = true) {
+  expectSyncKeys();
   const auto art = artwork(agenda);
   const int top = agenda ? 5 : 20;
   int bubble = 0, picture = 0;
@@ -1077,6 +1098,7 @@ static void checkSyncChange(const Frame &idle, const Frame &syncing, bool agenda
 // The generated sprite, and nothing else, fills the artwork area. The
 // language decides what goes inside the flag.
 static bool shows(const Frame &frame, const quintal::Sprite &art, bool agenda = true) {
+  expectSyncKeys();
   const auto area = artwork(agenda);
   const int left = area.x + (area.w - art.width) / 2, top = area.y + 58 - art.height / 2;
   const bool flag = &art == &quintal::holiday_flag || &art == quintal::holiday_flag.sync;
@@ -1098,6 +1120,7 @@ static bool showsPair(const Frame &idle, const Frame &syncing, const quintal::Sp
 }
 
 static bool sameAroundIcon(const Frame &a, const Frame &b, int top = 5) {
+  expectSyncKeys();
   for (int y = 0; y < 200; ++y)
     for (int x = 0; x < 200; ++x)
       if (!underKeys(x, y) && (x < 7 || x > 27 || y < top + 2 || y > top + 21) && lit(a, x, y) != lit(b, x, y)) return false;
@@ -1137,6 +1160,7 @@ static void bootFeedback() {
       assert(board.fullRefreshes == 0 && board.holds == std::vector<size_t>{13});
       assert(board.frames.size() == 2 + CLEAN_FRAMES && atWifiStart == board.frames.front());
       assert(board.frames.at(1) == sleeping);
+      expectSyncKeys();
       for (int y = 0; y < 200; ++y)
         for (int x = 0; x < 200; ++x)
           assert(nearKeys(x, y) || lit(board.frames.at(2), x, y) == lit(sleeping, x, y));

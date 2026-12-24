@@ -37,14 +37,16 @@ Imprima uma peça de cada. Abra em milímetros, com escala de 100%, e mantenha a
 | [02 Tampa](stl/02-back-cover.stl) | PETG preto | Quatro molas laterais tiram a folga entre as duas peças |
 | [03 Clipe](stl/03-pocket-clip.stl) | PETG preto | A barra dos parafusos é o galho do passarinho. Ele aparece em pé quando você vira o aparelho |
 | [04 Bandana](stl/04-scarf.stl) | PETG laranja ou PLA colorido | Face lisa para baixo, pinos para cima |
-| [05 Bip (BOOT)](stl/05-BOOT-one-dot.stl) | PETG laranja | Um ponto, mais perto do cartão |
-| [06 Pop (PWR)](stl/06-PWR-two-dots.stl) | PETG laranja | Dois pontos, mais perto da USB-C |
+| [05 Plic (BOOT)](stl/05-Plic.stl) | PETG laranja | Gota caindo, mais perto do cartão |
+| [06 Ploc (PWR)](stl/06-Ploc.stl) | PETG laranja | Gota batendo na água, mais perto da USB-C |
 | [07 Tampinha da USB-C](stl/07-USB-C-plug-TPU.stl) | TPU preto | Opcional. A tirinha dobra para o lado dentro da frente |
 | [08 Tampinha do microSD](stl/08-microSD-plug-TPU.stl) | TPU preto | Opcional. A tirinha entra reta |
 
 Na prévia do fatiador, confira se as letras, o passarinho e as quatro fendas das molas aparecem abertas. PLA serve para o primeiro teste. Ele é mais quebradiço que o PETG nas molas, no clipe e nos furos dos parafusos.
 
 **Peças de uma capinha antiga não encaixam nesta.** Imprima 01, 02 e 03 juntas.
+
+**Imprima os botões com o desenho virado para a mesa**, sem suporte e com camadas de 0,2 mm. Se algum soltar, use uma aba (brim) ou vire a peça. A folga vertical na abertura é de 0,28 mm. Se ainda balançarem, teste o [Plic justo](optional/05-Plic-snug.stl) e o [Ploc justo](optional/06-Ploc-snug.stl), com 0,16 mm. Os quatro cabem na frente R3.3 que você já imprimiu.
 
 **Prefere as costas lisas?** Troque 02 e 03 pela [02B, presa pelos dois parafusos curtos](optional/02B-screw-on-cover.stl), ou pela [02C, de encaixe e sem parafusos](optional/02C-snap-fit-cover.stl). As duas têm o passarinho e servem na mesma frente. Há também um [clipe liso](optional/03-plain-clip.stl), sem o desenho.
 
@@ -71,7 +73,7 @@ Desligue, tire o cabo USB-C e o cartão microSD. Desconecte a bateria pelo conec
 
    <img src="images/usb-strap.svg" width="560" alt="Corte da parte de baixo da frente. A tirinha entra ao lado da porta USB-C e vira para a esquerda, no vão embaixo da tela">
 
-2. **Coloque os botões por dentro.** As abas largas ficam do lado de dentro. Segure Bip e Pop para fora enquanto abaixa a placa.
+2. **Coloque os botões por dentro.** As abas largas ficam do lado de dentro. Segure Plic e Ploc para fora enquanto abaixa a placa.
 3. **Assente a placa pelas bordas.** Tela para a janela, USB-C embaixo. Olhando por trás, o GPIO fica à direita. Os quatro furos devem encostar nos apoios. Confira se os botões voltam sozinhos. Não aperte o vidro.
 4. **Prenda a placa.** Espaçadores de latão em cima, parafusos pontudos embaixo. Alterne os lados e aperte com a mão, só até encostar. A placa precisa estar no lugar antes das roscas de 4 mm, ou elas podem bater no fundo.
 5. **Encaixe o alto-falante.** A face de som, de 15 × 11 mm, aponta para a ponta da gota e os fios ficam para o lado do SPK. Deslize o corpo pelas guias. Duas molas o seguram contra a saída de som. Não toque na membrana.

@@ -47,12 +47,12 @@ Use **Menu → Updates → Check now** to install the latest [Tintinha release](
    #define CALENDAR_URL "https://script.google.com/macros/s/DEPLOYMENT_ID/exec?t=TOKEN"
    ```
    Use a 2.4 GHz network: the ESP32-S3 has no 5 GHz radio.
-2. Put the badge in **USB mode**: press **Bip** (the top button, marked BOOT on the board) and keep holding it for about a second. The screen says "USB mode" and the badge stays awake for 60 s. Tap either button to leave sooner.
+2. Put the badge in **USB mode**: press **Plic** (the top button, marked BOOT on the board) and keep holding it for about a second. The screen says "USB mode" and the badge stays awake for 60 s. Tap either button to leave sooner.
 3. Flash it:
    ```powershell
    & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -t upload
    ```
-   If the board isn't found, unplug USB, hold Bip (BOOT) while plugging it back in, and run the command again.
+   If the board isn't found, unplug USB, hold Plic (BOOT) while plugging it back in, and run the command again.
 
 When you flash with **new** values in `secrets.h`, the badge copies them once into its saved networks and calendar link. You don't need it after that: you can change both from your phone (next section), with no reflashing.
 
@@ -60,7 +60,7 @@ When you flash with **new** values in `secrets.h`, the badge copies them once in
 
 The badge keeps up to 6 networks in flash. When you move somewhere new, it scans once and joins the strongest saved network in range. After that it goes back to the fast reconnect.
 
-1. If the badge has no Wi-Fi, the top of the screen says **Bip: Wi-Fi**. Tap **Bip** (the top button, BOOT on the board) to start. If a saved network is back in range, the badge joins it and you're done. To add a network at any other time, press **Pop** (the bottom button, PWR on the board) and go to **Wi-Fi → + Add network**.
+1. If the badge has no Wi-Fi, the top of the screen shows a drop beside **Wi-Fi**. Tap **Plic** (the top button, BOOT on the board) to start. If a saved network is back in range, the badge joins it and you're done. To add a network at any other time, press **Ploc** (the bottom button, PWR on the board) and go to **Wi-Fi → + Add network**.
 2. The badge shows a QR code. Scan it with your phone's camera to join the badge's own small Wi-Fi (`Badge-XXXX`, with a new random password each time).
 3. When your phone joins, the badge says **Phone connected!** and the setup page should open by itself. If it doesn't, scan the second QR code or go to `http://4.3.2.1`. If your phone still can't reach the page, turn off mobile data and try again. Phones often prefer it over a Wi-Fi without internet.
 4. Tap your network, type its password and tap **Connect**. You can also paste a new **calendar link** there. To change only the link, pick a saved network and leave the password empty.
@@ -92,25 +92,25 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 | **Free until** | A checked meeting starts within four hours today. The badge shows the start time, title, duration and timeline. |
 | **In a meeting** (inverted) | A checked meeting is in progress. The badge shows its end time and keeps the timeline visible. |
 | **Can't sync** + reason | No calendar data yet (Wi-Fi, URL or access problem) |
-| **Bip: Wi-Fi** | The badge couldn't join a network. Tap **Bip** to [set up Wi-Fi](#3-wi-fi-adding-a-network-from-your-phone). With automatic sync, it also keeps retrying the saved networks by itself. **Pop** opens the menu on **Wi-Fi**. |
+| **Wi-Fi** with a drop, at the top | The badge couldn't join a network. Tap **Plic** to [set up Wi-Fi](#3-wi-fi-adding-a-network-from-your-phone). With automatic sync, it also keeps retrying the saved networks by itself. **Ploc** opens the menu on **Wi-Fi**. |
 | **! Offline** | The last successful sync is more than two hours old. Check **Info** for the time and last error. |
 
 **Buttons while it sleeps**
-- Tap **Bip** during a meeting to finish it early. Outside a meeting, tap **Bip** to sync the calendar and [check for firmware](#updates-over-wi-fi), or to [set up Wi-Fi](#3-wi-fi-adding-a-network-from-your-phone) if the badge is offline. During the day, **Let me look!** temporarily replaces the greeting or countdown and Tintinha [checks a calendar](#tintinha). With animations enabled, the drop turns into two arrows. The meeting time stays visible. While a tapped sync runs, drops beside the buttons show **sync** for **Bip** and **menu** for **Pop**. Hold **Bip** for about 1 s to stay awake for flashing.
-- **Pop**: open the menu.
+- Tap **Plic** during a meeting to finish it early. Outside a meeting, tap **Plic** to sync the calendar and [check for firmware](#updates-over-wi-fi), or to [set up Wi-Fi](#3-wi-fi-adding-a-network-from-your-phone) if the badge is offline. During the day, **Let me look!** temporarily replaces the greeting or countdown and Tintinha [checks a calendar](#tintinha). With animations enabled, the drop turns into two arrows. The meeting time stays visible. While a tapped sync runs, the label beside **Plic** shows two arrows and the one near **Ploc** says **Menu**. Hold **Plic** for about 1 s to stay awake for flashing.
+- **Ploc**: open the menu.
 
 **In the menu**
 - **Menu** and **Settings** enlarge the selected icon. Dots show your position. Highlight **Info** to see the installed version below its name, even offline. It also appears beside **Updates → Check now**.
-- Tap **Pop** (bottom) to go forward or down. Hold it to go back one item or up. Navigation wraps at both ends.
-- Tap **Bip** (top) to select or toggle. Hold it to go back one level.
-- Two small ink drops on the right edge show what each button does: **↵** beside **Bip** selects, **↓** near **Pop** moves on. They cover the screen only briefly. After one second without a click they leave, and the next click brings them back. Questions keep them until you answer.
+- Tap **Ploc** (bottom) to go forward or down. Hold it to go back one item or up. Navigation wraps at both ends.
+- Tap **Plic** (top) to select or toggle. Hold it to go back one level.
+- Two labels on the right edge say what each button does, such as **Open** beside **Plic** and **Down** near **Ploc**. Each one ends in the symbol on the button. They cover the screen only briefly. After one second without a click they leave, and the next click brings them back. Beside a value you are changing, and in questions, only the symbol appears. Questions keep them until you answer.
 - The menu closes by itself after 45 s.
 
 | Menu item | What it does |
 |---|---|
 | Meetings | Next 7 days. A checked meeting switches the badge to "In a meeting". A recurring meeting shares one choice for the whole series. |
 | Wi-Fi | Saved networks, with the one in use marked. **+ Add network** opens the phone setup; select a network to forget it. |
-| Settings → Sync → Sync every | 15, 30 or 60 minutes outside inactive hours, or **Manual** to sync by tapping **Bip** on the status screen while free |
+| Settings → Sync → Sync every | 15, 30 or 60 minutes outside inactive hours, or **Manual** to sync by tapping **Plic** on the status screen while free |
 | Settings → Sync → Inactive hours | Choose **Sleep** and **Wake up**. Background calendar sync pauses between these times. |
 | Settings → Sync → Weekends | Keep syncing on Saturdays and Sundays |
 | Settings → Which meetings → New meetings | Default for meetings you haven't chosen in **Meetings**: alert or ignore |
@@ -126,8 +126,8 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 | Settings → Screen & sound → Start chime | Enable or mute the chosen meeting start sound independently of the reminders |
 | Settings → Screen & sound → Test chime | Play it now |
 | Settings → Screen & sound → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
-| Settings → Screen & sound → Animations | Tap Bip to turn fast menu and manual sync animations on or off. The 3D drop layout stays the same. |
-| Settings → Screen & sound → Battery | Tap Bip to cycle through Both (default), Percentage and Icon. The choice applies throughout the badge. |
+| Settings → Screen & sound → Animations | Tap Plic to turn fast menu and manual sync animations on or off. The 3D drop layout stays the same. |
+| Settings → Screen & sound → Battery | Tap Plic to cycle through Both (default), Percentage and Icon. The choice applies throughout the badge. |
 | Settings → Weather | Enable weather, see the city, correct it by QR code, locate by IP, refresh the forecast or view sources |
 | Updates → Automatic | Allow a daily automatic installation after a background sync. Battery and meeting conditions apply. |
 | Updates → Check now | Look for a newer firmware right away and offer to install it |
@@ -149,33 +149,33 @@ Turn off **Show titles** to replace the title with a time range. The timeline fo
 
 ### Inactive hours
 
-Open **Settings → Sync → Inactive hours**. Select **Sleep** or **Wake up**, then use **Pop** to choose a step of one hour, 15 minutes or one minute in either direction. Tap **Bip** to apply a step. Hold **Bip** to go back. The interval can cross midnight. Set both times equal to disable the pause.
+Open **Settings → Sync → Inactive hours**. Select **Sleep** or **Wake up**, then use **Ploc** to choose a step of one hour, 15 minutes or one minute in either direction. Tap **Plic** to apply a step. Hold **Plic** to go back. The interval can cross midnight. Set both times equal to disable the pause.
 
 The default is **23:00–07:00** in the calendar's time zone. Upgrading from a custom work schedule keeps that schedule. For example, an old 09:00–21:00 window becomes an inactive interval of 21:00–09:00. The old default of 08:00–19:00 switches to the new default.
 
-Tintinha takes a nap during this interval. Once the calendar is available, background sync waits until the next active period. **Weekends** controls automatic sync on Saturdays and Sundays separately. You can still use **Bip** while free. Cached meetings, reminders and chimes still run, even during a nap. To silence them, use **Ringtones**.
+Tintinha takes a nap during this interval. Once the calendar is available, background sync waits until the next active period. **Weekends** controls automatic sync on Saturdays and Sundays separately. You can still use **Plic** while free. Cached meetings, reminders and chimes still run, even during a nap. To silence them, use **Ringtones**.
 
-Tap **Bip** during a nap and [the calendar covers her face](docs/sleep-sync.gif) while the badge checks it. Her bubble changes from **Zzz...** to **...?**. The usual status returns when the check finishes, even after a failed connection. A due reminder takes over the bubble again. If a reminder has already woken her up, she says **Let me look!** as during the day. This two-step change works with animations on or off.
+Tap **Plic** during a nap and [the calendar covers her face](docs/sleep-sync.gif) while the badge checks it. Her bubble changes from **Zzz...** to **...?**. The usual status returns when the check finishes, even after a failed connection. A due reminder takes over the bubble again. If a reminder has already woken her up, she says **Let me look!** as during the day. This two-step change works with animations on or off.
 
 ### Menu effects
 
-The **3D drop** carousel shows five items at a time. The filled drop in the middle marks your selection. The four smaller drops show the surrounding options. Tap **Pop** to bring the next icon down from above or hold **Pop** to go back up. Tap **Bip** to select the highlighted item. Hold **Bip** to return.
+The **3D drop** carousel shows five items at a time. The filled drop in the middle marks your selection. The four smaller drops show the surrounding options. Tap **Ploc** to bring the next icon down from above or hold **Ploc** to go back up. Tap **Plic** to select the highlighted item. Hold **Plic** to return.
 
-Toggle [**Settings → Screen & sound → Animations**](docs/animations.png) with **Bip**. New badges start with animations off. An upgrade keeps them off if they were disabled and uses 3D drop for any previous animation. Older **Door sign** badges keep meeting titles hidden. To show them, turn on **Show titles**.
+Toggle [**Settings → Screen & sound → Animations**](docs/animations.png) with **Plic**. New badges start with animations off. An upgrade keeps them off if they were disabled and uses 3D drop for any previous animation. Older **Door sign** badges keep meeting titles hidden. To show them, turn on **Show titles**.
 
-Each animated step has up to six poses. When you tap quickly, the badge can skip to the last pose of a step. It queues up to 16 button actions in order while the panel refreshes. From **Meetings**, three taps of **Pop** highlight **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**. Tap **Bip** to select.
+Each animated step has up to six poses. When you tap quickly, the badge can skip to the last pose of a step. It queues up to 16 button actions in order while the panel refreshes. From **Meetings**, three taps of **Ploc** highlight **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**. Tap **Plic** to select.
 
-A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. The calendar drawing appears with the first pose. After that only the icon and the button drops move. With animations off, the badge uses two ordinary screen updates. Either way, two more clean the area of the button drops at the end. Scheduled syncs, timeline ticks and countdown ticks never play the animation.
+A manual sync from sleep plays one short transition and keeps the arrows still while the network request runs. The calendar drawing appears with the first pose. After that only the icon and the button labels move. With animations off, the badge uses two ordinary screen updates. Either way, two more clean the area of the labels at the end. Scheduled syncs, timeline ticks and countdown ticks never play the animation.
 
 The animations use the monochrome pulse technique described in [How InkBoy works](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md). The driver keeps the existing voltage settings, updates its timing table in volatile memory and holds unchanged pixels still. A full transition takes eight short pulses. If a pixel reverses after two pulses, for example, it gets two pulses back. Each step ends with an idle scan. The menu does a full refresh after 20 changes.
 
 When the **3D drop** lands, the driver finishes moving any unsettled pixels toward the last image. The simulator checks that the controller never requests an earlier label or outline again during that step. Faint traces can still depend on the physical panel.
 
-The button drops arrive in the same screen update as your click, so they add no refresh of their own. With animations on, they slide in with the carousel and slide out later. Lists show them in one step. With animations off, one small partial update removes them. A drop is solid while it moves and gets its icon at the end, so few pixels change color twice. Once they are gone, the badge inks just their area and draws it again to clear any shadow. That brief blink is intentional. It also happens after a sync you started with **Bip**.
+The button labels arrive in the same screen update as your click, so they add no refresh of their own. With animations on, they slide in with the carousel and slide out later. Lists show them in one step. With animations off, one small partial update removes them. A label is solid while it moves and gets its text at the end, so few pixels change color twice. Once they are gone, the badge inks just their area and draws it again to clear any shadow. That brief blink is intentional. It also happens after a sync you started with **Plic**.
 
 The menu opens straight from the status screen with one partial update that drives only the pixels that differ. If the badge cannot rebuild the picture on the panel, for example after you plug in the cable, it does a full refresh instead.
 
-The same goes for every other screen. Once the badge has drawn something it remembers it until it sleeps, so USB mode and a sync you start with **Bip** need no full refresh, even if your calendar changed. The first drawing of a wake still gets one after a new battery reading, a cable change or a scheduled sync that changes what is on the screen. That cleans the panel from time to time, usually while you are not looking.
+The same goes for every other screen. Once the badge has drawn something it remembers it until it sleeps, so USB mode and a sync you start with **Plic** need no full refresh, even if your calendar changed. The first drawing of a wake still gets one after a new battery reading, a cable change or a scheduled sync that changes what is on the screen. That cleans the panel from time to time, usually while you are not looking.
 
 Leaving the menu turns the whole screen black once, then draws the status over it. That short blink is intentional. It clears the traces of the menu, because the status can stay up for hours, and takes two partial updates instead of a full refresh. This also happens on timeout. If the full refresh that follows every 20 changes is due at that moment, the status uses it.
 
@@ -185,15 +185,15 @@ Fast e-paper updates are experimental. [InkBoy warns about image retention and p
 
 ### Weather and time of day
 
-Open **Settings → Weather** and tap **Bip** on **Weather** to turn it on. It starts off, including on badges upgraded from older firmware. The first lookup uses the connection's public IP address to estimate a city. You can view the city and region under **City**.
+Open **Settings → Weather** and tap **Plic** on **Weather** to turn it on. It starts off, including on badges upgraded from older firmware. The first lookup uses the connection's public IP address to estimate a city. You can view the city and region under **City**.
 
 1. If the estimate is wrong, select **Change city** and scan the QR code on the badge. This joins the badge's temporary Wi-Fi hotspot. Scan the second QR code or open [the local setup page](http://4.3.2.1) if your phone does not open it automatically.
 2. Enter a city, optionally followed by a comma and region. The badge closes the hotspot and uses a saved network to look up the name.
-3. Pick a match on the badge with **Pop** and confirm with **Bip**. The choice is saved separately for each network. **Locate by IP** repeats automatic detection. **Refresh** keeps the selected city and fetches a new forecast.
+3. Pick a match on the badge with **Ploc** and confirm with **Plic**. The choice is saved separately for each network. **Locate by IP** repeats automatic detection. **Refresh** keeps the selected city and fetches a new forecast.
 
 Tintinha combines morning, afternoon and night with nine weather conditions. The forecast's daylight flag distinguishes day from night. Noon comes from the calendar's time zone. Without a valid forecast, the morning starts at 05:00, afternoon at 12:00 and night at 18:00. The badge hides the temperature and weather symbols until data returns. Time changes the scene without adding a clock to the display.
 
-The badge stores 24 hourly estimates. After three hours it can refresh them on the next successful calendar sync. Pending reminders and imminent meeting alerts take precedence. Changes to cached conditions wake the display without a separate Wi-Fi connection. With manual sync enabled, tap **Bip** from the status screen while free or use **Weather → Refresh** for fresh weather data. A failed request keeps unexpired weather for the same city and leaves calendar alerts alone.
+The badge stores 24 hourly estimates. After three hours it can refresh them on the next successful calendar sync. Pending reminders and imminent meeting alerts take precedence. Changes to cached conditions wake the display without a separate Wi-Fi connection. With manual sync enabled, tap **Plic** from the status screen while free or use **Weather → Refresh** for fresh weather data. A failed request keeps unexpired weather for the same city and leaves calendar alerts alone.
 
 #### Privacy and sources
 
@@ -203,9 +203,9 @@ Open **Settings → Weather → Sources** for the credits on the badge. Weather 
 
 ### Reminders before a meeting
 
-For a meeting at **10:00**, open **Menu → Settings → Reminders** and press **Bip** twice on **Count** to go from 0 to 2. The first two times are already set to **10 min** and **1 min**. The badge will remind you at **09:50** and **09:59**. At **10:00** it switches to the meeting screen as usual.
+For a meeting at **10:00**, open **Menu → Settings → Reminders** and press **Plic** twice on **Count** to go from 0 to 2. The first two times are already set to **10 min** and **1 min**. The badge will remind you at **09:50** and **09:59**. At **10:00** it switches to the meeting screen as usual.
 
-To change a time, select a reminder, use **Pop** to pick **+1**, **−1**, **+5** or **−5** minutes, then press **Bip** to apply that step. The title changes with each press. Times wrap between 1 and 60 and skip values in use. Hold **Bip** to go back. To turn reminders off, cycle **Count** back to 0.
+To change a time, select a reminder, use **Ploc** to pick **+1**, **−1**, **+5** or **−5** minutes, then press **Plic** to apply that step. The title changes with each press. Times wrap between 1 and 60 and skip values in use. Hold **Plic** to go back. To turn reminders off, cycle **Count** back to 0.
 
 The first reminder puts a bell and the minutes left in Tintinha's speech bubble. The rest of the screen still shows your current availability. If reminders coincide, you hear one alert and the bubble counts down to the earlier meeting. A simultaneous meeting start takes priority for sound.
 
@@ -215,7 +215,7 @@ Reminders use the meetings already on the badge, even with manual sync or no Wi-
 
 ### Choosing a sound
 
-Open **Settings → Ringtones**, then **Reminders** or **Start**. Browse silently with **Pop** and tap **Bip** to check and hear a sound. Tap **Bip** again to replay it. Either button stops playback early. The badge saves the checked choice when the menu closes.
+Open **Settings → Ringtones**, then **Reminders** or **Start**. Browse silently with **Ploc** and tap **Plic** to check and hear a sound. Tap **Plic** again to replay it. Either button stops playback early. The badge saves the checked choice when the menu closes.
 
 - **Drops** plays three rising notes twice (2.3 s). This is the default reminder.
 - **Call** plays two falling notes three times (about 3.5 s). This is the default at the start of a meeting.
@@ -225,7 +225,7 @@ Open **Settings → Ringtones**, then **Reminders** or **Start**. Browse silentl
 
 ### Finishing a meeting early
 
-While the badge shows **In a meeting**, tap **Bip** and release it. The **Meeting over?** menu opens with **OK** selected. Tap **Bip** again to confirm. Tap **Pop** to move to **Cancel**, then **Bip** to select it. Holding **Bip** also cancels. The prompt expires after ten seconds or at the scheduled end, whichever comes first. Moving the selection does not extend that window. Manual calendar sync is available again when the badge shows **Free**.
+While the badge shows **In a meeting**, tap **Plic** and release it. The **Meeting over?** menu opens with **OK** selected. Tap **Plic** again to confirm. Tap **Ploc** to move to **Cancel**, then **Plic** to select it. Holding **Plic** also cancels. The prompt expires after ten seconds or at the scheduled end, whichever comes first. Moving the selection does not extend that window. Manual calendar sync is available again when the badge shows **Free**.
 
 Confirmation removes that occurrence from the badge, even offline. The badge shows **Free** or the next meeting already in progress. Google Calendar, guests and your choices for the rest of a recurring series are unchanged. The badge remembers the last 48 confirmed occurrences by series key and start time so a sync or restart won't bring them back.
 
@@ -248,11 +248,11 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 
 **Updates** is a main menu item, immediately after **Settings**. Highlight **Info** or open **Updates** to check the installed version offline.
 
-- **Short Bip press while free.** After a successful calendar sync, Tintinha checks the latest release on the same Wi-Fi connection. It requests the headers only, with a four-second network timeout per lookup. This runs on every manual sync even with **Automatic** off. If the check fails or the firmware is current, the calendar stays available without another message.
-- **When a newer release is available**, Tintinha says **I got news!** beside the new version, with the current one below it and **Install** selected. A fresh **Bip** press accepts. Use **Pop** to switch to **Not now** and **Bip** to select it. Holding **Bip** or waiting ten seconds declines too. This also applies to **Updates → Check now**. A declined offer counts toward the automatic cooldown. The next manual sync can offer the update again.
+- **Short Plic press while free.** After a successful calendar sync, Tintinha checks the latest release on the same Wi-Fi connection. It requests the headers only, with a four-second network timeout per lookup. This runs on every manual sync even with **Automatic** off. If the check fails or the firmware is current, the calendar stays available without another message.
+- **When a newer release is available**, Tintinha says **I got news!** beside the new version, with the current one below it and **Install** selected. A fresh **Plic** press accepts. Use **Ploc** to switch to **Not now** and **Plic** to select it. Holding **Plic** or waiting ten seconds declines too. This also applies to **Updates → Check now**. A declined offer counts toward the automatic cooldown. The next manual sync can offer the update again.
 - **During the download**, a drop fills up beside Tintinha and shows the percentage. The badge restarts by itself. If an update you accepted fails, the badge shows **Update failed** until you press a button or the screen times out.
-- **Background sync.** With **Automatic** on, the badge can install a newer release without prompting, at least 20 hours after the last check. A short Bip sync always uses the confirmation even when this check is due.
-- **Calendar and battery priority.** A manual sync defers the offer, and background sync defers installation, during an active meeting, while a reminder is visible or when a reminder or meeting is due within a minute. They also wait below 30% battery unless charging. Pressing **Pop** during sync opens the menu first. **Updates → Check now** is available separately. A release marked as rolled back is skipped.
+- **Background sync.** With **Automatic** on, the badge can install a newer release without prompting, at least 20 hours after the last check. A short Plic sync always uses the confirmation even when this check is due.
+- **Calendar and battery priority.** A manual sync defers the offer, and background sync defers installation, during an active meeting, while a reminder is visible or when a reminder or meeting is due within a minute. They also wait below 30% battery unless charging. Pressing **Ploc** during sync opens the menu first. **Updates → Check now** is available separately. A release marked as rolled back is skipped.
 
 **Upgrading from Meeting Badge**
 
@@ -276,7 +276,7 @@ Builds you flash over USB are versioned `<last release>+dev` and won't be replac
 
 ### Anonymous reports
 
-The first time you open the menu after a calendar sync, Tintinha asks **Help improve?** Press **Bip** on **Yes** to share one small report a day. **No**, holding **Bip** or waiting ten seconds all mean no, and the question doesn't come back. Change your mind under **Updates → Share reports**. Badges updated from older firmware get the same question and send nothing until someone answers yes.
+The first time you open the menu after a calendar sync, Tintinha asks **Help improve?** Press **Plic** on **Yes** to share one small report a day. **No**, holding **Plic** or waiting ten seconds all mean no, and the question doesn't come back. Change your mind under **Updates → Share reports**. Badges updated from older firmware get the same question and send nothing until someone answers yes.
 
 A report holds the firmware version and these numbers since the last one. **Updates → Diagnostics** shows a summary of them, even when sharing is off.
 
@@ -293,7 +293,7 @@ It never includes your Wi-Fi, calendar, city, time zone, language, settings or h
 
 Reports go to [PostHog](https://posthog.com/) in the United States. As with any website, PostHog sees your public IP when the badge connects. The badge asks it not to look up your location. The [code that builds the report](src/telemetry.cpp) is short enough to read.
 
-The report uses the calendar's connection after a background sync, or after a **Bip** tap when sync is **Manual**. It waits for alerts, and a failed report never affects the calendar. Local builds, forks and the simulators have no way to send one.
+The report uses the calendar's connection after a background sync, or after a **Plic** tap when sync is **Manual**. It waits for alerts, and a failed report never affects the calendar. Local builds, forks and the simulators have no way to send one.
 
 ### Testing before a push
 
