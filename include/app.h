@@ -251,6 +251,7 @@ bool openMenuDisplay(const View *from, bool syncing);  // true: `from` is still 
 void closeMenuDisplay();  // inks the panel, render() must follow
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full);
 void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, bool full, int step);
+void plocMenu(Str label);  // the selected drop bursts, before the screen it opens
 void drawLines(const char *title, const char *const *lines, int n, bool full);
 void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full);
 

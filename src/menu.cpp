@@ -673,6 +673,7 @@ static bool settingsMenu() {
     if (k == Key::None) return true;
     if (k == Key::Back) return false;
     if (k == Key::Select) {
+      plocMenu(items[cursor].label);
       bool timedOut = false;
       switch (items[cursor].label) {
         case S_GROUP_SYNC: timedOut = syncSettings(); break;
@@ -846,6 +847,7 @@ bool runMenu(const View *from, bool syncing) {
     const Key k = waitKey();
     if (k == Key::None || k == Key::Back) break;
     if (k == Key::Select) {
+      plocMenu(items[cursor].label);
       bool timedOut = false;
       switch (items[cursor].label) {
         case S_MEETINGS: timedOut = meetingsMenu(); break;

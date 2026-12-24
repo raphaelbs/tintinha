@@ -160,7 +160,7 @@ Tap **Ploc** during a nap and [the calendar covers her face](docs/sleep-sync.gif
 
 ### Menu effects
 
-The **3D drop** carousel shows five items at a time. The filled drop on the ground marks your selection. The four smaller drops above it are the next options. Tap **Plic** to bring one down, while the last one sinks into the ground. Hold **Plic** to bring that one back up. Tap **Ploc** to select the highlighted item. Hold **Ploc** to return.
+The **3D drop** carousel shows five items at a time. The big hollow drop on the ground marks your selection. The four smaller drops above it are the next options. Tap **Plic** to bring one down, while the last one sinks into the ground. Hold **Plic** to bring that one back up. Tap **Ploc** to select it. With animations on, the drop fills, bursts and floods the screen, and the next one comes out of the ink. Hold **Ploc** to return.
 
 Toggle [**Settings → Screen & sound → Animations**](docs/animations.png) with **Ploc**. New badges start with animations off. An upgrade keeps them off if they were disabled and uses 3D drop for any previous animation. Older **Door sign** badges keep meeting titles hidden. To show them, turn on **Show titles**.
 

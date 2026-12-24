@@ -105,7 +105,7 @@ Weather is off by default. When you enable it, [IPWhois](https://ipwhois.io/docu
   <img src="docs/animations.png" width="36%" alt="Animations selected in Screen and sound, with the battery in the upper right">
 </p>
 
-Tap **Plic** to open the **3D drop** carousel. The filled drop on the ground is your selection, and the next items wait above it. Tap again to bring one down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
+Tap **Plic** to open the **3D drop** carousel. The big hollow drop on the ground is your selection, and the next items wait above it. Tap again to bring one down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
 
 Quick taps count separately, even if the drop is still moving. From **Meetings**, three **Plic** taps reach **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**.
 

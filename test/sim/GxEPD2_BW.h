@@ -140,7 +140,7 @@ struct GxEPD2_154_D67 {
       driving = false;
       sim::board.holds.push_back(sim::board.scans.size());
     }
-    if (!motion && std::all_of(panel.begin(), panel.end(), [](uint8_t b) { return !b; })) sim::board.inks++;
+    if (std::all_of(panel.begin(), panel.end(), [](uint8_t b) { return !b; })) sim::board.inks++;
     else sim::board.frames.push_back(panel);
   }
 };

@@ -241,8 +241,8 @@ static void checkFiveDrops(const Frame &frame) {
     }
     assert(glyph > 0);
   }
-  for (int y = 158; y <= 166; ++y)
-    assert(!lit(frame, 12, y) && !lit(frame, 46, y));  // filled centre
+  for (int y = 158; y <= 166; ++y)  // the selected one is hollow, with a thick rim
+    assert(!lit(frame, 10, y) && !lit(frame, 48, y) && lit(frame, 14, y) && lit(frame, 44, y));
   for (int top : {14, 42, 70, 104, 146}) {
     int letters = 0;
     for (int y = top; y < top + 18; ++y)
@@ -256,7 +256,7 @@ static void checkTurn(const std::string &title, int initial, int firstScan, bool
   const std::string prefix = (still ? "still-" : "drop3d-") + title;
   const int direction = reverse ? -1 : 1;
   constexpr int count = 7;  // both carousels
-  assert(board.holds.size() == (still ? 0 : firstScan + count + 1u));
+  assert(board.holds.size() == (still ? 0 : firstScan + count + 1u + !reverse));  // a short press ends with Ploc
   // The lower label changes its word on the last item. Allow for the widest.
   int widest = 200;
   for (auto word : {S_KEY_OPEN, S_EXIT, S_W_BACK}) {
@@ -317,7 +317,7 @@ static void carousel(Motion motion) {
   wake(start - 1050, plic, s.presses, "Settings");
   assert(board.frames.size() == 13u + EXIT_FRAMES && board.fullRefreshes == 0);
   assert(board.frames[3] == board.frames[10] && board.frames[2] == board.frames[12]);
-  checkTurn("settings", 3, 2);
+  checkTurn("settings", 3, 3);
   if (motion == Motion::On) {
     Buttons rm, rs;
     rs.settings();
@@ -326,7 +326,7 @@ static void carousel(Motion motion) {
     wake(start - 1000, plic, rm.presses);
     checkTurn("main", 0, 0, true);
     wake(start - 950, plic, rs.presses);
-    checkTurn("settings", 3, 2, true);
+    checkTurn("settings", 3, 3, true);
   }
   assert(board.connections == 1 && board.tones.empty());
 }
@@ -620,7 +620,7 @@ static void motionSettings() {
     wake(now, plic, b.presses);
     const Motion expected = i == 1 ? Motion::Off : Motion::On;
     assert(cfg.motion == expected && board.flash.at("cfg").at(23) == (uint8_t)expected);
-    assert(board.holds.size() == (i == 1 ? 6 : 0));
+    assert(board.holds.size() == (i == 1 ? 8 : 0));
     const auto &before = board.frames.at(12), &after = board.frames.at(13);
     assert(before != after && !memcmp(before.data(), after.data(), 110 * 25));
     assert(!memcmp(&before[132 * 25], &after[132 * 25], 68 * 25));
@@ -661,6 +661,45 @@ static void motionSettings() {
   assert(board.fullRefreshes == 1 && board.frames.size() == 20 + EXIT_FRAMES);
   checkMenuExit();
   puts("PASS  animation switch, identical static layout, queued taps, long presses, slow display and cleanup between animations");
+}
+
+// The selected drop bursts and its ink becomes the black that clears the panel.
+static void plocBurst() {
+  const auto count = [](const Frame &f) {
+    int n = 0;
+    for (auto b : f) n += 8 - __builtin_popcount(b);
+    return n;
+  };
+  for (auto motion : {Motion::On, Motion::Off}) {
+    init("[" + meeting(0) + "]");
+    cfg.motion = motion;
+    saveSettings();
+    const Frame sleeping = board.panel;
+    Buttons b;
+    b.select(); b.t += 1000; b.back(); b.back();  // Meetings, before the labels leave
+    wake(start - 1100, plic, b.presses, motion == Motion::On ? "Ploc" : nullptr);
+    assert(sameAboveTimeline(board.panel, sleeping) && !board.fullRefreshes);
+    // Into the list, back to the menu and out. The burst adds no black of its own.
+    assert(board.inks == 3);
+    if (motion == Motion::Off) {
+      assert(board.holds.empty() && board.scans.empty());
+      continue;
+    }
+    assert(board.holds.size() == 1);
+    const auto &scans = board.scans;
+    for (size_t i = 1; i < board.holds[0]; ++i) {
+      assert(count(scans[i]) >= count(scans[i - 1]));
+      if (i > 1) for (size_t k = 0; k < 5000; ++k) assert(!(scans[i][k] & ~scans[i - 1][k]));  // ink never retreats
+    }
+    assert(count(scans[board.holds[0] - 1]) == 40000);
+    for (int i = 0; i < 5; ++i) capture("ploc-" + std::to_string(i), scans[i]);
+    // A click that is already waiting goes straight to black.
+    board.scanMs = 60;
+    wake(start - 1050, plic, {{plic, 0}, {ploc, 300}, {plic, 480}, {ploc, 4000, 700}, {ploc, 6000, 700}});
+    assert(board.holds.size() == 1 && sameAboveTimeline(board.panel, sleeping));
+    board.scanMs = 0;
+  }
+  puts("PASS  the selected drop bursts into the black before the next screen, only with animations, and yields to a click");
 }
 
 static void rapidMenuTaps() {
@@ -709,8 +748,8 @@ static void rapidMenuTaps() {
     board.scanMs = scan;
     for (uint32_t gap : {40u, 60u, 100u}) {
       wake(start - 1100, plic, burst(gap).presses);
-      assert(board.holds.size() == 6 && board.frames == normal && board.ms < 11000);
-      for (size_t i = 0; i < board.holds.size(); ++i)
+      assert(board.holds.size() == 7 && board.frames == normal && board.ms < 11000);
+      for (size_t i = 0; i < 6; ++i)  // then Ploc on Exit
         checkLanding(normal.at(i + 1), i ? board.holds[i - 1] : 0, board.holds[i]);
       assert(board.connections == 1 && board.tones.empty());
     }
@@ -2014,6 +2053,7 @@ int main(int argc, char **argv) {
   menuTraces();
   knownPictures();
   motionSettings();
+  plocBurst();
   rapidMenuTaps();
   motionUpgrade();
   menuStart();

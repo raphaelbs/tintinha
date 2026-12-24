@@ -811,7 +811,7 @@ constexpr int DROP_WIDTH = 58, DROP_EDGE = 48;
 
 // Tilt the same teardrop around a horizontal axis at every depth. In
 // the four smaller slots, join successive scanline edges into a thin rim.
-static void dropTile(Str label, float pos, int cy, bool focus, bool splash) {
+static void dropTile(Str label, float pos, int cy, bool focus, bool splash, bool full = false) {
   constexpr int cx = DROP_WIDTH / 2;
   const float d = fabsf(pos), near = min(d, 1.f), far = min(d, 2.f) - near;
   const float angle = copysignf(.48f * near + .16f * far, pos);
@@ -845,10 +845,23 @@ static void dropTile(Str label, float pos, int cy, bool focus, bool splash) {
       drawSmallIcon(display, label, cx, mid, BLK);
     return;
   }
-  display.fillCircle(cx - 4, cy - (int)roundf(24 * height), 1, WHT);
-  display.drawPixel(cx - 1, cy - (int)roundf(29 * height), WHT);
-  MenuIcon(display, cx, cy + 4, 1, WHT, BLK).draw(label);
-  display.fillRect(0, DROP_END, DROP_WIDTH, 200 - DROP_END, WHT);  // the part below the ground
+  if (full) {
+    display.fillCircle(cx - 4, cy - (int)roundf(24 * height), 1, WHT);
+    display.drawPixel(cx - 1, cy - (int)roundf(29 * height), WHT);
+  } else {
+    // Hollow until Ploc. The inside is the same shape, a little smaller.
+    constexpr float inside = .82f;
+    for (int y = max(DROP_TOP, cy - 26); y < min(DROP_END, cy + 26); ++y) {
+      const float v = (y + .5f - cy - (splash ? 0.f : 1.5f)) / (height * inside * c);
+      if (v < -40 || v >= 40) continue;
+      const float u = v < -19 ? (40 + v) * 1.08f : sqrtf(34 * 34 - (v - 6) * (v - 6));
+      const int half = (int)(u * width * inside);
+      display.drawFastHLine(cx - half, y, half * 2 + 1, WHT);
+    }
+  }
+  MenuIcon(display, cx, cy + 4, 1, full ? WHT : BLK, full ? BLK : WHT).draw(label);
+  // Whatever sank below the ground. The footer is drawn afterward.
+  if (cy > DROP_CENTER + 5) display.fillRect(0, DROP_END, DROP_WIDTH, 200 - DROP_END, WHT);
   if (pos == 0) {
     for (int sign : {-1, 1}) {
       display.fillCircle(cx + sign * (splash ? 24 : 19), DROP_CENTER + 19, splash ? 2 : 1, BLK);
@@ -901,6 +914,33 @@ static void verticalCarousel(const MenuItem *items, int n, int cursor, int step,
     dropTile(item.label, pos, cy, focus, step > 0 && i == 0 && pose == MOTION_STEPS - 1);
     if (pos < .3f && distance <= 4.16f) dropCaption(item, cy, focus, distance);
   }
+}
+
+// Ploc: the drop fills, bursts and floods the panel. The next screen needs that
+// black anyway, to clear the old one, and comes out of the ink. Every pixel only
+// ever turns black here. A waiting click skips to the end.
+void plocMenu(Str label) {
+  if (cfg.motion == Motion::Off) return;
+  constexpr int cx = DROP_WIDTH / 2, cy = DROP_CENTER + 14;
+  const auto drop = [](int dx, int dy, int r) { display.fillCircle(cx + dx, cy + dy, r, BLK); };
+  display.epd2.setBusyCallback(watchMenuKeys);
+  animateTransition([&](int pose) {
+    switch (pose) {
+      case 2:
+        display.fillRect(0, DROP_CENTER - 27, DROP_WIDTH - 1, DROP_END - DROP_CENTER + 27, WHT);
+        return dropTile(label, 0, DROP_CENTER, true, true, true);
+      case 3:
+        drop(0, 0, 34); drop(-24, -46, 4); drop(2, -58, 5); drop(30, -44, 4); drop(50, -18, 3);
+        return;
+      case 4:
+        drop(0, 0, 82); drop(-10, -100, 5); drop(44, -88, 6); drop(86, -50, 5); drop(100, -8, 4);
+        return;
+      case 5: return drop(0, 0, 150);
+      default: display.fillScreen(BLK);
+    }
+  }, true, 2);
+  display.epd2.setBusyCallback(nullptr);
+  menuKeysUp = false;
 }
 
 void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, bool full, int step) {
