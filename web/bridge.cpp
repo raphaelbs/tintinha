@@ -18,11 +18,11 @@ EM_JS(void, sendFrame, (int kind, const uint8_t *draw, const uint8_t *actual, co
   const bits = HEAPU8.slice(draw, draw + 5000);
   const pulses = level ? HEAPU8.slice(level, level + 40000) : null;
   let mismatch = 0;
-  if (kind) for (let i = 0; i < 5000; ++i) {
+  if (kind & 15) for (let i = 0; i < 5000; ++i) {
     let b = bits[i] ^ HEAPU8[actual + i];
     while (b) { ++mismatch; b &= b - 1; }
   }
-  Module.hw.frame(kind, bits, pulses, mismatch);
+  Module.hw.frame(kind & 15, bits, pulses, mismatch, !!(kind & 16));
 });
 EM_JS(void, sendAudio, (const uint8_t *data, int n), {
   const mono = new Int16Array(n >> 2);
@@ -304,7 +304,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   board.netDrive.fill(0);
   board.usb = scene["charging"] | false;
   board.adc = adcFor(scene["battery"] | 75, board.usb);
-  board.fullRefreshMs = seed ? 0 : 460;
+  // Measured on a badge. The browser tests ask for a faster panel.
+  const bool fast = scene["fast"] | false;
+  board.scanMs = fast ? 26 : 57;
+  board.partialMs = fast ? 92 : 379;
+  board.fullRefreshMs = seed ? 0 : fast ? 460 : 2065;
   board.online = scene["wifi"] | true;
   board.nearby = {"Guest garden"};
   if (board.online) for (const auto &net : nets) if (net.ssid != board.nearby[0]) board.nearby.push_back(net.ssid);

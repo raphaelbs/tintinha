@@ -14,6 +14,7 @@ struct GxEPD2_154_D67 {
   const uint8_t *drawing = nullptr;  // independent of the two controller masks
   sim::Frame black{}, white{};
   bool haveBlack = false, haveWhite = false;
+  int loose = 0;  // scans that must drive black again after a full refresh
   bool raw = false;  // the panel test stops short of the drawing on purpose
   uint8_t level[40000]{};
   void (*busy)(const void *) = nullptr;
@@ -25,7 +26,7 @@ struct GxEPD2_154_D67 {
   }
   void _waitWhileBusy(const char *, int) {
 #ifdef __EMSCRIPTEN__
-    if (command == 0x20 && control == 0x0C) waitMs(motion ? 26 : 92);
+    if (command == 0x20 && control == 0x0C) waitMs(motion ? sim::board.scanMs : sim::board.partialMs);
 #else
     if (command == 0x20) waitMs(sim::board.scanMs);
 #endif
@@ -70,7 +71,7 @@ struct GxEPD2_154_D67 {
       for (int b = 0; b < 8; b++) {
         uint8_t &ink = level[i * 8 + b];
         if (!rawInk) ink = panel[i] >> b & 1 ? 8 : 0;
-        const int step = motion ? 1 : 8;
+        const int step = motion ? 2 : 8;
         if (black[i] >> b & 1) ink = max(0, ink - step);
         if (white[i] >> b & 1) ink = min(8, ink + step);
       }
@@ -80,13 +81,21 @@ struct GxEPD2_154_D67 {
     ++sim::board.rawScans;
     sim::board.levels.assign(level, level + sizeof level);
 #ifdef __EMSCRIPTEN__
-    sim::web::frame(2, panel.data(), level);
+    sim::web::frame((motion ? 2 : 1) | (loose ? sim::web::FADED : 0), panel.data(), level);
 #endif
+    loose = 0;  // the test shows the fading on purpose
   }
   bool rawInk = false;
   void activate() {
     auto &panel = sim::board.panel;
     if (raw) return activateRaw();
+    // On a real panel the first power-up after a full refresh fades every black
+    // pixel that is not driven. A short pulse needs a second one to recover.
+    if (loose && motion) {
+      for (size_t i = 0; i < panel.size(); i++) assert(!white[i] && black[i] == uint8_t(~panel[i]));
+      --loose;
+      return;
+    }
     bool any = false;
     if (motion && !driving) {
       sim::board.drivenBlack.fill(0);
@@ -97,7 +106,7 @@ struct GxEPD2_154_D67 {
       const uint8_t target = (panel[i] & ~black[i]) | white[i];
       if (!motion) {
         assert(target == drawing[i]);
-        assert((black[i] | white[i]) == (panel[i] ^ drawing[i]));
+        assert(uint8_t(black[i] | white[i]) == uint8_t((panel[i] ^ drawing[i]) | (loose ? ~panel[i] & ~drawing[i] : 0)));
       } else {
         // Start at a settled black (0) or white (8). A short drive can
         // move one level, even when the target reversed on the last scan.
@@ -112,7 +121,7 @@ struct GxEPD2_154_D67 {
           const int goal = (target & bit) ? 8 : 0;
           assert((ink != goal) == ((drive & bit) != 0));
           if (drive & bit) {
-            const int delta = (white[i] & bit) ? 1 : -1;
+            const int delta = (white[i] & bit) ? 2 : -2;  // four pulses from end to end
             ink += delta;
             sim::board.netDrive[i * 8 + b] += delta;
             assert(ink <= 8);
@@ -121,6 +130,7 @@ struct GxEPD2_154_D67 {
       }
       panel[i] = target;
     }
+    if (!motion) loose = 0;
     if (motion) sim::auditScan(drawing, level, !any);
 #ifdef __EMSCRIPTEN__
     sim::web::frame(!motion ? 1 : any ? 2 : 3, drawing, motion ? level : nullptr);
@@ -165,6 +175,7 @@ struct GxEPD2_BW : Adafruit_GFX {
     sim::board.fullRefreshes++;
     sim::board.blankings += epd2._initial_write;
     epd2._initial_write = epd2._initial_refresh = epd2.rawInk = false;
+    epd2.loose = 2;
 #ifdef __EMSCRIPTEN__
     sim::web::frame(0, _buffer);
 #endif

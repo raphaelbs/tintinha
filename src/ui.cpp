@@ -123,6 +123,15 @@ static void fastEnd() {
   display.epd2._power_is_on = false;
 }
 
+// A video of a badge showed that the first power-up after a full refresh takes
+// 30% (left) to 60% (right) of the ink from every black pixel nobody drives.
+// It happens once. After that black stays black, also through later power-ups.
+// So the first update must drive the pixels that stay black as well.
+static void seatInk(const uint8_t *from, const uint8_t *to) {
+  for (int i = 0; i < FRAME_BYTES; i++) maskB[i] |= ~from[i] & ~to[i];
+  st.looseInk = false;
+}
+
 static void sendMasks() {
   const uint8_t zero[2] = {0, 0};
   fbyte(0x4E, 0); fcmd(0x4F); fdata(zero, 2);
@@ -142,6 +151,7 @@ static void fastScan(const uint8_t *from, uint8_t frames) {
     any |= maskB[i] | maskW[i];
   }
   if (!any) return;
+  if (st.looseInk) seatInk(from, to);
   fastBegin(frames);
   sendMasks();
 }
@@ -181,6 +191,7 @@ static void compose(const std::function<void()> &draw) {
 static void fullRefresh() {
   fastEnd();
   display.display(false);
+  st.looseInk = true;
   uiKnown = true;
   partialCount = 0;
 }
@@ -219,21 +230,25 @@ static void presentScreen(char kind, const void *a, const void *b, bool full, co
 
 constexpr int MOTION_STEPS = 6;
 
-// Three bit planes count the outstanding pulses for eight pixels at a time.
-// A full transition takes eight scans. If we reverse with p left, we only
-// need to undo the 8-p scans already sent. After this scan that leaves 7-p
-// (invert all three bits). Restarting at seven biases the moving edges.
+// The same video showed how fast the ink follows short pulses. One takes a pixel
+// 80% of the way, two 95% and four all the way, in both directions. More pulses
+// only add time: each scan takes 57 ms.
+constexpr int PULSES = 4;
+
+// Two bit planes count the outstanding pulses for eight pixels at a time. If we
+// reverse with p left, we only need to undo the 4-p scans already sent. After
+// this scan that leaves 3-p (invert both bits). Restarting at three biases the
+// moving edges.
 static bool motionScan(uint8_t *counts) {
+  static_assert(PULSES == 4, "one bit plane per power of two");
   bool any = false;
   for (int i = 0; i < FRAME_BYTES; i++) {
     const uint8_t target = display._buffer[i];
-    uint8_t &lo = counts[i], &mid = counts[FRAME_BYTES + i], &hi = counts[2 * FRAME_BYTES + i];
-    const uint8_t pending = lo | mid | hi;
+    uint8_t &lo = counts[i], &hi = counts[FRAME_BYTES + i];
+    const uint8_t pending = lo | hi;
     const uint8_t changed = target ^ prevFrame[i];
     const uint8_t drive = pending | changed;
-    const uint8_t borrow = pending & ~lo;
-    hi ^= (borrow & ~mid) | changed;
-    mid ^= borrow | changed;
+    hi ^= (pending & ~lo) | changed;
     lo ^= drive;
     maskB[i] = drive & ~target;
     maskW[i] = drive & target;
@@ -252,18 +267,24 @@ static void watchMenuKeys(const void *) {
 // One bounded burst per click. A carousel can skip ahead for a pending
 // menu press. Ploc feedback must not consume menu input.
 static bool playPoses(const std::function<void(int)> &draw, bool inMenu, int firstPose) {
-  auto *counts = (uint8_t *)calloc(3, FRAME_BYTES);
+  auto *counts = (uint8_t *)calloc(2, FRAME_BYTES);
   if (!counts) return false;
   memcpy(prevFrame, display._buffer, FRAME_BYTES);
   fastBegin(FRAMES_MOTION);
+  if (st.looseInk) {
+    memset(maskB, 0, FRAME_BYTES);
+    memset(maskW, 0, FRAME_BYTES);
+    seatInk(prevFrame, prevFrame);
+    for (int i = 0; i < 2; i++) sendMasks();
+  }
   for (int pose = firstPose; pose <= MOTION_STEPS; pose++) {
     if (inMenu && pollMenuPress()) pose = MOTION_STEPS;
     draw(pose);
     motionScan(counts);
   }
   // Keep the landing as the only target. Reversing pixels here makes the
-  // earlier captions flash together. At most seven pulses remain, then HOLD.
-  for (int i = 0; i < 8; i++) {
+  // earlier captions flash together. At most three pulses remain, then HOLD.
+  for (int i = 0; i < PULSES; i++) {
     if (!motionScan(counts)) break;
   }
   free(counts);

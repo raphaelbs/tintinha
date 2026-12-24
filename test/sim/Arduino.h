@@ -55,6 +55,7 @@ namespace web {
 uint32_t now();
 void wait(uint32_t ms, bool light = false);
 bool pressed(int pin);
+constexpr int FADED = 16;  // black pixels that nobody drove after a full refresh
 void frame(int kind, const uint8_t *drawing, const uint8_t *level = nullptr);
 void audio(const uint8_t *data, size_t bytes);
 }
@@ -99,7 +100,7 @@ struct Device {
   std::array<int16_t, 40000> netDrive{};
   Frame drivenBlack{}, drivenWhite{};  // every pixel pushed each way in the last burst
   std::vector<size_t> holds;
-  uint32_t scanMs = 0, fullRefreshMs = 0;
+  uint32_t scanMs = 0, partialMs = 0, fullRefreshMs = 0;
   std::vector<uint32_t> toneTimes;
   uint32_t now() const {
 #ifdef __EMSCRIPTEN__

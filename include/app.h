@@ -57,6 +57,7 @@ struct State {
   uint32_t shownHash;
   bool wifiCached;
   uint8_t bssid[6];
+  uint8_t looseInk;  // the panel shows a full refresh, see seatInk. Fills a padding byte.
   int32_t channel;
   uint8_t netIdx;  // saved network used last time
   int8_t lastBatt; // last battery % shown (-1 = none), to hide noise on battery

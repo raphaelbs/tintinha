@@ -8,7 +8,8 @@ const http = require('node:http');
 const site = process.argv[2] || '.pio/pages';
 const reference = process.argv[3];
 const server = http.createServer((req, res) => {
-  const file = req.url === '/tintinha/' ? 'index.html' : req.url.slice('/tintinha/'.length);
+  const asked = req.url.split('?')[0];  // ?fast shortens the panel's updates
+  const file = asked === '/tintinha/' ? 'index.html' : asked.slice('/tintinha/'.length);
   const mime = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css',
     html: 'text/html', wasm: 'application/wasm', webp: 'image/webp',
     svg: 'image/svg+xml', woff2: 'font/woff2', glb: 'model/gltf-binary' };
@@ -932,7 +933,7 @@ async function picture(browser, url) {
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
   try {
-    const simulator = url + 'simulator.html';
+    const simulator = url + 'simulator.html?fast';
     await Promise.all([run(browser, simulator), visit(browser, simulator), mobile(browser, simulator)]);
     await Promise.all([solid(drawing, simulator), system(browser, simulator)]);
     await picture(browser, url);

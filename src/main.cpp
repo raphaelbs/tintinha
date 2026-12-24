@@ -846,6 +846,15 @@ void setup() {
     }
   }
   hist.sum = histSum();
+  // A restart, like the one after an update, forgets when the cable came off. The log
+  // survives it. Go back while the charge only fell.
+  if (rtcOk && battPct >= 0 && !uiCharging && st.battRefT == now) {
+    for (int i = hist.n - 1; i >= 0; i--) {
+      const BattPoint &p = hist.p[i];
+      if (p.usb || p.t > st.battRefT || p.pct < st.battRefPct) break;
+      st.battRefT = p.t, st.battRefPct = p.pct;
+    }
+  }
   LOG("\n#%lu wake=%d rtc=%s now=%lu vbat=%.2f (%d%%, scale %.2f-%.2f V)\n", st.boots, (int)wake,
       rtcOk ? "ok" : "invalid", now, vbat, battPct, calEmpty, calFull);
 

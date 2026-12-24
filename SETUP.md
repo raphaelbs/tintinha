@@ -66,7 +66,7 @@ The badge keeps up to 6 networks in flash. When you move somewhere new, it scans
 4. Tap your network, type its password and tap **Connect**. You can also paste a new **calendar link** there. To change only the link, pick a saved network and leave the password empty.
 5. The badge tests the connection. If it was offline, it then syncs your calendar. If the password was wrong, choose **Try again** to go back to the QR code, with your network still selected on the page.
 
-To delete a network: **Menu → Wi-Fi**, select it, then choose **Forget**. Setup gives up after 5 minutes, and any button cancels it.
+To delete a network: **Menu → Wi-Fi**, select it, then choose **Forget**. Setup gives up after 2 minutes without a phone, or 5 with one, and any button cancels it.
 
 **Tip:** save your **phone's hotspot** as one of the networks. It's the fallback wherever the Wi-Fi has a login page (hotels, airports) or asks for a username (corporate networks), because the badge can't handle either of those.
 
@@ -234,6 +234,7 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 
 - The **PCF85063 clock** wakes the badge for meeting boundaries, reminders and optional countdown updates. A visible timeline schedules a display update every five minutes. Earlier wakes also position the timeline at the current minute. These wakes use Wi-Fi only if a sync is also due.
 - **Background sync** uses Wi-Fi every 30 minutes by default, outside inactive hours on weekdays. Optional weather requests and [anonymous reports](#anonymous-reports) use the same connection. Explicit actions such as changing the city or checking for updates can turn on Wi-Fi immediately.
+- **Without Wi-Fi** the badge retries after 2, 4, 8, 16 and 32 minutes, then once an hour. The first retry looks for hidden networks too. Later ones only scan for about four seconds, unless the scan sees a network without a name. The phone setup turns its hotspot off after two minutes without a phone.
 - **Fast reconnect:** it remembers the Wi-Fi access point and channel, so reconnecting skips the network scan.
 - **Screen:** it redraws only when what it shows actually changes. The panel and the audio chip have their power cut during sleep.
 

@@ -74,11 +74,27 @@ Write new text in English in [index.html](site/index.html) or [simulator.html](s
 The canvas is always 200 × 200. The expand button magnifies it. **Frames** keeps the most recent 200 refreshes. Drag the slider or step with the arrow buttons to hold a frame. **Go live**, a badge press or another tab returns to the latest image.
 
 - **Ideal** shows the original one-bit GFX buffer. Each bit is white when set.
-- **E-paper** uses the simulated controller's eight drive steps per pixel, a short full-refresh flash and an adjustable residual image. The slider changes the estimate for the same recorded scan. At zero, the drive levels can still be gray before the final hold.
-- **Full refresh** resets residual ink. So does inking an area and going straight back to the same picture with two partial refreshes, which cleared a trace in one report from a real badge, or drawing over a panel that was inked all black. **Partial refresh** drives changed pixels. **Short drive** records one animation scan. **Hold** ends the burst after settling. The timing model budgets 460 ms for a full refresh after startup, 92 ms for a partial refresh and 26 ms per short scan. Reduced motion suppresses the simulated flash.
+- **E-paper** shows the ink of each pixel as it answers to the controller's pulses. The numbers come from [a video of a real badge](#where-the-ink-comes-from). At **×1** the slider shows what stays behind as the video did. Higher values exaggerate it, without changing the recorded scan.
+- **Full refresh** resets the ink. **Partial refresh** drives changed pixels. **Short drive** records one animation scan. **Hold** ends the burst after settling. A full refresh after startup takes 2065 ms, a partial one 379 ms and a short scan 57 ms, as on the badge. Reduced motion suppresses the simulated flash.
 
 The inspector checks the mask-derived target against the firmware drawing. For a reproducible failure, record the scenario, time, firmware version, settings, button sequence and first affected scan. Check the [native pulse replay](../SETUP.md#testing-before-a-push) as well. Optical retention, contrast, real button latency, volume and battery life require measurements on a physical badge.
 
+
+### Where the ink comes from
+
+**Settings → Screen & sound → Test screen** draws patches after a known number of short pulses. We filmed it on one badge, at room temperature, and measured each patch against the paper around it.
+
+| Short pulses in a row | White to black | Black to white |
+| ---: | ---: | ---: |
+| 1 | 82% of the way | 74% |
+| 2 | 96% | 92% |
+| 3 | 98% | 95% |
+| 4 or more | 99% | 95 to 97% |
+
+- After 12 cycles of drawing and clearing the same squares, nothing was left that the camera could tell from the paper, with partial refreshes or short pulses.
+- The first power-up after a full refresh took 30% of the ink from black pixels at the left edge and 60% at the right, if nothing drove them. The firmware now drives them again, and the simulated panel fails if it doesn't.
+
+This is one panel, one temperature and a phone camera. Cold slows the ink down. Film another badge before trusting small differences.
 ## Build and test locally
 
 Use Bash, Python 3, PlatformIO, GCC, G++, Node.js 22 and an activated [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) at version 7.0.5. Run from a clone with its release tags. The commands below use the same version for both simulations and keep dependencies and outputs under `.pio`.

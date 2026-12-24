@@ -131,9 +131,11 @@ bool connectWifi() {
   struct Cand { int net, rssi, ch; uint8_t bssid[6]; };
   Cand cands[MAX_NETS];
   int nc = 0;
-  const int found = WiFi.scanNetworks(false, false, false, 300);  // phones in power save answer slowly
+  const int found = WiFi.scanNetworks(false, true, false, 300);  // phones in power save answer slowly
+  bool hidden = false;
   for (int r = 0; r < found; r++) {
     LOG("  seen: %s (ch %ld, %d dBm)\n", WiFi.SSID(r).c_str(), WiFi.channel(r), WiFi.RSSI(r));
+    hidden |= !WiFi.SSID(r).length();
     for (int i = 0; i < nNets; i++) {
       if (WiFi.SSID(r) != nets[i].ssid) continue;
       int c = 0;
@@ -152,10 +154,12 @@ bool connectWifi() {
     if (tryNet(cands[c].net, cands[c].ch, cands[c].bssid, 10000)) return true;
 
   // Nothing saved showed up (slow hotspot, hidden SSID): let the Wi-Fi stack do its own
-  // full search for the networks most likely to be around.
-  if (nc == 0) {
+  // full search for the networks most likely to be around. That keeps the radio on for
+  // 8 s per network. An offline badge retries all day, so after the first failure try
+  // a single one, and only if the scan saw a network without a name.
+  if (nc == 0 && (hidden || !st.fails)) {
     const int first = st.netIdx < nNets ? st.netIdx : 0;  // last one that worked first
-    for (int k = 0; k < min(nNets, 3); k++)
+    for (int k = 0; k < min(nNets, st.fails ? 1 : 3); k++)
       if (tryNet((first + k) % nNets, 0, nullptr, 8000)) return true;
   }
 

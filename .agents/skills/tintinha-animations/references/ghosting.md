@@ -45,9 +45,9 @@ On hardware, distinguish a brief flash that disappears from a faint mark that su
 
 ## Count pulses, poses and refreshes separately
 
-- `FRAMES_MOTION = 0` selects a single short scan in this driver. Six target poses can require another seven settling scans and a final all-HOLD scan. A queued press can skip ahead. Keep the final HOLD and stop driving settled pixels.
-- A full black-to-white transition takes eight short pulses in the model. With `p` outstanding, the pixel has received `8 - p` pulses. Reversing takes exactly that many back. After the first reverse pulse, `7 - p` remain. On three bit planes, that is a bitwise complement for the changed bits. An unchanged target decrements only its pending count.
-- For example, a pixel driven black once has seven pulses pending. If the next pose wants white, send one white pulse and stop. Restarting an eight-pulse countdown on each reversal accumulates an imbalance.
+- `FRAMES_MOTION = 0` selects a single short scan in this driver. Six target poses can require another three settling scans and a final all-HOLD scan. A queued press can skip ahead. Keep the final HOLD and stop driving settled pixels.
+- A full black-to-white transition takes four short pulses, `PULSES` in `src/ui.cpp`. A video of a badge showed one pulse going about 80% of the way, two 95% and four all of it. With `p` outstanding, the pixel has received `4 - p` pulses. Reversing takes exactly that many back. After the first reverse pulse `3 - p` remain.
+- For example, a pixel driven black once has three pulses pending. If the next pose wants white, send one white pulse and stop. Restarting a four-pulse countdown on each reversal accumulates an imbalance.
 - In `sendMasks` the black and white masks are mutually exclusive. Pixels with neither bit set hold. The host driver models each pixel independently on a scale of 0 to 8. Keep this oracle independent of the packed counter implementation.
 - For a closed cycle the sum of signed short pulses must be zero **per pixel**. A screen-wide sum can hide opposing errors. For an open transition compare the drive with the change between its endpoints. Keep normal list and full refreshes separate from short-scan measurements.
 
@@ -69,3 +69,7 @@ For the historical comparison below, use the matching tagged simulator's default
 These counts depend on those exact poses, text and menu items. Use the per-pixel invariant for future artwork. The counts cannot establish a battery saving or a physical refresh rate.
 
 Keep the voltage settings and bounded cleanup policy intact when editing motion. This driver writes its volatile waveform table with `0x32`. The simulator rejects `0x30`. See [InkBoy's implementation notes](https://github.com/kuslota/InkBoy/blob/main/docs/how-it-works.md) and the [panel caveat in SETUP](../../../../SETUP.md#menu-effects).
+
+## Black that fades by itself
+
+The first power-up after a full refresh takes 30% (left) to 60% (right) of the ink from every black pixel that is not driven. It happens once and later updates do not make it worse. `seatInk` in `src/ui.cpp` drives all black pixels in the first update after a full refresh, and `State::looseInk` remembers it through deep sleep. The mock panel fails if an update forgets it. When text looks pale on a badge, check this before the waveform.

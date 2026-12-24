@@ -203,9 +203,9 @@ static bool nearKeys(int x, int y) {
   return (y >= 121 && y < 147 && x >= keyLeft[0]) || (y >= 174 && x >= keyLeft[1]);
 }
 
-// The landing is the last of six poses and the first of up to eight
+// The landing is the last of six poses and the first of up to four
 // pulses towards the final image. A queued tap can skip earlier poses.
-constexpr size_t DROP_POSES = 6, DRIVE_PULSES = 8;
+constexpr size_t DROP_POSES = 6, DRIVE_PULSES = 4;
 constexpr size_t TURN_SCANS = DROP_POSES - 1 + DRIVE_PULSES;
 // Idle in a menu: the button labels turn solid black, then they are gone.
 constexpr int HIDE_FRAMES = 2;
@@ -639,7 +639,7 @@ static void motionSettings() {
   const auto afterTwo = board.frames[2];
   // A slow panel must not turn a quick tap into a long press.
   board.scanMs = 80;
-  wake(start - 780, plic, {{plic,0}, {plic,200}, {plic,320}, {ploc,2800,700}});
+  wake(start - 780, plic, {{plic,0}, {plic,200}, {plic,320}, {ploc,2200,700}});
   assert(board.frames.size() == 3 + EXIT_FRAMES && board.frames[2] == afterTwo);
   board.scanMs = 30;
   wake(start - 750, plic, {{plic,0}, {plic,200}, {plic,410,750}, {ploc,2000,700}});
@@ -700,6 +700,27 @@ static void plocBurst() {
     board.scanMs = 0;
   }
   puts("PASS  the selected drop bursts into the black before the next screen, only with animations, and yields to a click");
+}
+
+// The battery estimate starts over when the RTC memory does, but its log stays.
+static void batterySince() {
+  init("[" + meeting(0) + "]");
+  wake(start - 1100);
+  const uint32_t unplugged = start + 100 * 3600;
+  board.usb = true;
+  wake(unplugged - 1800);
+  board.usb = false;
+  const int full = board.adc;
+  for (int i = 0; i < 6; ++i) {
+    board.adc = full - 12 * i;
+    wake(unplugged + i * 3600);
+  }
+  assert(st.battRefT == unplugged && st.battRefPct > uiBattPct);
+  const int first = st.battRefPct;
+  wake(unplugged + 6 * 3600, -1);  // a restart after an update
+  assert(st.battRefT == unplugged && st.battRefPct == first);
+  board.adc = full;
+  puts("PASS  battery estimate goes back to when the cable came off, even after a restart");
 }
 
 static void rapidMenuTaps() {
@@ -1167,7 +1188,7 @@ static bool sameAroundIcon(const Frame &a, const Frame &b, int top = 5) {
 }
 
 // Away from the drop icon, the first scan already aims at the final picture.
-// Each changed pixel gets eight pulses one way and no other pixel moves.
+// Each changed pixel gets four pulses one way and no other pixel moves.
 static void checkSyncDrive(const Frame &from, const Frame &to, int top = 5) {
   for (const auto &scan : board.scans) assert(sameAroundIcon(scan, to, top));
   for (int y = 0; y < 200; ++y)
@@ -1196,7 +1217,7 @@ static void bootFeedback() {
       const int before = board.connections;
       wake(now + 10, ploc, {{ploc, 0}}, mode == BatteryDisplay::Icon ? (reminder ? "Countdown" : "BOOT") : nullptr);
       assert(!uiSyncing && board.connections == before + 1 && board.tones.empty());
-      assert(board.fullRefreshes == 0 && board.holds == std::vector<size_t>{13});
+      assert(board.fullRefreshes == 0 && board.holds == std::vector<size_t>{TURN_SCANS});
       assert(board.frames.size() == 2 + CLEAN_FRAMES && atWifiStart == board.frames.front());
       assert(board.frames.at(2) == sleeping);
       expectSyncKeys();
@@ -1206,7 +1227,7 @@ static void bootFeedback() {
       assert(board.panel == sleeping && atWifiStart != sleeping);
       assert(showsPair(sleeping, atWifiStart, quintal::idle));
       checkSyncDrive(sleeping, atWifiStart);
-      for (int i = 0; i < 13; ++i) {
+      for (int i = 0; i < int(TURN_SCANS); ++i) {
         const auto &frame = board.scans.at(i);
         checkSyncChange(sleeping, frame);
         if (i < 6) {
@@ -1234,7 +1255,7 @@ static void bootFeedback() {
   saveSettings();
   board.usb = true;  // change the battery indicator so the retained image cannot be reconstructed
   wake(start - 1100, ploc, {{ploc, 0}});
-  assert(board.fullRefreshes == 1 && board.holds == std::vector<size_t>{12});
+  assert(board.fullRefreshes == 1 && board.holds == std::vector<size_t>{TURN_SCANS - 1});
   assert(board.frames.size() == 3 + CLEAN_FRAMES && board.frames.at(1) == atWifiStart && !uiSyncing);
   checkSyncDrive(board.frames.front(), atWifiStart);  // the full refresh already showed the picture
   assert(showsPair(board.panel, atWifiStart, quintal::charging));
@@ -2017,7 +2038,7 @@ static void panelTest() {
   wake(start - 1100, plic, b.presses);
   assert(board.rawScans == 13 && sameAboveTimeline(board.panel, sleeping));
   for (int i = 0; i < 12; ++i) {
-    static constexpr int left[] = {8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0};
+    static constexpr int left[] = {8, 6, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0};
     assert(ink(20 + i % 4 * 48, 60 + i / 4 * 54) == left[i]);
   }
   picture("panel-test-1");
@@ -2028,7 +2049,7 @@ static void panelTest() {
   b.select(); b.back(); b.back(); b.back();
   wake(start - 900, plic, b.presses);
   assert(board.rawScans == 3 * 13 + 24 + 192 + 9 && sameAboveTimeline(board.panel, sleeping));
-  assert(ink(8, 40) == 6 && ink(9, 40) == 8 && ink(160, 60) == 6 && ink(160, 110) == 0 && ink(160, 160) == 0);
+  assert(ink(8, 40) == 4 && ink(9, 40) == 8 && ink(160, 60) == 4 && ink(160, 110) == 0 && ink(160, 160) == 0);
   picture("panel-test-6");
   board.rawScans = 0;
   b = opened;
@@ -2054,6 +2075,7 @@ int main(int argc, char **argv) {
   knownPictures();
   motionSettings();
   plocBurst();
+  batterySince();
   rapidMenuTaps();
   motionUpgrade();
   menuStart();

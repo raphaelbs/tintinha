@@ -1,3 +1,8 @@
+1.16.0
+Text verblasst nicht mehr
+Schnellere Menü-Animationen
+Auch in Listen geht Plic nach oben
+Weniger Akku ohne WLAN
 1.15.0
 Jede Taste sagt, was sie tut
 Plic blättert, Ploc wählt

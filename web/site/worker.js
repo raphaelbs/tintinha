@@ -11,10 +11,10 @@ let edgeTail = Promise.resolve(), lastEdge = 0;
 const hw = {
   epoch: 0,
   keys: 0,
-  frame(kind, bits, pulses, mismatch) {
+  frame(kind, bits, pulses, mismatch, faded) {
     const transfer = [bits.buffer];
     if (pulses) transfer.push(pulses.buffer);
-    postMessage({ type: 'frame', kind, bits, pulses, mismatch, time: hw.epoch }, transfer);
+    postMessage({ type: 'frame', kind, bits, pulses, mismatch, faded, time: hw.epoch }, transfer);
   },
   async wait(ms, light) {
     // Key timing stays at human speed even if the scenario runs at 300x.
@@ -78,6 +78,7 @@ self.onmessage = ({ data }) => {
   switch (data.type) {
     case 'load':
       scene = data.scene;
+      scene.fast = new URL(self.location).searchParams.has('fast');  // only for web/test.cjs
       hw.epoch = data.epoch;
       requested = -1;
       break;

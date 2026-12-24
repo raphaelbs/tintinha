@@ -1,3 +1,8 @@
+1.16.0
+El texto ya no se aclara
+Animaciones del menú más rápidas
+En las listas, Plic también sube
+Menos batería sin Wi-Fi
 1.15.0
 Cada botón dice qué hace
 Plic avanza, Ploc elige

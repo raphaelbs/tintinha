@@ -1,3 +1,8 @@
+1.16.0
+Text stays black after an update
+Menu animations are faster
+Plic climbs in lists too
+Less battery used without Wi-Fi
 1.15.0
 Buttons now say what they do
 Plic moves, Ploc selects

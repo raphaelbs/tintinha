@@ -1,3 +1,8 @@
+1.16.0
+Le texte ne pâlit plus
+Menu animé plus rapide
+Dans les listes, Plic monte aussi
+Moins de batterie sans Wi-Fi
 1.15.0
 Chaque bouton dit son rôle
 Plic avance, Ploc choisit

@@ -15,6 +15,7 @@
 #include "app.h"
 
 constexpr uint32_t SETUP_TIMEOUT_MS = 5 * 60 * 1000;
+constexpr uint32_t PHONE_WAIT_MS = 2 * 60 * 1000;  // the hotspot drains the battery, so give up without a phone
 constexpr uint32_t PAGE_WAIT_MS = 20000;  // a joined phone that shows no page by then needs a hint
 constexpr uint32_t PHONE_GONE_MS = 4000;  // phones drop off for a moment while they look for internet
 
@@ -304,6 +305,7 @@ static SetupResult setupFromPhone(String *cityQuery, SetupStart start) {
       break;
     }
     const uint32_t at = millis();
+    if (step == Step::Join && at - (seenAt ? seenAt : t0) > PHONE_WAIT_MS) break;
     Step next = step;
     if (WiFi.softAPgetStationNum() > 0) {
       seenAt = at;

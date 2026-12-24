@@ -1,5 +1,6 @@
-// The worker sends the original GFX framebuffer and the 0–8 drive levels
-// from test/sim/GxEPD2_BW.h. Only the persistence of ink is illustrative.
+// The worker sends the original GFX framebuffer and the drive levels from
+// test/sim/GxEPD2_BW.h. How the ink answers was measured on a video of a badge
+// running Settings > Screen & sound > Test screen: see web/README.md.
 import { t } from './i18n.js';
 
 const $ = id => document.getElementById(id);
@@ -10,7 +11,12 @@ const names = ['Full refresh', 'Partial refresh', 'Short drive', 'Hold'];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const history = [];
 let frozen, index, blink, paper = true;
-let ghost = Number($('ghost').value) / 100;
+let ghost = Number($('ghost').value) / 25;  // 1 is what the video shows
+
+// What a pulse leaves of the way to black or to white, for a short one and for a
+// partial refresh, and the brightness of each amount of white ink on a screen.
+const REST = { black: [.2, .01], white: [.28, .02] };
+const shade = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** (1 / 2.2));
 
 // The 3D case shows this same canvas on its display.
 function painted() { screen.dispatchEvent(new Event('paint')); }
@@ -19,8 +25,11 @@ function pixel(frame, i) {
   // Adafruit stores the left pixel in the high bit. The driver counts low bit first.
   const white = frame.bits[i >> 3] & (128 >> (i & 7));
   if (!paper) return white ? 255 : 0;
-  const drive = frame.pulses ? frame.pulses[i ^ 7] / 8 : Number(!!white);
-  return drive + ghost * (frame.trail[i] / 255 - drive);
+  const ink = frame.ink[i] / 65535, end = Number(!!white);
+  const settled = !frame.faded && (!frame.pulses || frame.pulses[i ^ 7] === 8 * end);
+  // Exaggerate only what is left once a pixel should have arrived.
+  const v = settled ? end + ghost * (ink - end) : ink;
+  return shade[Math.max(0, Math.min(255, Math.round(255 * v)))];
 }
 
 function paint() {
@@ -58,20 +67,22 @@ function paint() {
 export function capture(frame) {
   const prev = history.at(-1);
   frame.id = (prev?.id || 0) + 1;
-  frame.trail = new Uint8ClampedArray(40000);
-  // Keep a separate history so the slider can compare the same scan at
-  // different strengths. A full refresh discards accumulated residuals.
-  // Inking an area and going straight back to the same picture, both at regular
-  // strength, is how the badge cleans up. On a real panel that removed a trace.
-  const before = history.at(-2);
-  const cleaned = frame.kind === 1 && prev?.kind === 1 &&
-    (prev.bits.every(b => !b) || before?.bits.every((b, i) => b === frame.bits[i]));
+  // Each frame keeps its own ink, so the slider can go back to any of them.
+  frame.ink = new Uint16Array(40000);
   for (let i = 0; i < 40000; i++) {
-    const drive = frame.pulses ? frame.pulses[i ^ 7] / 8
-      : Number(!!(frame.bits[i >> 3] & (128 >> (i & 7))));
-    const wiped = cleaned && (prev.bits[i >> 3] ^ frame.bits[i >> 3]) & (128 >> (i & 7));
-    const persistence = !prev || !frame.kind || wiped ? 0 : frame.kind === 2 ? .86 : .45;
-    frame.trail[i] = 255 * drive * (1 - persistence) + (prev?.trail[i] || 0) * persistence;
+    const mask = 128 >> (i & 7), white = frame.bits[i >> 3] & mask;
+    let ink = prev ? prev.ink[i] / 65535 : Number(!!white);
+    if (!prev || !frame.kind) ink = Number(!!white);  // a full refresh forgets everything
+    else {
+      const was = prev.pulses ? prev.pulses[i ^ 7] : prev.bits[i >> 3] & mask ? 8 : 0;
+      const now = frame.pulses ? frame.pulses[i ^ 7] : white ? 8 : 0;
+      const partial = Number(frame.kind === 1);
+      if (now < was) ink *= REST.black[partial];
+      else if (now > was) ink = 1 - (1 - ink) * REST.white[partial];
+      // More ink is lost toward the right edge.
+      else if (frame.faded && !white) ink = Math.max(ink, .13 + .0016 * (i % 200));
+    }
+    frame.ink[i] = 65535 * ink;
   }
   history.push(frame);
   if (history.length > 200) history.shift();
@@ -125,8 +136,8 @@ $('live').onclick = live;
 $('ideal').onclick = () => setPaper(false);
 $('paper').onclick = () => setPaper(true);
 $('ghost').oninput = e => {
-  ghost = Number(e.target.value) / 100;
-  $('strength').textContent = e.target.value + '%';
+  ghost = Number(e.target.value) / 25;
+  $('strength').textContent = '×' + ghost;
   setPaper(true);
 };
-$('strength').textContent = $('ghost').value + '%';
+$('strength').textContent = '×' + ghost;

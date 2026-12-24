@@ -66,7 +66,7 @@ export function load(scene, epoch, onSleep) {
     $('loading').hidden = false;
     $('loading').textContent = t('Badge stopped. Reload to try again.');
   };
-  worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('./worker.js' + (new URLSearchParams(location.search).has('fast') ? '?fast' : ''), import.meta.url), { type: 'module' });
   worker.onerror = fail;
   worker.onmessage = ({ data }) => {
     switch (data.type) {

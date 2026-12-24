@@ -6,7 +6,7 @@ import { scenario } from './scenes.js';
 
 function badge(name, on) {
   const { epoch, scene } = scenario(name);
-  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./worker.js' + (new URLSearchParams(location.search).has('fast') ? '?fast' : ''), import.meta.url), { type: 'module' });
   worker.onerror = event => on.error?.(event);
   worker.onmessage = ({ data }) => on[data.type]?.(data);
   worker.postMessage({ type: 'load', epoch, scene: { ...scene, language } });

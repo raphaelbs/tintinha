@@ -56,6 +56,11 @@ jobs:
             fi
           fi
           echo "last=${last:-none} next=$next"
+          # News for a later version than this one would never reach a badge.
+          news=$(head -1 news/news-en.txt)
+          if [ "$(printf '%s\n' "$news" "$next" | sort -V | tail -1)" != "$next" ]; then
+            echo "::error::news/ starts with $news, but this release is $next"; exit 1
+          fi
           echo "version=$next" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
