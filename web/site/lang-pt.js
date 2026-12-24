@@ -139,6 +139,7 @@ export default {
   'Black TPU, also on a strap.': 'TPU preto, também com tirinha.',
   '{name}, STL file': '{name}, arquivo STL',
   'Open the STL file': 'Abrir o arquivo STL',
+  'Ready to print on MakerWorld': 'Pronta para imprimir no MakerWorld',
   'Assembly guide and all files': 'Guia de montagem e todos os arquivos',
   'This revision was checked in CAD and still needs a physical fit test. The board and the white case are simplified in this model.': 'Esta versão foi conferida no CAD e ainda falta o teste de encaixe com a peça impressa. A placa e a caixa branca estão simplificadas no modelo.',
   'Date and time': 'Data e hora',
@@ -261,4 +262,5 @@ export default {
   'Press Pop!': 'Aperta o Pop!',
   'I can’t wake up here. Try the full simulator!': 'Aqui eu não acordo. Tenta o simulador completo!',
   'https://github.com/raphaelbs/tintinha/tree/main/docs/case': 'https://github.com/raphaelbs/tintinha/blob/main/docs/case/README.pt-BR.md',
+  'https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606': 'https://makerworld.com/pt/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606',
 };

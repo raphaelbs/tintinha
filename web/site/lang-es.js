@@ -139,6 +139,7 @@ export default {
   'Black TPU, also on a strap.': 'TPU negro, también con tira.',
   '{name}, STL file': '{name}, archivo STL',
   'Open the STL file': 'Abrir el archivo STL',
+  'Ready to print on MakerWorld': 'Lista para imprimir en MakerWorld',
   'Assembly guide and all files': 'Guía de montaje y todos los archivos',
   'This revision was checked in CAD and still needs a physical fit test. The board and the white case are simplified in this model.': 'Esta versión se revisó en CAD y aún falta la prueba de encaje física. La placa y la caja blanca están simplificadas en el modelo.',
   'Date and time': 'Fecha y hora',

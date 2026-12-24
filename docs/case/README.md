@@ -2,7 +2,7 @@
 
 Print a drop-shaped replacement for the white case on the **Waveshare ESP32-S3-ePaper-1.54 V2 without touch**. Everything inside the white case moves to the drop, so there is nothing else to buy. The rear 2 × 6 GPIO header sits flush with the back.
 
-[Turn it, open it and take it apart in 3D](https://raphaelbs.github.io/tintinha/simulator.html#3d) · [Printable files](stl/) · [Other backs](optional/) · [Fit tests](fit-test/) · [Guia em português](README.pt-BR.md)
+[Turn it, open it and take it apart in 3D](https://raphaelbs.github.io/tintinha/simulator.html#3d) · [Ready to print on MakerWorld](https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) · [Printable files](stl/) · [Other backs](optional/) · [Fit tests](fit-test/) · [Guia em português](README.pt-BR.md)
 
 ![Front and back of the black drop. The name tintinha is engraved above the display and a little bird hangs from its branch on the pocket clip](images/case.jpg)
 

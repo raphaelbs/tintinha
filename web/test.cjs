@@ -659,7 +659,7 @@ async function solid(browser, url) {
   assert(await p.isVisible('.screen canvas') && !await p.isVisible('#viewer') && await p.isVisible('#boot'));
   await p.click('#zoom');
   await show('closed');
-  for (const href of await p.locator('#parts a').evaluateAll(links => links.map(a => a.href))) {
+  for (const href of await p.locator('#parts a[href*="/docs/case"]').evaluateAll(links => links.map(a => a.href))) {
     const file = href.split('/docs/case')[1];
     assert(fs.existsSync(path.join(__dirname, '../docs/case', file)), href);
   }
@@ -723,6 +723,7 @@ async function start(browser, url) {
     await p.click(`.pin >> text="${name}"`);
     await settled('spot');
     assert.equal(await buttons(), 'out');
+    assert.equal(await p.isVisible('#print'), name === 'Inside');
     speech.add(await said());
     await p.click('#out');
     await settled('menu');
@@ -843,7 +844,7 @@ async function start(browser, url) {
       await l.click('#out');
       for (let spot = 0; spot < 4; spot++) {
         await l.click(`.pin >> nth=${spot}`);
-        await tidy('spot', '#bubble, #out');
+        await tidy('spot', '#bubble, #out, #print');
         await l.click('#out');
       }
       assert.equal(await l.evaluate(() => document.documentElement.scrollWidth), width);

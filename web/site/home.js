@@ -139,7 +139,7 @@ new ResizeObserver(() => { orbs(); body?.touch(); }).observe(stage);
 
 /* Controls */
 function controls(...ids) {
-  for (const id of ['out', 'go', 'live', 'play']) $(id).hidden = !ids.includes(id);
+  for (const id of ['out', 'go', 'live', 'print', 'play']) $(id).hidden = !ids.includes(id);
   $('live').className = 'go quiet';
 }
 function icon(on) {
@@ -191,7 +191,7 @@ function home() {
 function visit(i) {
   const spot = spots[i];
   leave('spot');
-  controls('out');
+  controls('out', spot.say ? '' : 'print');
   show(spot.shot);
   setSky('dawn', [.06, .08]);
   body.light(spot.light || 'dawn');

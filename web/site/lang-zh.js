@@ -139,6 +139,7 @@ export default {
   'Black TPU, also on a strap.': '黑色 TPU，同样带系带。',
   '{name}, STL file': '{name}，STL 文件',
   'Open the STL file': '打开 STL 文件',
+  'Ready to print on MakerWorld': '在 MakerWorld 上直接打印',
   'Assembly guide and all files': '组装指南和全部文件',
   'This revision was checked in CAD and still needs a physical fit test. The board and the white case are simplified in this model.': '此版本已在 CAD 中检查，仍需实际打印测试。模型中的电路板和白色外壳经过简化。',
   'Date and time': '日期和时间',
