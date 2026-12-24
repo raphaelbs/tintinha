@@ -757,6 +757,16 @@ async function start(browser, url) {
   await p.keyboard.press('Escape');
   await settled('menu');
   await until(async () => (await paper()).equals(morning), 'Home shows the morning again');
+  // A badge that is still drawing may not paint over the page she left it for.
+  await p.click('#live');
+  await settled('live');
+  await p.keyboard.press('p');
+  await p.keyboard.press('Escape');
+  await settled('menu');
+  for (let i = 0; i < 15; i++) {
+    await p.waitForTimeout(100);
+    if (i > 2) assert((await paper()).equals(morning), 'The badge draws over the start');
+  }
 
   // Six scenes, five of them drawn from other moments of the day.
   await p.click('#go');

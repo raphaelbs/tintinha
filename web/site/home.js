@@ -277,7 +277,8 @@ function play() {
   body.name([['boot', 'Bip', '•', 20, -.03], ['power', 'Pop', '••', 9.5, .03]].map(([name, title, dots, y, lift]) => (
     { key: name, title, dots, at: [22.6, y, -1.65], side: 1, lift })));
   const badge = awake({
-    frame: paint,
+    // She may still be drawing after you leave.
+    frame: bits => { if (mode === 'live') paint(bits); },
     keys: data => {
       for (const name of ['boot', 'power']) body.job(name, t(data[name][0]));
     },
