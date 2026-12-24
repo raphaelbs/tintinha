@@ -158,8 +158,10 @@ static void report(bool installed) {
   notify(data.c_str());
 }
 
-static void restore(JsonVariantConst storage) {
+static void restore(JsonVariantConst storage, unsigned language) {
   cfg = {};
+  // A new badge speaks the language of the page. The setting on the badge wins later.
+  if (language < LANG_COUNT) cfg.lang = language;
   cfg.weatherEnabled = 1;
   cfg.reminders.count = 2;
   cfg.autoUpdate = false;
@@ -260,7 +262,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   JsonDocument args;
   if (deserializeJson(args, json)) return;
   const auto scene = args.as<JsonVariantConst>();
-  if (!st.boots) restore(scene["storage"]);
+  if (!st.boots) restore(scene["storage"], scene["language"] | 0u);
   seed = pin < 0;
   if (seed) {
     st = {};

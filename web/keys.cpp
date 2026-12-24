@@ -28,7 +28,7 @@ static void keys(const char *bip, const char *bipHold, const char *pop, const ch
 static void any(const char *job) { keys(job, "", job, ""); }
 static void menu(const char *select, const char *back) { keys(select, back, "Down", "Up"); }
 
-// The site is in English even if the badge speaks another language.
+// The page translates the English names, whatever language the badge speaks.
 static const char *english(Str text) {
   const auto lang = cfg.lang;
   cfg.lang = LANG_EN;

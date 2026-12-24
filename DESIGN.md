@@ -17,6 +17,13 @@ colors:
   switch-off: "#798996"
   live: "#246149"
   live-background: "#e2f5ea"
+  dark-page: "#131a21"
+  dark-surface: "#18222b"
+  dark-ink: "#e8eef3"
+  dark-muted: "#a5b4c1"
+  dark-line: "#35434f"
+  dark-blue: "#8bb8f2"
+  dark-sky: "#2f4357"
 typography:
   wordmark:
     fontFamily: "Tiny5, monospace"
@@ -159,7 +166,7 @@ components:
 
 One-bit ink on a daylight sky
 
-The black [Gotinha Direta R2](docs/case/) shell has an orange scarf below the live screen and two orange keys along its right edge. A faint dot grid sits behind it. The firmware draws the character, lettering and timeline inside the screen.
+The black [Gotinha Direta](docs/case/) shell has the name engraved above the live screen, an orange scarf below it and two orange keys along its right edge. A faint dot grid sits behind it. The firmware draws the character, lettering and timeline inside the screen.
 
 The white editor puts the time, playback controls and meeting list together. The clock uses the largest numerals on the page so people can compare it with the next event on the badge.
 
@@ -182,6 +189,8 @@ The white editor puts the time, playback controls and meeting list together. The
 ### Neutral
 
 **White** fills the header, editor and tools. Use **line** for borders, **muted** for supporting text and **light** for hover on standard controls. The green Live label and its pale background identify the most recent scan.
+
+**Dark colors.** Follow the system setting. The sky turns slate blue so the black case still stands out, and white surfaces turn near-black. Selected segments and primary actions switch to pale fills with dark text. Orange, the meeting markers and the display itself stay the same. Every color comes from a token at the top of the stylesheet.
 
 **The Display Rule.** Keep the canvas at 200 × 200 pixels. Scale it with pixelated rendering. Ideal shows the original black and white pixels with square corners. E-paper simulates residual ink between deep charcoal and pale grey-green.
 
@@ -218,6 +227,8 @@ The 3∶4 case render represents a 54 × 72 mm projection. Align the square canv
 **Tabs and meetings.** Mark the selected tab with heavier text and a 3px underline. Make the entire meeting row editable. Keep the marker, title, timing and pencil together. Truncate long titles and allow timing to wrap.
 
 **Device and Frames.** Show a white thumb on each switch. Move it 18px when checked. Use ink for the range controls. Live stays fully opaque at the latest scan and becomes Go live during inspection. Other disabled buttons use 46% opacity.
+
+**3D badge.** The badge opens as a model with the live canvas on its display. The flat render stands in while it loads, and stays without WebGL. Bip and Pop keep their labels in both. On the model a line ties each label to its button, moves with it and turns into dashes when the button is out of sight. Keep the Closed, Open, Exploded and What you reuse segments below the badge, with one line of text above them. Part names sit just outside the silhouette, next to their part. An **accent** dot marks what you print and a **meeting-green** dot marks what you reuse. A selected part turns **blue** in the model, its label and the Case list. Reduced motion jumps between views and opens What you reuse on the parts instead of playing the swap.
 
 **Dialogs and feedback.** Place labels above fields and align confirmation actions to the right. Use native input validation. Show sync failures as text in the device panel and in a dark status message over the stage.
 

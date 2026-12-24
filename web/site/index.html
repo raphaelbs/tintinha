@@ -3,12 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#e3effa">
+  <meta name="theme-color" content="#2b3d50" media="(prefers-color-scheme: dark)">
   <title>Tintinha · E-paper badge simulator</title>
   <meta name="description" content="Try Tintinha, a tiny e-paper meeting companion. Play with a fictional calendar, tap the buttons and see the real badge firmware in your browser.">
   <link rel="icon" href="drop.svg">
   <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Wait for the translation instead of showing English first.
+    if (!/^en/i.test(navigator.language)) {
+      document.documentElement.classList.add('translating');
+      setTimeout(() => document.documentElement.classList.remove('translating'), 2500);
+    }
+  </script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -31,7 +40,7 @@
       </div>
       <div class="bench">
         <div class="device">
-          <img class="case" src="gotinha-r2.webp" width="1080" height="1440" alt="Gotinha Direta R2, a black drop-shaped case with an orange scarf" draggable="false">
+          <img class="case" src="gotinha.webp" width="1080" height="1440" alt="Gotinha Direta, a black drop-shaped case with an orange scarf and the name tintinha above the display" draggable="false">
           <div class="bezel">
             <div class="screen">
               <canvas width="200" height="200" aria-label="Tintinha's 200 by 200 pixel display" role="img">Tintinha needs a browser that supports WebAssembly and Canvas.</canvas>
@@ -44,7 +53,18 @@
             <button id="power" aria-keyshortcuts="p ArrowDown" aria-label="Pop"><span><small>Pop<i class="dots" aria-hidden="true">••</i></small><b>…</b></span></button>
           </div>
         </div>
+        <div id="viewer" hidden><svg aria-hidden="true"></svg><div id="tags" aria-hidden="true"></div></div>
         <div id="notice" role="status" hidden></div>
+      </div>
+      <div id="views" hidden>
+        <p id="caption" role="status"></p>
+        <label id="slide" hidden><span id="near">Together</span><input type="range" id="amount" min="0" max="100" step="any" value="100"><span id="far">Apart</span></label>
+        <div class="mode" role="group" aria-label="View of the case">
+          <button data-view="closed" aria-pressed="true">Closed</button>
+          <button data-view="open" aria-pressed="false" data-key="Open (view)">Open</button>
+          <button data-view="exploded" aria-pressed="false">Exploded</button>
+          <button data-view="reuse" aria-pressed="false">What you reuse</button>
+        </div>
       </div>
       <div class="foot">
         <div class="hints"><span><kbd>B</kbd> Bip<output id="boot-hold"></output></span><span><kbd>P</kbd> Pop<output id="power-hold"></output></span></div>
@@ -99,6 +119,7 @@
         <button id="agenda-tab" role="tab" aria-selected="true" aria-controls="agenda"><svg aria-hidden="true"><use href="icons.svg#agenda"/></svg>Agenda</button>
         <button id="device-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="device"><svg aria-hidden="true"><use href="icons.svg#device"/></svg>Device</button>
         <button id="frames-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="frames"><svg aria-hidden="true"><use href="icons.svg#frames"/></svg>Frames</button>
+        <button id="case-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="parts"><svg aria-hidden="true"><use href="icons.svg#cube"/></svg>Case</button>
       </div>
       <section id="agenda" role="tabpanel" aria-labelledby="agenda-tab">
         <div class="line">
@@ -149,6 +170,66 @@
         <input type="range" id="ghost" min="0" max="100" step="1" value="28">
         <p>E-paper estimates how ink settles across scans. Switch to Ideal to see the exact drawing for the same frame.</p>
       </section>
+      <section id="parts" role="tabpanel" aria-labelledby="case-tab" hidden>
+        <p>Buy the badge without touch, keep everything inside and swap its white shell for this printed drop.</p>
+        <h3 class="reused">You reuse</h3>
+        <ul>
+          <li>
+            <button data-part="board" data-side="-1" aria-pressed="false"><span><strong>Board and display</strong><small>The Waveshare ESP32-S3-ePaper-1.54 V2, moved in one piece.</small></span></button>
+          </li>
+          <li>
+            <button data-part="speaker" data-side="1" aria-pressed="false"><span><strong>Speaker</strong><small>It slides between two guides behind the tip of the drop.</small></span></button>
+          </li>
+          <li>
+            <button data-part="battery" data-side="-1" aria-pressed="false"><span><strong>Battery</strong><small>The original 502535 cell sits between the GPIO header and the buttons.</small></span></button>
+          </li>
+          <li>
+            <button data-part="insulator" data-side="1" data-tag="Green insulator" aria-pressed="false"><span><strong>Green insulating sheet</strong><small>It stays between the board and the battery.</small></span></button>
+          </li>
+          <li>
+            <button data-part="standoffs" data-side="-1" data-tag="Standoffs ×2" aria-pressed="false"><span><strong>Brass standoffs</strong> <span class="quantity">×2</span><small>They hold the top of the board. The cover screws go into them.</small></span></button>
+          </li>
+          <li>
+            <button data-part="pointed" data-side="1" data-tag="Pointed screws ×2" aria-pressed="false"><span><strong>Pointed screws</strong> <span class="quantity">×2</span><small>They hold the bottom of the board, beside USB-C.</small></span></button>
+          </li>
+          <li>
+            <button data-part="machine" data-side="-1" data-tag="Short screws ×2" aria-pressed="false"><span><strong>Short screws</strong> <span class="quantity">×2</span><small>They came from the back of the white case. Here they hold the clip and the cover.</small></span></button>
+          </li>
+        </ul>
+        <h3>You print</h3>
+        <ul>
+          <li>
+            <button data-part="front" data-side="-1" aria-pressed="false"><span><strong>Front shell</strong><small>Black PETG. The name is engraved above the display.</small></span></button>
+            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/01-front-shell.stl" target="_blank" rel="noopener" aria-label="Front shell, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
+          </li>
+          <li>
+            <button data-part="cover" data-side="1" aria-pressed="false"><span><strong>Back cover</strong><small>Black PETG. Four side springs take up the play in your print.</small></span></button>
+            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/02-back-cover.stl" target="_blank" rel="noopener" aria-label="Back cover, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
+          </li>
+          <li>
+            <button data-part="clip" data-side="1" aria-pressed="false"><span><strong>Pocket clip</strong><small>Black PETG, with a little bird on its branch.</small></span></button>
+            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/03-pocket-clip.stl" target="_blank" rel="noopener" aria-label="Pocket clip, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
+          </li>
+          <li>
+            <button data-part="scarf" data-side="1" aria-pressed="false"><span><strong>Scarf</strong><small>Orange PETG or PLA. It presses into two holes below the display.</small></span></button>
+            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/04-scarf.stl" target="_blank" rel="noopener" aria-label="Scarf, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
+          </li>
+          <li>
+            <button data-part="buttons" data-side="1" data-tag="Bip and Pop" aria-pressed="false"><span><strong>Bip and Pop buttons</strong><small>Orange PETG. Bip has one dot and Pop has two.</small></span></button>
+            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/05-BOOT-one-dot.stl" target="_blank" rel="noopener" aria-label="Bip and Pop buttons, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
+          </li>
+          <li>
+            <button data-part="usb-plug" data-side="-1" aria-pressed="false"><span><strong>USB-C plug</strong><small>Black TPU, with a strap so you never lose it.</small></span></button>
+            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/07-USB-C-plug-TPU.stl" target="_blank" rel="noopener" aria-label="USB-C plug, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
+          </li>
+          <li>
+            <button data-part="sd-plug" data-side="1" aria-pressed="false"><span><strong>microSD plug</strong><small>Black TPU, also on a strap.</small></span></button>
+            <a class="icon" href="https://github.com/raphaelbs/tintinha/blob/main/docs/case/stl/08-microSD-plug-TPU.stl" target="_blank" rel="noopener" aria-label="microSD plug, STL file" title="Open the STL file"><svg aria-hidden="true"><use href="icons.svg#download"/></svg></a>
+          </li>
+        </ul>
+        <p><a href="https://github.com/raphaelbs/tintinha/tree/main/docs/case" target="_blank" rel="noopener">Assembly guide and all files<svg aria-hidden="true"><use href="icons.svg#external"/></svg></a></p>
+        <p>This revision was checked in CAD and still needs a physical fit test. The board and the white case are simplified in this model.</p>
+      </section>
     </aside>
   </main>
 
@@ -188,6 +269,8 @@
     <p>Open the menu or move down. Hold to move up.</p>
     <h3><kbd>B</kbd> Bip</h3>
     <p>Sync and check for updates, or finish a meeting. In the menu, tap to select and hold to go back.</p>
+    <h3>3D case</h3>
+    <p>Drag to turn it and scroll or pinch to zoom. With the model focused, use the arrow keys, + and -.</p>
     <p>The clock speeds up between alarms and runs at real speed while the badge is awake.</p>
     <p>Badge settings are saved in this browser when you leave the menu. The calendar and all connections are simulated.</p>
     <div class="actions"><button class="primary" data-close>Got it</button></div>

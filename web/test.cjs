@@ -11,7 +11,7 @@ const server = http.createServer((req, res) => {
   const file = req.url === '/tintinha/' ? 'index.html' : req.url.slice('/tintinha/'.length);
   const mime = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css',
     html: 'text/html', wasm: 'application/wasm', webp: 'image/webp',
-    svg: 'image/svg+xml', woff2: 'font/woff2' };
+    svg: 'image/svg+xml', woff2: 'font/woff2', glb: 'model/gltf-binary' };
   const type = mime[path.extname(file).slice(1)];
   if (!req.url.startsWith('/tintinha/') || !/^(fonts\/)?[\w.-]+$/.test(file) || !type) {
     return res.writeHead(404).end();
@@ -27,7 +27,7 @@ async function observe(page, url) {
   page.on('pageerror', err => errors.push(err.message));
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
   page.on('request', req => {
-    if (!req.url().startsWith(url) && !req.url().startsWith('blob:')) errors.push(req.url());
+    if (!req.url().startsWith(url.split('#')[0]) && !req.url().startsWith('blob:')) errors.push(req.url());
   });
   page.on('response', response => {
     if (response.status() >= 400) errors.push(response.url());
@@ -64,7 +64,8 @@ async function observe(page, url) {
   });
   await page.goto(url);
   await page.locator('.case').evaluate(img => img.decode());
-  await page.waitForSelector('[data-state="sleep"]');
+  // A direct link to the 3D case hides the flat badge.
+  await page.waitForSelector('[data-state="sleep"]', { state: 'attached' });
   return async () => {
     assert.deepEqual(await page.evaluate(() => log.failures), []);
     assert.deepEqual(errors, []);
@@ -524,16 +525,173 @@ async function mobile(browser, url) {
   console.log('PASS case alignment, side buttons, touch, mobile frame inspection, zoom and responsive layout');
 }
 
+// The page and a new badge follow the language and the colors of the system.
+async function system(browser, url) {
+  const tags = ['pt-BR', 'es-MX', 'fr-FR', 'de-DE', 'zh-CN'];
+  for (const [i, locale] of tags.entries()) {
+    const p = await browser.newPage({ viewport: { width: i % 2 ? 390 : 900, height: 844 }, locale, colorScheme: 'dark' });
+    const check = await observe(p, url);
+    assert.equal(await p.evaluate(() => log.sleeps[0].language), i + 1, locale + ' badge');
+    assert.equal(await p.evaluate(() => document.documentElement.lang.slice(0, 2)), locale.slice(0, 2));
+    assert(await p.isVisible('body'));
+    assert.equal(await p.evaluate(() => getComputedStyle(document.body.parentElement).backgroundColor), 'rgb(19, 26, 33)');
+    const wide = () => p.evaluate(() => [...document.querySelectorAll('.tabs button, .keypad span, .tools button')]
+      .filter(el => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map(el => el.textContent.trim()));
+    assert.deepEqual(await wide(), [], locale + ' labels should fit');
+    for (const name of await p.locator('#preset option:not([disabled])').evaluateAll(all => all.map(o => o.value))) {
+      const n = await p.evaluate(() => log.sleeps.length);
+      await p.selectOption('#preset', name);
+      await p.waitForFunction(n => log.sleeps.length > n, n);
+      assert.deepEqual(await wide(), [], locale + ' ' + name);
+    }
+    // Any text without a translation is recorded when it is shown. Compare the
+    // dictionaries too, for messages that did not come up here.
+    assert.deepEqual(await p.evaluate(async () => {
+      const { missing } = await import('./i18n.js');
+      const all = await Promise.all(['pt', 'es', 'fr', 'de', 'zh'].map(async code => (await import(`./lang-${code}.js`)).default));
+      const keys = new Set(all.flatMap(words => Object.keys(words)).filter(key => !key.startsWith('https:')));
+      return [...missing, ...all.flatMap(words => [...keys].filter(key => !words[key]))];
+    }), [], locale);
+    await check();
+    await p.close();
+  }
+  console.log('PASS five more languages on the page and the badge, dark colors');
+}
+
+// The badge opens as a 3D model that runs the live display.
+async function solid(browser, url) {
+  const p = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+  const check = await observe(p, url);
+  p.setDefaultTimeout(60000);
+  const caption = () => p.textContent('#caption');
+  const settled = view => p.waitForSelector(`.solid #viewer[data-pose=${view}][data-settled=true]`);
+  const show = async view => { await p.click(`#views [data-view=${view}]`); await settled(view); };
+  const tags = () => p.locator('.tag:visible').allTextContents();
+  const drawn = async () => (await p.locator('#viewer canvas').screenshot()).toString('base64');
+  const boxes = selector => p.locator(selector).evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()));
+  // Names belong beside the model. None may cover another or leave the stage.
+  const tidy = async selector => {
+    const stage = (await boxes('#viewer'))[0];
+    const all = await boxes(selector);
+    all.forEach((a, i) => {
+      assert(a.left >= stage.left - 1 && a.right <= stage.right + 1 && a.top >= stage.top - 1 && a.bottom <= stage.bottom + 1);
+      for (const b of all.slice(i + 1)) {
+        assert(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, 'Two names overlap');
+      }
+    });
+    const length = await p.locator('#viewer path').evaluateAll(all => all.filter(el => el.getBoundingClientRect().width).map(el => el.getTotalLength()));
+    assert(length.length && Math.max(...length) < stage.width * .25, 'A name is far from its part');
+  };
+
+  await settled('closed');
+  assert(!await p.isVisible('.case') && !await p.isVisible('.bezel'));
+  const closed = await drawn();
+  for (const key of ['boot', 'power']) assert(await p.isVisible('#' + key));
+  await tidy('.keypad span');
+  const frames = () => p.evaluate(() => log.frames.length);
+  let n = await frames();
+  await p.focus('#viewer canvas');
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('ArrowLeft');
+  await settled('closed');
+  assert.equal(await frames(), n, 'Arrows turn the model instead of pressing Pop');
+  assert(await drawn() !== closed);
+  // The labels follow the keys around to the back.
+  for (let i = 0; i < 16; i++) await p.keyboard.press('ArrowRight');
+  await settled('closed');
+  await tidy('.keypad span');
+  await show('closed');
+  assert(await drawn() === closed, 'Closed goes back to its first angle');
+
+  // Press Pop on its label, then on the key of the model itself.
+  await p.click('#power span');
+  await p.waitForFunction(n => log.frames.length > n, n);
+  await settled('closed');
+  assert(await drawn() !== closed, 'The model shows the menu of the badge');
+  await p.waitForFunction(() => document.querySelector('#power b').textContent === 'Down');
+  n = await frames();
+  const dots = await p.locator('#viewer circle').evaluateAll(all => all.map(el => el.getBoundingClientRect()).filter(box => box.width).map(box => [box.x + 1, box.y + 3]));
+  assert.equal(dots.length, 2);
+  await p.mouse.click(dots[1][0], dots[1][1]);
+  await p.waitForFunction(n => log.frames.length > n, n);
+
+  await show('open');
+  assert.match(await caption(), /short screws/);
+  assert.deepEqual(await tags(), []);
+  assert(!await p.isVisible('#boot'));
+  await show('exploded');
+  assert.equal((await tags()).length, await p.locator('[data-part]').count());
+  await tidy('.tag:visible');
+  await p.click('#case-tab');
+  await p.click('[data-part=battery]');
+  assert.match(await caption(), /^Battery\./);
+  assert.equal(await p.textContent('.tag.picked'), 'Battery');
+  await p.click('.tag >> text=Speaker');
+  assert.equal(await p.getAttribute('[data-part=speaker]', 'aria-pressed'), 'true');
+  await p.locator('#amount').press('Home');
+  await settled('exploded');
+  assert.deepEqual(await tags(), []);
+
+  // Reduced motion opens on the reused parts. The slider covers the whole swap.
+  await show('reuse');
+  assert.match(await caption(), /You reuse all/);
+  assert.equal((await tags()).length, await p.locator('#parts h3.reused + ul [data-part]').count());
+  await tidy('.tag:visible');
+  await p.locator('#amount').press('Home');
+  await settled('reuse');
+  assert.match(await caption(), /white case/);
+  await p.locator('#amount').press('End');
+  await settled('reuse');
+  assert.match(await caption(), /new case/);
+
+  // Enlarging still shows the exact pixels.
+  await p.click('#zoom');
+  assert(await p.isVisible('.screen canvas') && !await p.isVisible('#viewer') && await p.isVisible('#boot'));
+  await p.click('#zoom');
+  await show('closed');
+  for (const href of await p.locator('#parts a').evaluateAll(links => links.map(a => a.href))) {
+    const file = href.split('/docs/case')[1];
+    assert(fs.existsSync(path.join(__dirname, '../docs/case', file)), href);
+  }
+  await check();
+  await p.close();
+
+  // Longer names on a phone, from a direct link to the case.
+  const m = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', locale: 'pt-BR' });
+  const fine = await observe(m, url + '#3d');
+  m.setDefaultTimeout(60000);
+  assert.equal(await m.getAttribute('#case-tab', 'aria-selected'), 'true');
+  for (const view of ['closed', 'exploded', 'reuse']) {
+    await m.waitForSelector('.solid');
+    await m.tap(`#views [data-view=${view}]`);
+    await m.waitForSelector(`#viewer[data-pose=${view}][data-settled=true]`);
+    for (const box of await m.locator('.tag:visible, .keypad span:visible, #views button, .tools button').evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()))) {
+      assert(box.left >= 0 && box.right <= 390);
+    }
+    assert.equal(await m.evaluate(() => document.documentElement.scrollWidth), 390);
+  }
+  await fine();
+  await m.close();
+  console.log('PASS 3D badge by default, keys on the model and their labels, names beside parts, reused parts, enlarged pixels, phone');
+}
+
 (async () => {
   let url = site;
   if (!/^https?:/.test(url)) {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     url = 'http://127.0.0.1:' + server.address().port + '/tintinha/';
   }
-  const browser = await chromium.launch({ executablePath: process.env.BROWSER });
+  // Most checks measure the flat badge, which is what a browser without WebGL shows.
+  const browser = await chromium.launch({ executablePath: process.env.BROWSER, args: ['--disable-3d-apis'] });
+  // CI has no graphics card. Draw the 3D badge in software.
+  const drawing = await chromium.launch({
+    executablePath: process.env.BROWSER,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
   try {
     await Promise.all([run(browser, url), visit(browser, url), mobile(browser, url)]);
+    await Promise.all([solid(drawing, url), system(browser, url)]);
   } finally {
-    await browser.close();
+    await Promise.all([browser.close(), drawing.close()]);
   }
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());

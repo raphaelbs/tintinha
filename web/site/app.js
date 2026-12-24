@@ -1,11 +1,12 @@
+import { t, locale, language } from './i18n.js';
 import { load, send, icon, resetOccurrences, resetSettings } from './badge.js';
 import { scenario, seconds, end, iso, hhmm, midnight } from './scenes.js';
 import { live } from './panel.js';
 
 const $ = id => document.getElementById(id);
 const all = selector => document.querySelectorAll(selector);
-const titles = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' });
-const dates = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+const titles = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'long' });
+const dates = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 let scene, epoch, edit, tick, lastTick, key = 100;
 let elapsed = 0, nextAlarm = 0;
 
@@ -42,7 +43,7 @@ function play(on) {
       elapsed %= 1000;
     }, 100);
   }
-  const label = on ? 'Pause' : 'Play';
+  const label = t(on ? 'Pause' : 'Play');
   $('play').setAttribute('aria-label', label);
   $('play').title = label;
   icon($('play'), on ? 'pause' : 'play');
@@ -72,15 +73,15 @@ function showMeetings() {
     const day = when => dates.format(when * 1000) + ' · ';
     const start = (iso(event.s) === iso(epoch) ? '' : day(event.s)) + hhmm(event.s);
     const finish = (iso(event.s) === iso(event.e) ? '' : day(event.e)) + hhmm(event.e);
-    button.querySelector('small').textContent = `${start} – ${finish} · ${(event.e - event.s) / 60} min`;
-    button.setAttribute('aria-label', 'Edit ' + event.t + ', ' + button.querySelector('small').textContent);
+    button.querySelector('small').textContent = `${start} – ${finish} · ${t('{n} min', { n: (event.e - event.s) / 60 })}`;
+    button.setAttribute('aria-label', t('Edit {name}', { name: event.t }) + ', ' + button.querySelector('small').textContent);
     button.onclick = () => openEditor(event);
     li.append(button);
     list.append(li);
   }
   if (!list.children.length) {
     const item = document.createElement('li');
-    item.textContent = 'No meetings scheduled.';
+    item.textContent = t('No meetings scheduled.');
     list.append(item);
   }
 }
@@ -93,7 +94,7 @@ function dialog(id) {
 function openEditor(event) {
   edit = event;
   const start = event?.s || Math.min(Math.floor(epoch / 900 + 1) * 900, end - 59);
-  $('editor-heading').textContent = event ? 'Edit meeting' : 'Add meeting';
+  $('editor-heading').textContent = t(event ? 'Edit meeting' : 'Add meeting');
   $('delete').hidden = !event;
   $('title').value = event?.t || '';
   $('event-date').value = iso(start);
@@ -105,7 +106,7 @@ function openEditor(event) {
 
 function custom() {
   $('preset').value = 'custom';
-  $('tip').textContent = 'Tap the time to change the date. Choose a scenario above to load a different calendar.';
+  $('tip').textContent = t('Tap the time to change the date. Choose a scenario above to load a different calendar.');
 }
 
 function restart() {
@@ -118,7 +119,7 @@ function restart() {
   for (const field of all('.switch input')) field.checked = scene[field.id];
   $('sky').value = scene.weather === false ? 'off' : scene.sky;
   $('temperature').value = scene.temperature;
-  load(scene, epoch, result => {
+  load({ ...scene, language }, epoch, result => {
     nextAlarm = result.next;
     scene.weather = result.weather;
     $('sky').value = scene.weather ? scene.sky : 'off';
@@ -202,7 +203,7 @@ for (const field of all('.switch input')) field.onchange = () => {
     custom();
     restart();
   } else {
-    $('sync').textContent = 'Ready for the next sync.';
+    $('sync').textContent = t('Ready for the next sync.');
     send({ type: 'environment', patch: { [field.id]: field.checked } });
   }
 };
@@ -238,6 +239,22 @@ tabs.forEach((tab, i) => {
   };
 });
 
+// The badge opens as a 3D model. The flat render stands in while the model
+// loads, and stays when the browser has no WebGL.
+async function solid() {
+  const probe = document.createElement('canvas').getContext('webgl2');
+  if (!probe) return;
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
+  $('views').hidden = $('viewer').hidden = false;
+  try {
+    await import('./case.js');
+    document.body.classList.add('solid');
+  } catch (error) {
+    console.warn(error);
+    $('views').hidden = $('viewer').hidden = true;
+  }
+}
+
 $('help').onclick = () => dialog('help-dialog');
 $('reset').onclick = () => dialog('reset-dialog');
 $('confirm-reset').onclick = () => {
@@ -250,3 +267,5 @@ $('confirm-reset').onclick = () => {
 for (const button of all('[data-close]')) button.onclick = () => button.closest('dialog').close();
 
 choose('morning');
+if (location.hash === '#3d') selectTab($('case-tab'));
+solid();
