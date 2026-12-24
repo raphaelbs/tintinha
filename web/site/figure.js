@@ -182,7 +182,8 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
     const skin = [-21, 21.7].flatMap(x => [-13, 6].map(z => project(x, 40, z)));
     const x = stack ? Math.max(16, (w - wide) / 2) : clamp(Math.max(...skin.map(p => p.x)) + 24, w * .56, w - wide - 20);
     const y = stack ? (w < 530 ? 88 : 112) : clamp(skin.reduce((sum, p) => sum + p.y, 0) / 4 - tall / 2, 40, h * .5);
-    bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    // As a transform, the position would be scaled by the entrance too.
+    bubble.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
   }
 
   /* Turning and zooming */

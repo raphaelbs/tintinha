@@ -786,6 +786,16 @@ async function start(browser, url) {
   await m.click('#go');
   await m.waitForTimeout(1500);
   await m.click('#pause');
+  // The balloon grows in place instead of sliding in.
+  const jump = await m.evaluate(() => {
+    const bubble = document.querySelector('#bubble'), center = () => { const box = bubble.getBoundingClientRect(); return box.x + box.width / 2; };
+    const rest = center(), entrance = bubble.animate({ scale: [.8, .8] }, 1000);
+    entrance.pause();
+    const moved = center() - rest;
+    entrance.cancel();
+    return moved;
+  });
+  assert(Math.abs(jump) < 1, 'The balloon jumps ' + jump + 'px');
   const strip = () => m.evaluate(() => [...document.querySelectorAll('#time i')].map(piece => getComputedStyle(piece, '::after').width).join());
   const held = await strip();
   assert.equal(held.split(',').length, 6);
