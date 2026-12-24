@@ -830,7 +830,10 @@ void setup() {
     if (digitalRead(PIN_BTN_BOOT) == LOW) {
       View m{Screen::Maintenance};
       m.battPct = battPct;
-      render(m);
+      const View status = buildView(now, battPct, vbat);
+      View previous{};
+      if (const View *from = shownView(status, viewHash(status), vbat, previous)) renderSwap(*from, false, m, false);
+      else render(m);
       st.shownHash = 0;
       // The hold that got here must end before a new press can leave early.
       const auto down = [] { return digitalRead(PIN_BTN_BOOT) == LOW || digitalRead(PIN_BTN_PWR) == LOW; };

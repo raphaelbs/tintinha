@@ -67,8 +67,11 @@ WRAP("_Z6renderRK4View", render, (const View &v)) {
   if (v.screen == Screen::Maintenance) screen(v, false);
 }
 WRAP("_Z10renderSwapRK4ViewbS1_b", swap, (const View &from, bool fromSyncing, const View &to, bool toSyncing)) {
-  screen(to, toSyncing);
+  const bool usb = to.screen == Screen::Maintenance;
+  if (usb) any("Wait");
+  else screen(to, toSyncing);
   real_swap(from, fromSyncing, to, toSyncing);
+  if (usb) screen(to, false);
 }
 WRAP("_Z15renderSyncStartPK4ViewRS0_", start, (const View *from, const View &v)) {
   screen(v, true);

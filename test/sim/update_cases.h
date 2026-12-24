@@ -216,7 +216,7 @@ static void menuAndStatus() {
   board.scanMs = 0;
   board.events = "[" + meeting(3600) + "]";
   wake(start - 1080, boot, {{boot,0}, {boot,1400,700}});
-  assert(board.fullRefreshes == 1 && board.panel != sleeping && st.ev[0].s == start + 3600);
+  assert(!board.fullRefreshes && board.panel != sleeping && st.ev[0].s == start + 3600);
   const auto changed = board.panel;
   wake(start - 1060);
   assert(board.frames.empty() && board.panel == changed);

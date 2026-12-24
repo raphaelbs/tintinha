@@ -95,7 +95,7 @@ static void wake(uint32_t time, int pin = alarm, std::vector<Press> presses = {}
   board.fullRefreshes = board.blankings = board.inks = 0;
   board.tones.clear();
   board.toneTimes.clear();
-  uiTapped = false;
+  uiTapped = uiKnown = false;  // RAM does not survive deep sleep
   cfg = Settings{};  // the firmware reloads NVS on every wake
   inactive = {};
   if (pin < 0) st = {};
@@ -105,6 +105,7 @@ static void wake(uint32_t time, int pin = alarm, std::vector<Press> presses = {}
   } catch (const sim::Sleep &) {}
   sim::sequence = nullptr;
   assert(!board.fallingEdge && !board.wifiActive);
+  assert(!board.blankings);  // one full refresh is enough, always
   assert(board.wakeSources & (1ULL << boot));
   assert(board.wakeSources & (1ULL << pwr));
 }
@@ -490,7 +491,73 @@ static void menuTraces() {
     }
     board.scanMs = 0;
   }
-  puts("PASS  menu screens change over a black panel, steps never blink, one blink at rest");
+  // Scrolling a long list row by row never blinks. Going around its end does.
+  String many = "[";
+  for (int i = 0; i < 12; ++i) many += (i ? "," : "") + meeting(i * 3600, i + 1);
+  init(many + "]");
+  assert(st.n == 12);
+  for (bool wraps : {false, true}) {
+    Buttons b;
+    b.select(); b.down(12);  // to Back, the last row
+    if (wraps) { b.down(); b.up(); }
+    b.back(); b.back();
+    wake(start - 1100, pwr, b.presses);
+    assert(board.inks == (wraps ? 5 : 3) && board.fullRefreshes == 0);
+  }
+  puts("PASS  menu screens change over a black panel, steps never blink, one blink at rest or around the end of a list");
+}
+
+// Whatever the badge has drawn since it woke is still in memory. Only the first
+// drawing of a wake can need a full refresh, and only for an unknown picture.
+static void knownPictures() {
+  for (auto motion : {Motion::Off, Motion::On}) {
+    init("[" + meeting(0) + "]");
+    cfg.motion = motion;
+    saveSettings();
+    // A sync that changes the calendar on the panel, with its button drops.
+    const Frame before = board.panel;
+    board.events = "[" + meeting(600) + "]";
+    wake(start - 1100, boot, {{boot, 0}});
+    assert(st.ev[0].s == start + 600 && board.panel != before && !board.fullRefreshes);
+    // The drops of the tapped sync leave, then their corner is inked and cleared.
+    const auto &inked = board.frames.at(board.frames.size() - CLEAN_FRAMES);
+    assert(!lit(inked, 190, 178) && board.frames.at(board.frames.size() - CLEAN_FRAMES - 1) == board.panel);
+    const Frame changed = board.panel;
+    st.shownHash = 0;
+    wake(start - 1100);
+    assert(board.fullRefreshes == 1 && board.panel == changed);  // same as a clean drawing
+    // The menu opens during a sync that changes the calendar.
+    board.events = "[" + meeting(900) + "]";
+    board.networkDelay = 1000;
+    wake(start - 1090, boot, {{boot, 0}, {pwr, 900}, {boot, 2200, 700}});
+    assert(st.ev[0].s == start + 900 && !board.fullRefreshes && board.inks == 1);
+    board.networkDelay = 0;
+    // A scheduled sync draws nothing before the calendar changes.
+    board.events = "[" + meeting(1200) + "]";
+    st.nextSyncAt = start - 1085;
+    wake(start - 1085);
+    assert(st.ev[0].s == start + 1200 && board.fullRefreshes == 1 && board.frames.size() == 1);
+    // USB mode and back.
+    const Frame status = board.panel;
+    wake(start - 1080, boot, {{boot, 0, 1400}, {pwr, 5000}});
+    assert(!board.fullRefreshes && board.frames.at(0) != status && sameAboveTimeline(board.panel, status));
+    // A new battery reading or the cable still cleans the panel, once.
+    board.adc -= 30;
+    wake(start - 1070);
+    assert(board.fullRefreshes == 1 && board.frames.size() == 1);
+    board.usb = true;
+    wake(start - 1060, boot, {{boot, 0}});
+    assert(board.fullRefreshes == 1);
+    board.usb = false;
+    // A lost calendar and its recovery.
+    board.online = false;
+    wake(start - 1050, -1);
+    assert(board.fullRefreshes == 1);
+    board.online = true;
+    wake(start - 1040, boot, {{boot, 0}});
+    assert(!board.fullRefreshes && st.lastSyncOk);
+  }
+  puts("PASS  no flash after the first drawing of a wake, changed calendar, USB mode, one refresh for battery and cable");
 }
 
 static Buttons motionRow() {
@@ -548,13 +615,12 @@ static void motionSettings() {
   many.down(22); many.back();
   wake(start - 680, pwr, many.presses);
   assert(board.fullRefreshes == 1 && board.holds.size() == 21);
-  assert(!board.blankings);
   assert(board.frames.size() == 23 + EXIT_FRAMES && board.frames[1] == board.frames[22]);
   // Due exactly on the way out: the ink still comes first, then one full refresh.
   Buttons due;
   due.down(19); due.back();
   wake(start - 660, pwr, due.presses);
-  assert(board.fullRefreshes == 1 && !board.blankings && board.frames.size() == 20 + EXIT_FRAMES);
+  assert(board.fullRefreshes == 1 && board.frames.size() == 20 + EXIT_FRAMES);
   checkMenuExit();
   puts("PASS  animation switch, identical static layout, queued taps, long presses, slow display and cleanup between animations");
 }
@@ -1102,7 +1168,7 @@ static void menuOpening() {
   Frame menu;
   const auto open = [&](uint32_t at, int flashes) {
     wake(at, pwr, visit);
-    assert(board.fullRefreshes == flashes && board.blankings == flashes && board.frames.at(0) != board.panel);
+    assert(board.fullRefreshes == flashes && board.frames.at(0) != board.panel);
     assert(board.ms < 1300);  // no wait for a USB log reader before the first key
     menu = board.frames.at(0);
   };
@@ -1851,6 +1917,7 @@ int main(int argc, char **argv) {
   dropGhosting();
   buttonDrops();
   menuTraces();
+  knownPictures();
   motionSettings();
   rapidMenuTaps();
   motionUpgrade();

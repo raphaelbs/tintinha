@@ -302,6 +302,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   sim::ota.delayMs = seed ? 0 : 260;
   sim::ota.complete = !(scene["cutDownload"] | false);  // only web/test.cjs cuts it short
   board.connections = 0;
+  uiKnown = false;  // RAM does not survive deep sleep
   try {
     setup();
   } catch (const sim::Sleep &) {

@@ -62,17 +62,17 @@ static void inkKeyArea() {
     }
 }
 
-static void changeKeys(uint8_t frames, const std::function<void()> &edit) {
+static void changeKeys(const std::function<void()> &edit) {
   memcpy(prevFrame, display._buffer, FRAME_BYTES);
   edit();
-  fastScan(prevFrame, frames);
+  fastScan(prevFrame, FRAMES_STATIC);
 }
 
 // The drops can leave a shadow. Ink just their area and draw what belongs there
 // again, both at regular strength. The rest of the screen is never driven.
-static void cleanKeyArea(uint8_t frames, const std::function<void()> &redraw) {
-  changeKeys(frames, inkKeyArea);
-  changeKeys(frames, redraw);
+static void cleanKeyArea(const std::function<void()> &redraw) {
+  changeKeys(inkKeyArea);
+  changeKeys(redraw);
 }
 
 // The moving drops and captions leave traces across the whole carousel. Once it
@@ -82,8 +82,8 @@ static void cleanCarousel() {
   auto *rest = (uint8_t *)malloc(FRAME_BYTES);
   if (!rest) return;
   memcpy(rest, display._buffer, FRAME_BYTES);
-  inkPanel(FRAMES_MENU);
-  changeKeys(FRAMES_MENU, [&] { memcpy(display._buffer, rest, FRAME_BYTES); });
+  inkPanel();
+  changeKeys([&] { memcpy(display._buffer, rest, FRAME_BYTES); });
   carouselMoved = false;
   free(rest);
 }
@@ -97,14 +97,14 @@ void hideMenuKeys() {
     drawKeys(KeyIcon::Enter, KeyIcon::Down, MOTION_STEPS - pose);
   };
   menuKeysUp = false;
-  if (!shownKnown || !fastBuffers()) return;
+  if (!uiKnown || !fastBuffers()) return;
   const auto clear = [&] { draw(MOTION_STEPS); };
   display.epd2.setBusyCallback(watchMenuKeys);
   // The click that showed them already counted towards the next full refresh.
-  if (cfg.motion == Motion::Off || !playPoses(draw, true, 1)) changeKeys(FRAMES_MENU, clear);
+  if (cfg.motion == Motion::Off || !playPoses(draw, true, 1)) changeKeys(clear);
   if (!pollMenuPress()) {  // a click comes first
     if (carouselMoved) cleanCarousel();
-    else cleanKeyArea(FRAMES_MENU, clear);
+    else cleanKeyArea(clear);
   }
   display.epd2.setBusyCallback(nullptr);
 }

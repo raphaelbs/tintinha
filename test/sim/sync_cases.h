@@ -228,8 +228,8 @@ static void forecastSunset() {
   checkTap(at(16, 59), scenery[1][1][1], false);
   checkTap(at(17), scenery[1][2][1], false);
   board.forecast = weatherTest::forecast(at(17), {0});
-  wake(at(17, 10), boot, {{boot, 0}});  // a new forecast during the sync redraws the panel once
-  assert(board.fullRefreshes == 1 && shows(atWifiStart, *quintal::happy_night_clear.sync, false));
+  wake(at(17, 10), boot, {{boot, 0}});  // a new forecast during the sync, no flash
+  assert(!board.fullRefreshes && shows(atWifiStart, *quintal::happy_night_clear.sync, false));
   checkTap(at(18, 30), scenery[1][1][1], false);
   puts("PASS  calendar twin follows the forecast's sunset and a new forecast");
 }

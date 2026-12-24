@@ -532,12 +532,12 @@ static bool updateSettings() {
 
 // Asked once, the first time the owner opens the menu on a working badge.
 // Only a press counts as a yes. Changing it later is under Updates.
-static void askToShare() {
+static void askToShare(const View *from, bool syncing) {
   const Confirmation question{S_SHARE, S_SHARE_ASK, tr(S_SHARE_WHAT), tr(S_SHARE_WITHOUT), S_YES, false, S_NO};
   View prompt{Screen::Confirm};
   prompt.battPct = uiBattPct;
   prompt.dialog = &question;
-  telemetry::setEnabled(askConfirmation(prompt) == Answer::Confirm);
+  telemetry::setEnabled(askConfirmation(prompt, from, syncing) == Answer::Confirm);
 }
 
 // A weather-only request must not overwrite the calendar's last error.
@@ -780,10 +780,7 @@ static bool batteryScreen() {
 // ---------------------------------------------------------------- main menu
 void runMenu(const View *from, bool syncing) {
   waitRelease();  // ignore the press that woke us
-  if (telemetry::shouldAsk()) {
-    askToShare();
-    from = nullptr;  // the question replaced it
-  }
+  if (telemetry::shouldAsk()) askToShare(from, syncing);
   bool full = !openMenuDisplay(from, syncing);
   const Settings before = cfg;
   const InactiveHours previous = inactive;

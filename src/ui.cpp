@@ -22,10 +22,9 @@ bool uiCharging = false;
 bool uiSyncing = false;
 bool uiTapped = false;
 static bool epdPowered = false;
-static bool shownKnown = false;  // display buffer == what the panel shows
+bool uiKnown = false;
 static int partialCount = 0;
-static bool pictureShown = false;  // a menu is about to replace the status picture
-static bool menuInked = false;  // the menu just closed, the panel is black and still on
+static bool syncKeys = false;  // the button drops of a tapped sync are up
 static bool menuKeysUp = false;  // the button drops are over a menu screen, see keys.h
 
 // ---------------------------------------------------------------- fast mask updates
@@ -60,8 +59,7 @@ static const uint8_t WS_PARTIAL[159] = {
 };
 constexpr int FRAME_BYTES = 200 / 8 * 200;
 constexpr uint8_t FRAMES_MOTION = 0;   // skip G0 and drive once with G1 A
-constexpr uint8_t FRAMES_MENU = 10;    // main phase, ~20 ms per frame
-constexpr uint8_t FRAMES_STATIC = 15;  // full stock strength for images that stay up
+constexpr uint8_t FRAMES_STATIC = 15;  // full stock strength, everything but the carousel's steps
 constexpr int CLEAN_AFTER = 20;
 static bool fastOn = false;
 static uint8_t fastFrames = 0;
@@ -154,11 +152,11 @@ void epdOn() {
   digitalWrite(PIN_EPD_PWR, LOW);
   delay(10);
   SPI.begin(PIN_EPD_SCK, -1, PIN_EPD_MOSI, PIN_EPD_CS);
-  display.init(0, true, 10, false);
+  // GxEPD2 would blank the panel before the first full refresh. A full refresh
+  // drives every pixel anyway, so that only doubles the wait.
+  display.init(0, false, 10, false);
   display.setRotation(0);
   epdPowered = true;
-  shownKnown = false;
-  pictureShown = menuInked = false;
   shownScreen = 0;
   carouselMoved = false;
   partialCount = 0;
@@ -171,7 +169,6 @@ void epdOff() {
   SPI.end();
   digitalWrite(PIN_EPD_PWR, HIGH);
   epdPowered = false;
-  shownKnown = false;
 }
 
 // Draws into the frame buffer without touching the panel.
@@ -184,28 +181,25 @@ static void compose(const std::function<void()> &draw) {
 static void fullRefresh() {
   fastEnd();
   display.display(false);
-  shownKnown = true;
+  uiKnown = true;
   partialCount = 0;
 }
 
 static void present(bool full, const std::function<void()> &draw) {
   // After 20 menu changes, a full refresh clears accumulated ghosting.
-  const bool fast = !full && shownKnown && ++partialCount <= CLEAN_AFTER && fastBuffers();
+  const bool fast = !full && uiKnown && ++partialCount <= CLEAN_AFTER && fastBuffers();
   if (fast) memcpy(prevFrame, display._buffer, FRAME_BYTES);
   compose(draw);
-  // The first menu screen replaces a whole picture that may have been up for
-  // hours, and the status after the menu may stay that long. Drive both at full
-  // strength, like a status change.
-  if (fast) fastScan(prevFrame, pictureShown || menuInked ? FRAMES_STATIC : FRAMES_MENU);
+  if (fast) fastScan(prevFrame, FRAMES_STATIC);
   else fullRefresh();
-  pictureShown = menuInked = false;
 }
 
 // Turns every pixel black once. Whatever is drawn next leaves no old shapes.
-static void inkPanel(uint8_t frames) {
+static void inkPanel() {
   memcpy(prevFrame, display._buffer, FRAME_BYTES);
   compose([] { display.fillScreen(GxEPD_BLACK); });
-  fastScan(prevFrame, frames);
+  fastScan(prevFrame, FRAMES_STATIC);
+  syncKeys = false;
 }
 
 // Another menu screen: ink the panel before drawing it. Moving a cursor stays on
@@ -215,11 +209,11 @@ static void presentScreen(char kind, const void *a, const void *b, bool full, co
   // Only screens that read the menu keys may sample them. Wi-Fi setup reads the
   // pins itself, and a half-seen press there would turn into a key much later.
   const bool clicked = strchr("clp", kind) && pollMenuPress();
-  const bool clean = shownScreen && screen != shownScreen && !full && shownKnown &&
+  const bool clean = shownScreen && screen != shownScreen && !full && uiKnown &&
                      partialCount < CLEAN_AFTER && fastBuffers() && !clicked;
   shownScreen = screen;
   carouselMoved = false;
-  if (clean) inkPanel(FRAMES_MENU);
+  if (clean) inkPanel();
   present(full, draw);
 }
 
@@ -277,7 +271,7 @@ static bool playPoses(const std::function<void(int)> &draw, bool inMenu, int fir
 }
 
 static bool animateTransition(const std::function<void(int)> &draw, bool inMenu, int firstPose = 1) {
-  if (!shownKnown || partialCount >= CLEAN_AFTER || !fastBuffers()) return false;
+  if (!uiKnown || partialCount >= CLEAN_AFTER || !fastBuffers()) return false;
   if (!playPoses(draw, inMenu, firstPose)) return false;
   partialCount++;
   return true;
@@ -660,14 +654,30 @@ static void drawView(const View &v, int keyPose = MOTION_STEPS) {
     case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;
     case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;
   }
-  if (uiSyncing && uiTapped) drawKeys(KeyIcon::Sync, KeyIcon::Menu, keyPose);
+  syncKeys = uiSyncing && uiTapped;
+  if (syncKeys) drawKeys(KeyIcon::Sync, KeyIcon::Menu, keyPose);
+}
+
+// The frame buffer still holds whatever was drawn since the wake. Only deep sleep
+// loses it. Then `from`, checked against the view hash, puts the picture back.
+static bool restore(const View *from, bool syncing) {
+  if (!uiKnown && from) {
+    uiSyncing = syncing;
+    compose([&] { drawView(*from); });
+    uiSyncing = false;
+    uiKnown = true;
+  }
+  return uiKnown;
 }
 
 void render(const View &v) {
   epdOn();
+  const bool hadKeys = uiKnown && syncKeys;
   if (v.screen == Screen::Confirm) display.epd2.setBusyCallback(watchMenuKeys);
-  present(!menuInked, [&] { drawView(v); });
+  present(false, [&] { drawView(v); });
   display.epd2.setBusyCallback(nullptr);
+  if (hadKeys && !syncKeys && v.screen != Screen::Confirm && fastBuffers())
+    cleanKeyArea([&] { drawView(v); });
   epdOff();
 }
 
@@ -682,8 +692,7 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
     return;
   }
   epdOn();
-  uiSyncing = fromSyncing;
-  compose([&] { drawView(from); });
+  restore(&from, fromSyncing);
   memcpy(prevFrame, display._buffer, FRAME_BYTES);
   uiSyncing = toSyncing;
   compose([&] { drawView(to); });
@@ -691,11 +700,11 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
   // Preserve a second tap even if it ends while the panel is still busy.
   const bool prompt = to.screen == Screen::Confirm;
   if (prompt) display.epd2.setBusyCallback(watchMenuKeys);
-  fastScan(prevFrame, prompt && from.screen == Screen::Confirm ? FRAMES_MENU : FRAMES_STATIC);
+  fastScan(prevFrame, FRAMES_STATIC);
   display.epd2.setBusyCallback(nullptr);
   // This image can stay up for hours, so a tapped sync leaves no shadow on it.
-  if (fromSyncing && uiTapped && !prompt) cleanKeyArea(FRAMES_STATIC, [&] { drawView(to); });
-  shownKnown = true;
+  if (fromSyncing && uiTapped && !prompt) cleanKeyArea([&] { drawView(to); });
+  uiKnown = true;
   epdOff();
 }
 
@@ -704,14 +713,7 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
 // Returns false if the image is unknown.
 bool openMenuDisplay(const View *from, bool syncing) {
   epdOn();
-  if (!from || !fastBuffers()) return false;
-  // GxEPD2 blanks the panel before its first full refresh. Nothing to blank here,
-  // and the flag would double a later refresh inside the menu.
-  display.epd2._initial_write = display.epd2._initial_refresh = false;
-  uiSyncing = syncing;
-  compose([&] { drawView(*from); });
-  uiSyncing = false;
-  return shownKnown = pictureShown = true;
+  return fastBuffers() && restore(from, syncing);
 }
 
 // The menu already owns a live frame buffer. A wake from sleep must
@@ -748,10 +750,7 @@ static void syncPose(const View &v, int pose) {
 
 void renderSyncStart(const View *from, const View &v) {
   epdOn();
-  if (from) {
-    compose([&] { drawView(*from); });
-    shownKnown = true;
-  }
+  const bool known = restore(from, false);
   uiSyncing = true;
   auto draw = [&](int pose) {
     drawView(v, cfg.motion == Motion::Off ? MOTION_STEPS : pose);
@@ -762,10 +761,10 @@ void renderSyncStart(const View *from, const View &v) {
   } else {
     // A changed battery or a cache miss can require a full redraw. Show
     // the first pose right away, then move the sync icon and button drops.
-    if (!from) present(true, [&] { draw(1); });
-    if (cfg.motion == Motion::Off || !animateTransition(draw, false, from ? 1 : 2)) {
+    if (!known) present(true, [&] { draw(1); });
+    if (cfg.motion == Motion::Off || !animateTransition(draw, false, known ? 1 : 2)) {
       // Keep rapid scans opt-in. Two standard partials still show feedback.
-      if (from) present(false, [&] { draw(1); });
+      if (known) present(false, [&] { draw(1); });
       present(false, [&] { draw(MOTION_STEPS); });
     }
   }
@@ -906,18 +905,22 @@ void closeMenuDisplay() {
   // white pixel, and let render() draw the status over it. Both take a partial,
   // not the seconds of a full refresh. If a full refresh is due it still needs the
   // ink: alone it can leave the rim of the moving drop.
-  if (!shownKnown || !fastBuffers()) return epdOff();
-  inkPanel(FRAMES_STATIC);
-  menuInked = true;
+  if (!uiKnown || !fastBuffers()) return epdOff();
+  inkPanel();
 }
 
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full) {
+  const int first = constrain(cursor - VISIBLE_ROWS / 2 + 1, 0, max(0, n - VISIBLE_ROWS));
+  // Going around the end of a long list replaces every row at once. The old
+  // texts shine through the black selection, so treat it as another screen.
+  static int shownFirst = 0;
+  if (abs(first - shownFirst) > 1) shownScreen ^= 1;
+  shownFirst = first;
   display.epd2.setBusyCallback(watchMenuKeys);
   presentScreen('l', title, rows, full, [&] {
     display.fillScreen(GxEPD_WHITE);
     drawHeader(title);
 
-    const int first = constrain(cursor - VISIBLE_ROWS / 2 + 1, 0, max(0, n - VISIBLE_ROWS));
     useFont(Font::Regular);
     for (int i = first; i < min(n, first + VISIBLE_ROWS); i++) {
       const Row &r = rows[i];

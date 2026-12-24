@@ -221,7 +221,7 @@ struct View {
 };
 
 uint32_t viewHash(const View &v);
-void render(const View &v);  // full refresh, or a partial right after the menu. Powers the panel off
+void render(const View &v);  // full refresh, or a partial if this wake already drew something
 // Flash-free update from what the panel shows now (`from`) to `to`: only changed pixels.
 void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSyncing);
 void renderSyncStart(const View *from, const View &v);
@@ -250,6 +250,7 @@ void drawQrScreen(const char *title, const char *qrText, const char *const *line
 extern int uiBattPct;
 extern bool uiCharging;  // USB connected to a computer (charging)
 extern bool uiSyncing;   // sync takes priority in the speech bubble
+extern bool uiKnown;     // the frame buffer is what the panel shows, until deep sleep
 extern bool uiTapped;    // this sync answers a tap, so show what the buttons do
 void hideMenuKeys();     // slide the button icons off a menu screen
 

@@ -475,6 +475,7 @@ async function visit(browser, url) {
   await preset('free');
   await p.keyboard.press('b', { delay: 1300 });
   await jobs('Exit', 'Exit');
+  await p.waitForTimeout(150);             // the badge ignores 50 ms of contact bounce
   await p.keyboard.press('p', { delay: 60 });
   await jobs('Sync', 'Menu');
   await p.waitForSelector('[data-state="sleep"]');
