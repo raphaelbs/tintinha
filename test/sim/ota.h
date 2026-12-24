@@ -9,6 +9,8 @@ struct Ota {
   std::vector<String> requests;
   std::vector<int> timeouts;
   uint32_t delayMs = 0;
+  std::map<String, String> news;  // by file name
+  std::vector<String> newsRequests;
   String download;
   bool downloadOnline = false;
   bool complete = true;
@@ -56,6 +58,18 @@ inline int esp_http_client_perform(esp_http_client_handle_t c) {
     sim::ota.reports.push_back(sim::ota.body);
     return sim::ota.reportCode ? ESP_OK : ESP_FAIL;
   }
+  if (c->method == HTTP_METHOD_GET && strstr(c->url, "/news-")) {
+    assert(!c->disable_auto_redirect && c->crt_bundle_attach && c->timeout_ms <= 5000 && c->buffer_size >= 4096);
+    assert(sim::board.wifiActive);
+    sim::ota.newsRequests.emplace_back(c->url);
+    const auto &text = sim::ota.news[strrchr(c->url, '/') + 1];
+    for (size_t i = 0; i < text.size(); i += 53) {
+      esp_http_client_event_t e{HTTP_EVENT_ON_DATA, nullptr, nullptr, c->user_data,
+                                text.data() + i, (int)min<size_t>(53, text.size() - i)};
+      c->event_handler(&e);
+    }
+    return ESP_OK;
+  }
   if (c->method == HTTP_METHOD_GET) {
     assert(c->disable_auto_redirect && c->crt_bundle_attach && c->timeout_ms <= 5000);
     auto &d = sim::board;
@@ -88,6 +102,7 @@ inline int esp_http_client_perform(esp_http_client_handle_t c) {
 }
 inline int esp_http_client_get_status_code(esp_http_client_handle_t c) {
   if (c->method == HTTP_METHOD_POST) return sim::ota.reportCode;
+  if (strstr(c->url, "/news-")) return sim::ota.news.count(strrchr(c->url, '/') + 1) && !sim::ota.news[strrchr(c->url, '/') + 1].empty() ? 200 : 404;
   return c->method == HTTP_METHOD_GET ? sim::board.weatherCode : sim::ota.replies[c->url].code;
 }
 inline void esp_http_client_cleanup(esp_http_client_handle_t) {}

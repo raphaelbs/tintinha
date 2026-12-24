@@ -46,6 +46,8 @@ Na prévia do fatiador, confira se as letras, o passarinho e as quatro fendas da
 
 **Peças de uma capinha antiga não encaixam nesta.** Imprima 01, 02 e 03 juntas.
 
+**Os botões com desenho são novos.** O encaixe deles só foi conferido no modelo CAD, com a frente R3.3 das fotos.
+
 **Imprima os botões com o desenho virado para a mesa**, sem suporte e com camadas de 0,2 mm. Se algum soltar, use uma aba (brim) ou vire a peça. A folga vertical na abertura é de 0,28 mm. Se ainda balançarem, teste o [Plic justo](optional/05-Plic-snug.stl) e o [Ploc justo](optional/06-Ploc-snug.stl), com 0,16 mm. Os quatro cabem na frente R3.3 que você já imprimiu.
 
 **Prefere as costas lisas?** Troque 02 e 03 pela [02B, presa pelos dois parafusos curtos](optional/02B-screw-on-cover.stl), ou pela [02C, de encaixe e sem parafusos](optional/02C-snap-fit-cover.stl). As duas têm o passarinho e servem na mesma frente. Há também um [clipe liso](optional/03-plain-clip.stl), sem o desenho.

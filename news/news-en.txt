@@ -1,0 +1,9 @@
+1.15.0
+Buttons now say what they do
+Plic moves, Ploc selects
+Drops fall and burst in the menu
+See what's new before updating
+1.14.0
+Set up Wi-Fi with one tap
+The setup page opens by itself
+Try again after a wrong password

@@ -316,6 +316,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
   const String base = "https://github.com/raphaelbs/tintinha/releases/";
   const bool update = !seed && (scene["update"] | false);
   sim::ota.replies[base + "latest"] = {302, base + "tag/v" + (update ? "9.9.9" : fwVersion())};
+  // The fictional release brings the newest entry of the real news files.
+  static const char *const news[] = {
+#include "news.inc"
+  };
+  static const char *const codes[] = {"en", "pt", "es", "fr", "de", "zh"};
+  for (int i = 0; i < LANG_COUNT; ++i) sim::ota.news[String("news-") + codes[i] + ".txt"] = news[i];
   sim::ota.delayMs = seed ? 0 : 260;
   sim::ota.complete = !(scene["cutDownload"] | false);  // only web/test.cjs cuts it short
   board.connections = 0;

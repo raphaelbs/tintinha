@@ -38,3 +38,11 @@ Before you finish a firmware change, ask of each screen it adds or changes: can 
 A change to what a button does also touches the job names in `web/keys.cpp`, the translations in `web/site/lang-*.js`, the button table in `README.md` and the button lists in `SETUP.md`.
 
 Run `bash test/simulate.sh .pio/screens` and look at the captures in all six languages. `buttonDrops` checks the labels and their way out, `carousel` the menu and `wifiTest` the Wi-Fi shortcut. Then [build the browser simulator](web/README.md) and run `web/test.cjs`, which presses both buttons on every kind of screen and compares the job names.
+
+## Tell people what changed
+
+Before installing an update, the badge lists what changed since its own version. The text comes from `news/news-en.txt` and its five translations, which go out with every release.
+
+- Add an entry for the version about to be released, at the top of all six files, when a change is visible to someone using the badge. The [release workflow](.github/workflows/release.yml) explains how the number follows from the commits. Until it goes out, extend that entry instead of adding another.
+- Write one to four lines, the most useful first. Each is one short sentence about what a person can now do or see, without internal names. `whatsNew` fails if a line is too wide or the files disagree.
+- Leave out fixes nobody would notice. A release without an entry still shows the changes of the versions before it.

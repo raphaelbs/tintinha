@@ -458,7 +458,11 @@ bool offerInstall(const char *latest, const View *status) {
   char current[48], available[48];
   snprintf(current, sizeof current, tr(S_CURRENT_VERSION), fwVersion());
   snprintf(available, sizeof available, "v%s", latest);
-  const Confirmation question{S_UPDATE_NEWS, S_UPDATE_NEWS, available, current, S_INSTALL, true, S_NOT_NOW, true};
+  static News news;
+  const bool told = otaNews(latest, news);
+  // Reading takes longer than recognizing a version number.
+  const Confirmation question{S_UPDATE_NEWS, S_UPDATE_NEWS, available, current, S_INSTALL, true, S_NOT_NOW, true,
+                              uint16_t(told ? 30 : CONFIRM_S), told ? &news : nullptr};
   View prompt{Screen::Confirm};
   prompt.battPct = uiBattPct;
   prompt.dialog = &question;

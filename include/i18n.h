@@ -118,6 +118,7 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(UP_TO_DATE,    "Up to date", "Atualizado", "Actualizado", "À jour", "Aktuell", "已是最新") \
   X(CURRENT_VERSION,"Now: v%s", "Atual: v%s", "Actual: %s", "Actuel %s", "Jetzt: v%s", "当前 %s") \
   X(UPDATE_NEWS,   "I got news!", "Novidade!", "¡Novedades!", "Du nouveau !", "Neuigkeiten!", "有新版本！") \
+  X(NEWS_MORE,     "and %d more", "e mais %d", "y %d más", "et %d de plus", "und %d weitere", "还有 %d 项") \
   X(NOT_NOW,       "Not now", "Agora não", "Ahora no", "Pas maintenant", "Jetzt nicht", "以后再说") \
   X(FILLING,       "Collecting...", "Coletando...", "Recogiendo...", "Je collecte...", "Ich sammle...", "收集中...") \
   X(UPDATE_OOPS,   "Oh no...", "Não deu...", "No salió...", "Raté...", "Schade...", "没成功…") \

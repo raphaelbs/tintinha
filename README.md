@@ -109,7 +109,7 @@ Tap **Plic** to open the **3D drop** carousel. The big hollow drop on the ground
 
 Quick taps count separately, even if the drop is still moving. From **Meetings**, three **Plic** taps reach **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**.
 
-**Is there a new version?** A short **Ploc** press while free checks [GitHub Releases](https://github.com/raphaelbs/tintinha/releases/latest) on the same connection as a successful calendar sync. If a new version is ready, Tintinha says **I got news!** and shows its number above the installed one. Tap **Ploc** again to install, or **Plic** then **Ploc** for **Not now**. Holding **Ploc** or waiting ten seconds also skips it. During the download, a drop fills up beside her. This works with automatic updates turned off. [When updates wait](SETUP.md#updates-over-wi-fi).
+**Is there a new version?** A short **Ploc** press while free checks [GitHub Releases](https://github.com/raphaelbs/tintinha/releases/latest) on the same connection as a successful calendar sync. If a new version is ready, Tintinha says **I got news!** and lists what changed since your version, in your language. Tap **Ploc** again to install, or **Plic** then **Ploc** for **Not now**. Holding **Ploc** or waiting half a minute also skips it. During the download, a drop fills up beside her. This works with automatic updates turned off. [When updates wait](SETUP.md#updates-over-wi-fi).
 
 Turn on **Settings → Screen & sound → Animations** to see the drop land and splash. Fast refresh is [experimental](SETUP.md#menu-effects), so new badges start with animations off. Updates keep your motion preference.
 

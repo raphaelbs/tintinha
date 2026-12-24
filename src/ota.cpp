@@ -8,6 +8,7 @@
 //        before that, the bootloader goes back to the previous firmware. That one finds
 //        the "pending" version still in flash and doesn't install it again.
 #include <Arduino.h>
+#include <new>
 #include <Preferences.h>
 #include "esp_https_ota.h"
 #include "esp_crt_bundle.h"
@@ -115,6 +116,71 @@ bool otaLatest(char *out, size_t n, int timeoutMs) {
   if (status < 300 || status >= 400 || !locationTag[0]) return false;
   strlcpy(out, locationTag, n);
   return true;
+}
+
+struct NewsFile {
+  char text[3072];
+  size_t used = 0;
+};
+
+static esp_err_t onNews(esp_http_client_event_t *e) {
+  if (e->event_id != HTTP_EVENT_ON_DATA) return ESP_OK;
+  auto &file = *static_cast<NewsFile *>(e->user_data);
+  // The newest versions come first, so a long history can lose its end.
+  const size_t n = min((size_t)e->data_len, sizeof file.text - 1 - file.used);
+  memcpy(file.text + file.used, e->data, n);
+  file.used += n;
+  return ESP_OK;
+}
+
+// news-pt.txt and its siblings hold a version on its own line, then one line per
+// change. Collect everything between the installed version and the new one.
+bool otaNews(const char *version, News &news) {
+  static const char *const codes[] = {"en", "pt", "es", "fr", "de", "zh"};
+  static_assert(sizeof codes / sizeof codes[0] == LANG_COUNT);
+  news.shown = news.total = 0;
+  auto *file = new (std::nothrow) NewsFile;
+  if (!file) return false;
+  char url[128];
+  snprintf(url, sizeof url, "https://github.com/%s/releases/download/v%s/news-%s.txt", releaseRepo, version, codes[cfg.lang]);
+  esp_http_client_config_t c = {};
+  c.url = url;
+  c.method = HTTP_METHOD_GET;
+  c.crt_bundle_attach = esp_crt_bundle_attach;
+  c.event_handler = onNews;
+  c.user_data = file;
+  c.timeout_ms = 4000;
+  c.buffer_size = 4096;  // the redirect to GitHub's file host has a long signed URL
+  c.buffer_size_tx = 2048;
+  esp_http_client_handle_t h = esp_http_client_init(&c);
+  const bool ok = h && esp_http_client_perform(h) == ESP_OK && esp_http_client_get_status_code(h) == 200;
+  if (h) esp_http_client_cleanup(h);
+  LOG("news for %s: %s, %d bytes\n", version, ok ? "ok" : "none", (int)file->used);
+  if (ok) {
+    file->text[file->used] = 0;
+    const bool cut = file->used == sizeof file->text - 1;
+    uint32_t entry = 0;
+    for (char *line = file->text, *end; *line; line = end) {
+      end = line + strcspn(line, "\r\n");
+      if (cut && !*end) break;
+      if (*end) *end++ = 0;
+      end += strspn(end, "\r\n");
+      unsigned a, b, patch;
+      char rest;
+      if (sscanf(line, "%u.%u.%u%c", &a, &b, &patch, &rest) == 3) {
+        entry = versionNumber(line);
+        if (entry <= versionNumber(FW_VERSION)) break;
+      } else if (entry && entry <= versionNumber(version)) {
+        if (news.shown < News::MAX) {
+          strlcpy(news.lines[news.shown], line, sizeof news.lines[0]);
+          utf8Trim(news.lines[news.shown++]);
+        }
+        ++news.total;
+      }
+    }
+  }
+  delete file;
+  return news.total;
 }
 
 bool otaIsBad(const char *version) {

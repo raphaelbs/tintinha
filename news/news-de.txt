@@ -1,0 +1,9 @@
+1.15.0
+Jede Taste sagt, was sie tut
+Plic blättert, Ploc wählt
+Im Menü macht der Tropfen ploc
+Neuigkeiten vor dem Update
+1.14.0
+WLAN mit einem Tipp einrichten
+Die Seite öffnet sich von selbst
+Passwort falsch? Neuer Versuch

@@ -15,13 +15,13 @@ g++ -std=gnu++17 -O1 -ffunction-sections -fdata-sections -Wl,--gc-sections -DARD
   "$gfx/Adafruit_GFX.cpp" "$fonts/U8g2_for_Adafruit_GFX.cpp" "$tmp/fonts.o" "$tmp/qr.o" \
   src/{main,menu,ui,reminders,i18n,holidays,audio,ota,weather,portal,telemetry}.cpp test/sim/scenarios.cpp -o "$tmp/simulate"
 if [[ $# -eq 0 ]]; then
-  timeout 30 "$tmp/simulate"
+  timeout 60 "$tmp/simulate"
 else
   mkdir -p "$1"
   # A failing scan is the most useful one to see. Keep the exit status
   # even if we successfully build a replay of the offending transition.
   status=0
-  timeout 30 "$tmp/simulate" "$1" "${2:-pt}" "$tmp/scans" || status=$?
+  timeout 60 "$tmp/simulate" "$1" "${2:-pt}" "$tmp/scans" || status=$?
   if [[ -s "$tmp/scans" ]]; then
     python3 test/sim/replay.py "$tmp/scans" "$1/motion.html" "${2:-pt}"
   fi

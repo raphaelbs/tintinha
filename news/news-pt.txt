@@ -1,0 +1,9 @@
+1.15.0
+Cada botão diz o que faz
+Plic avança, Ploc escolhe
+No menu, a gota cai e faz ploc
+Novidades antes de atualizar
+1.14.0
+Configure o Wi-Fi com um toque
+A página abre sozinha no celular
+Errou a senha? Tente de novo

@@ -12,6 +12,13 @@ version=${FW_VERSION:-$(git describe --tags --abbrev=0 --match 'v[0-9]*' | sed '
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][.0-9A-Za-z-]+)?$ ]]
 printf '#define FW_VERSION "%s"\n' "$version" >"$tmp/fw_version.h"
 
+# The newest entry of each news file, as the news of the fictional v9.9.9.
+for code in en pt es fr de zh; do
+  echo "\"9.9.9\\n\""
+  awk 'NR > 1 { if ($0 ~ /^[0-9]+\.[0-9]+\.[0-9]+$/) exit; gsub(/["\\]/, "\\\\&"); printf "\"%s\\n\"\n", $0 }' "news/news-$code.txt"
+  echo ","
+done >"$tmp/news.inc"
+
 # keys.cpp stands between the firmware and these drawing calls.
 wrap=()
 for symbol in $(sed -n 's/^WRAP[_BOL]*("\([^"]*\)".*/\1/p' web/keys.cpp); do

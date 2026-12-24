@@ -635,7 +635,34 @@ static void scene(const quintal::Sprite &art, const char *words, int bottom) {
 static void drawPrompt(const View &v) {
   const Confirmation &prompt = *v.dialog;
   display.fillScreen(WHT);
-  if (prompt.pictured) {
+  if (prompt.news) {
+    char title[64];
+    snprintf(title, sizeof title, "%s %s", tr(prompt.title), prompt.detail);
+    useFont(Font::Regular);
+    if (textWidth(title) > 136) strlcpy(title, prompt.detail, sizeof title);  // the version matters most
+    drawHeader(title);
+    const News &news = *prompt.news;
+    const bool more = news.total > news.shown;
+    // One size for the whole list.
+    useFont(Font::Small);
+    for (int i = 0; i < news.shown; ++i)
+      if (textWidth(news.lines[i]) > 176) { useFont(Font::Compact); break; }
+    for (int i = 0; i < news.shown; ++i) {
+      const int y = 42 + 20 * i;
+      char rest[32];
+      const char *text = news.lines[i];
+      if (more && i == news.shown - 1) {
+        snprintf(rest, sizeof rest, tr(S_NEWS_MORE), news.total - i);
+        text = rest;
+      } else {  // a little drop for a bullet
+        display.fillCircle(10, y - 4, 2, BLK);
+        display.drawFastVLine(10, y - 9, 4, BLK);
+      }
+      at(18, y);
+      put(fit(text, 176));
+    }
+    display.drawFastHLine(8, 115, 184, BLK);
+  } else if (prompt.pictured) {
     scene(quintal::breakfast, tr(prompt.question), 119);
     fitFont(prompt.detail, Font::Bold, Font::MenuBold, 72);
     centeredAt(prompt.detail, 39, 84, 72, curFont);

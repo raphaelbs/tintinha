@@ -147,6 +147,13 @@ void otaBootCheck();
 void otaMarkGood();
 bool otaLatest(char *out, size_t n, int timeoutMs = 10000);  // needs Wi-Fi
 bool otaIsNewer(const char *latest);
+// What changed after the installed version, in the badge's language. Newest first.
+struct News {
+  static constexpr int MAX = 4;
+  char lines[MAX][80];
+  int shown = 0, total = 0;
+};
+bool otaNews(const char *version, News &news);  // needs Wi-Fi, from the release's news file
 bool otaIsBad(const char *version);    // installed before and rolled back
 bool otaOnProbation();                 // new firmware that a crash would still undo
 bool otaInstall(const char *version, void (*progress)(int pct));  // restarts on success
@@ -186,6 +193,7 @@ struct Confirmation {
   Str refuse = S_CANCEL;
   bool pictured = false;  // Tintinha asks: the question goes in her speech bubble
   uint16_t seconds = CONFIRM_S;  // how long to wait for an answer
+  const News *news = nullptr;    // takes the place of the question
 };
 enum class Answer { Confirm, Cancel, Timeout };
 

@@ -2104,6 +2104,7 @@ int main(int argc, char **argv) {
   updateTest::interruptions();
   updateTest::confirmation();
   updateTest::menuAndStatus();
+  updateTest::whatsNew();
   updateTest::automatic();
   updateTest::probation();
   telemetryTest::consent();

@@ -1,0 +1,9 @@
+1.15.0
+Chaque bouton dit son rôle
+Plic avance, Ploc choisit
+Au menu, la goutte fait ploc
+Les nouveautés avant d'installer
+1.14.0
+Règle le Wi-Fi en un appui
+La page s'ouvre toute seule
+Mot de passe faux ? Réessaie

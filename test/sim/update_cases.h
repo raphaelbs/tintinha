@@ -187,6 +187,89 @@ static void confirmation() {
   puts("PASS  confirmation in six languages and shared Wi-Fi removal prompt defaults to Cancel");
 }
 
+// The real files in news/ go out with each release. They must agree with each
+// other and fit the screen. Then check which part of them a badge shows.
+static void whatsNew() {
+  static const char *const codes[] = {"en", "pt", "es", "fr", "de", "zh"};
+  std::vector<std::pair<unsigned, int>> outline;  // version, changes
+  std::map<String, String> files;
+  bool wide = false;
+  for (int lang = 0; lang < LANG_COUNT; ++lang) {
+    const String name = String("news-") + codes[lang] + ".txt";
+    std::ifstream in(std::string("news/") + name);
+    assert(in && "run from the repository root");
+    std::vector<std::pair<unsigned, int>> mine;
+    std::string line, all;
+    GFXcanvas1 page(1, 1);
+    U8G2_FOR_ADAFRUIT_GFX font;
+    font.begin(page);
+    font.setFont(lang == LANG_ZH ? u8g2_font_wqy12_t_gb2312 : u8g2_font_helvR08_tf);
+    while (std::getline(in, line)) {
+      all += line + "\n";
+      unsigned a, b, c;
+      char rest;
+      if (sscanf(line.c_str(), "%u.%u.%u%c", &a, &b, &c, &rest) == 3) {
+        mine.push_back({a * 1000000 + b * 1000 + c, 0});
+        assert(mine.size() < 2 || mine.back().first < mine[mine.size() - 2].first);  // newest first
+      } else {
+        assert(!mine.empty() && !line.empty());
+        ++mine.back().second;
+        if (font.getUTF8Width(line.c_str()) > 176) {
+          fprintf(stderr, "FAIL  too wide for the screen, news-%s.txt: %s\n", codes[lang], line.c_str());
+          wide = true;
+        }
+      }
+    }
+    for (auto [version, changes] : mine) assert(changes >= 1 && changes <= News::MAX);
+    if (lang) assert(mine == outline);
+    outline = mine;
+    files[name] = all;
+  }
+  assert(!wide);
+
+  for (int lang = 0; lang < LANG_COUNT; ++lang) {
+    prepare();
+    cfg.lang = lang;
+    saveSettings();
+    const String name = String("news-") + codes[lang] + ".txt";
+    // The newest entry as if it were the next release, over older ones.
+    String text = files[name];
+    text.replace(0, text.find('\n'), "9.8.7");
+    ota.news[name] = text;
+    wake(start - 1190);
+    const auto before = board.panel;
+    wake(start - 1180, ploc, {{ploc, 0}, {plic, 900}, {ploc, 1400}});
+    assert(ota.newsRequests == std::vector<String>{base + "download/v9.8.7/" + name});
+    assert(sameAboveTimeline(board.panel, before) && ota.download.empty());
+    const auto &question = board.frames.at(1);
+    assert(!lit(question, 10, 38) && lit(question, 14, 133) == false && !lit(question, 40, 115));
+    capture("news-" + std::to_string(lang), question);
+  }
+
+  // Someone two versions behind sees both, and how many did not fit.
+  prepare();
+  ota.news["news-pt.txt"] = ota.news["news-en.txt"] =
+    "9.9.0\nNot out yet\n9.8.7\nOne\nTwo\n9.8.0\nThree\nFour\nFive\n1.0.0\nOld\n";
+  News news;
+  board.wifiActive = true;
+  assert(otaNews("9.8.7", news) && news.total == 5 && news.shown == 4);
+  assert(!strcmp(news.lines[0], "One") && !strcmp(news.lines[3], "Four"));
+  // A broken download, an empty one or a page of HTML leave the plain question.
+  for (const char *junk : {"", "<html>\n<b>404</b>\n", "9.8.7\n"}) {
+    ota.news["news-pt.txt"] = ota.news["news-en.txt"] = junk;
+    assert(!otaNews("9.8.7", news));
+  }
+  // A long history loses its end, never a whole line in the middle.
+  String history = "9.8.7\nOne\n";
+  while (history.size() < 5000) history += "Another small change\n";
+  ota.news["news-pt.txt"] = ota.news["news-en.txt"] = history;
+  assert(otaNews("9.8.7", news) && news.total > 100);
+  board.wifiActive = false;
+  wake(start - 1170, ploc, {{ploc, 0}, {ploc, 900, 700}});
+  capture("news-more", board.frames.at(1));
+  puts("PASS  news files agree, fit in six languages, cover skipped versions and survive bad downloads");
+}
+
 static void menuAndStatus() {
   prepare();
   const auto sleeping = board.panel;

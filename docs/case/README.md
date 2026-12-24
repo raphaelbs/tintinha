@@ -46,6 +46,8 @@ In the slicer preview, check that the letters, the bird and the four slots besid
 
 **Parts from an older case do not fit.** Print 01, 02 and 03 together.
 
+**The buttons with symbols are new.** Their fit has only been checked in the CAD model, against the R3.3 shell in the photos.
+
 **Print the buttons with their symbols on the bed**, without supports, at 0.2 mm layers. If a button comes loose, add a brim or turn it over. They have 0.28 mm of vertical play in the opening. If they still rattle, try the [snug Plic](optional/05-Plic-snug.stl) and [Ploc](optional/06-Ploc-snug.stl), with 0.16 mm. All four fit an R3.3 front shell you already printed.
 
 **Prefer a smooth back?** Replace 02 and 03 with [02B, held by the two short screws](optional/02B-screw-on-cover.stl), or [02C, a snap-fit cover without screws](optional/02C-snap-fit-cover.stl). Both have the bird and fit the same front shell. There is also a [plain clip](optional/03-plain-clip.stl) without the drawing.
