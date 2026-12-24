@@ -74,7 +74,7 @@ Saved passwords are stored unencrypted in the board's flash. Anyone holding the 
 
 ## 4. Using it
 
-The small battery readout stays in the upper right on the status screen, in the carousel and in lists. Tintinha's speech bubble shows reminders and manual sync feedback. The Settings carousel shows its name beside the dots.
+The small battery readout stays in the upper right on the status screen, in the carousel and in lists. Tintinha's speech bubble shows reminders and manual sync feedback. The dots at the right edge of the carousel climb as you move through it, and the Settings carousel shows its name at the bottom.
 
 Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound → Battery**. A lightning bolt appears when a computer is connected over USB. With no battery, all three layouts read **USB**.
 

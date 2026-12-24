@@ -278,14 +278,13 @@ static void checkTurn(const std::string &title, int initial, int firstScan, bool
     for (size_t j = begin; j < end; j++) {
       const auto &pose = board.scans.at(j);
       // The top icon can tilt into the first 20 rows, but the battery
-      // and the footer stay fixed except for the page dots.
-      const int dotsLeft = title == "main" ? 52 : 80;
+      // and the footer stay fixed.
       assert(!memcmp(pose.data(), from.data(), 8 * 25));
       for (int y = 0; y < 20; ++y)
         for (int x = 134; x < 200; ++x) assert(lit(pose, x, y) == lit(from, x, y));
       for (int y = 185; y < 200; ++y)
         for (int x = 0; x < 200; ++x)
-          if (!nearKeys(x, y) && (x < dotsLeft || y < 189 || y > 195)) assert(lit(pose, x, y) == lit(from, x, y));
+          if (!nearKeys(x, y)) assert(lit(pose, x, y) == lit(from, x, y));
       if (j - begin == 2) {
         // Halfway through a short press the filled drop is coming from above
         // while the last one sinks. A long press must invert that order.
@@ -902,24 +901,22 @@ static void menuVersion() {
   };
   auto checkFooter = [](const Frame &frame, bool submenu, int selected) {
     expectKeys(tr(S_KEY_NEXT), tr(selected < 6 ? S_KEY_OPEN : submenu ? S_W_BACK : S_EXIT));
-    // Only Settings has text to the left of the dots. No version in either footer.
+    // Only Settings names itself in the footer. No version in either.
     int text = 0;
-    for (int y = 185; y < 200; ++y) {
-      for (int x = 0; x < 200; ++x) {
-        if (lit(frame, x, y)) continue;
-        if (submenu && x < 78) { ++text; continue; }
-        if (nearKeys(x, y)) continue;
-        assert(y >= 189 && y <= 195);
-        assert(submenu ? x >= 80 && x <= 176 : x >= 52 && x <= 148);
-      }
-    }
+    for (int y = 185; y < 200; ++y)
+      for (int x = 0; x < 200; ++x)
+        if (!lit(frame, x, y) && !nearKeys(x, y)) {
+          assert(submenu && x < 108);
+          ++text;
+        }
     assert((text > 0) == submenu);
-    // The selected dot is solid. All other dots have hollow centers.
+    // The position climbs from the bottom at the right edge. The selected dot
+    // is solid, all others have hollow centers, and no label covers them.
     for (int i = 0; i < 7; ++i) {
-      const int x = (submenu ? 86 : 58) + i * 14;
-      if (nearKeys(x + 2, 192)) continue;  // under the label until it leaves
-      assert(!lit(frame, x, 190));
-      assert(lit(frame, x, 192) == (i != selected));
+      const int y = 109 - i * 13;
+      assert(!lit(frame, 190, y) && !nearKeys(192, y + 2));
+      assert(lit(frame, 192, y) == (i != selected));
+      for (int row = y - 6; row <= y + 6; ++row) assert(lit(frame, 187, row));  // clear of the captions
     }
   };
   const auto top = header("");

@@ -909,18 +909,18 @@ void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, 
     display.fillScreen(WHT);
     verticalCarousel(items, n, cursor, step, pose);
     drawPower();
-    // Keep a single footer row so both carousels use the same five slots.
     if (footer) {
       textColor(BLK);
       useFont(Font::Compact);
       at(8, 196);
-      put(fit(footer, 70));
+      put(fit(footer, 100));
     }
-    const int center = footer ? 128 : 100;
+    // The next items wait above, so the position climbs too. It ends right over
+    // the label of the button that moves it.
     for (int i = 0; i < n; i++) {
-      const int x = center + 14 * i - (n - 1) * 7;
-      if (i == cursor) display.fillRoundRect(x - 6, 189, 13, 7, 3, BLK);
-      else display.drawCircle(x, 192, 2, BLK);
+      const int y = 109 - 13 * i;
+      if (i == cursor) display.fillRoundRect(189, y - 6, 7, 13, 3, BLK);
+      else display.drawCircle(192, y, 2, BLK);
     }
     const Str leave = footer ? S_W_BACK : S_EXIT;  // only a submenu has a footer
     layMenuKeys({tr(S_KEY_NEXT)}, {tr(cursor == n - 1 ? leave : S_KEY_OPEN)}, keysIn ? pose : MOTION_STEPS);
