@@ -141,7 +141,7 @@ export default {
   'Open the STL file': 'STL-Datei öffnen',
   'Ready to print on MakerWorld': 'Druckfertig auf MakerWorld',
   'Assembly guide and all files': 'Montageanleitung und alle Dateien',
-  'This revision was checked in CAD and still needs a physical fit test. The board and the white case are simplified in this model.': 'Diese Version wurde im CAD geprüft und muss gedruckt noch getestet werden. Platine und weißes Gehäuse sind im Modell vereinfacht.',
+  'This revision has been printed and assembled. The board and the white case are simplified in this model.': 'Diese Version wurde gedruckt und zusammengebaut. Platine und weißes Gehäuse sind im Modell vereinfacht.',
   'Date and time': 'Datum und Uhrzeit',
   'Date': 'Datum',
   'Time': 'Uhrzeit',

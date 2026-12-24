@@ -6,7 +6,12 @@ Uma capinha em forma de gota para substituir a caixa branca da **Waveshare ESP32
 
 ![Frente e costas da gota preta, com o nome tintinha gravado acima da tela e um passarinho pendurado no galho do clipe](images/case.jpg)
 
-**É um protótipo (R3.3).** Foi conferido no CAD com o [desenho mecânico da Waveshare](https://docs.waveshare.com/ESP32-S3-ePaper-1.54/Resources-And-Documents) e ainda falta o teste de encaixe com a peça impressa. Teste antes de sair com ela. A versão com toque tem outra pilha de tela.
+<p align="center">
+  <img src="../badge-photo.jpg" width="38%" alt="Frente do crachá impresso em cima da mesa, com a tela ligada">
+  <img src="images/photo-back.jpg" width="38%" alt="Costas do crachá impresso, com o passarinho no clipe e o GPIO rente à tampa">
+</p>
+
+**Impressa e montada (R3.3).** As fotos mostram a versão com clipe. O projeto segue o [desenho mecânico da Waveshare](https://docs.waveshare.com/ESP32-S3-ePaper-1.54/Resources-And-Documents). Cada impressora é diferente, então teste antes de sair com ela. A versão com toque tem outra pilha de tela.
 
 ## O que você reaproveita
 
@@ -71,7 +76,10 @@ Desligue, tire o cabo USB-C e o cartão microSD. Desconecte a bateria pelo conec
 4. **Prenda a placa.** Espaçadores de latão em cima, parafusos pontudos embaixo. Alterne os lados e aperte com a mão, só até encostar. A placa precisa estar no lugar antes das roscas de 4 mm, ou elas podem bater no fundo.
 5. **Encaixe o alto-falante.** A face de som, de 15 × 11 mm, aponta para a ponta da gota e os fios ficam para o lado do SPK. Deslize o corpo pelas guias. Duas molas o seguram contra a saída de som. Não toque na membrana.
 
-<img src="images/hardware.jpg" width="620" alt="Placa dentro da frente, vista por trás, com espaçadores de latão em cima, alto-falante entre eles e parafusos pontudos embaixo">
+<p>
+  <img src="images/hardware.jpg" width="56%" alt="Placa dentro da frente, vista por trás, com espaçadores de latão em cima, alto-falante entre eles e parafusos pontudos embaixo">
+  <img src="images/photo-inside.jpg" width="33%" alt="A mesma etapa em uma capinha de verdade, com a bateria ainda para fora">
+</p>
 
 ## Feche
 

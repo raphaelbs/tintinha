@@ -3,6 +3,11 @@
 <p align="center">A tiny ink drop that wears headphones when you're in a meeting.</p>
 
 <p align="center">
+  <img src="docs/badge-photo.jpg" width="38%" alt="The printed badge on a wooden desk. Tintinha walks with a lantern on the e-paper display, above the word Free">
+  <a href="https://raphaelbs.github.io/tintinha/"><img src="docs/badge-3d.gif" width="38%" alt="The 3D model of the badge turns once, then comes apart to show the board, speaker, battery and printed parts"></a>
+</p>
+
+<p align="center">
   <img src="docs/lembrete.png" width="30%" alt="Tintinha is free, with ten minutes to go before a 10 AM product review">
   <img src="docs/reuniao.png" width="30%" alt="Tintinha puts on headphones and shows the meeting end time">
   <img src="docs/cansada.png" width="30%" alt="Tintinha looks tired after three meetings in a row">
@@ -154,14 +159,15 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
 ## Print the case
 
 <p align="center">
-  <a href="docs/case/"><img src="docs/case/images/case.jpg" width="620" alt="Gotinha Direta from the front and back, with the name tintinha above the display, an orange scarf, side buttons and a little bird on the pocket clip"></a>
+  <a href="docs/case/"><img src="docs/case/images/photo-back.jpg" width="38%" alt="Back of the printed case, with a little bird on the pocket clip, the GPIO header flush with the cover and two orange buttons on the side"></a>
+  <a href="docs/case/#move-the-board-and-speaker"><img src="docs/case/images/photo-inside.jpg" width="38%" alt="The open case with the Waveshare board, speaker and brass standoffs in place and the battery beside it"></a>
 </p>
 
 The black drop in the [simulator](https://raphaelbs.github.io/tintinha/simulator.html) is **Gotinha Direta**, a printable replacement for the white case on the non-touch Waveshare V2. **You reuse everything that came inside the white case**, down to the screws: board and display, speaker, battery, insulating sheet, standoffs and fasteners.
 
 [**See it in 3D**](https://raphaelbs.github.io/tintinha/simulator.html#3d) and turn the case, open the back, take it apart or watch the same parts move from the white case to the drop. The display keeps running the firmware.
 
-The [MakerWorld page](https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) has a 3MF file that is ready to print. To print from the separate files, start with the [small fit tests](docs/case/fit-test/), then print the [STL files](docs/case/stl/) and follow the [assembly guide](docs/case/). It also covers two [backs without a clip](docs/case/optional/). The battery has to sit between the GPIO header and the buttons, so [check yours](docs/case/README.md#check-your-battery) first. This revision was checked in CAD and still needs a physical fit test.
+The [MakerWorld page](https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) has a 3MF file that is ready to print. To print from the separate files, start with the [small fit tests](docs/case/fit-test/), then print the [STL files](docs/case/stl/) and follow the [assembly guide](docs/case/). It also covers two [backs without a clip](docs/case/optional/). The battery has to sit between the GPIO header and the buttons, so [check yours](docs/case/README.md#check-your-battery) first. This revision has been printed and assembled, as in the photos.
 
 [Guia de montagem em português](docs/case/README.pt-BR.md) · [Capinha no MakerWorld](https://makerworld.com/pt/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606)
 

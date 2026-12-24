@@ -6,7 +6,12 @@ Print a drop-shaped replacement for the white case on the **Waveshare ESP32-S3-e
 
 ![Front and back of the black drop. The name tintinha is engraved above the display and a little bird hangs from its branch on the pocket clip](images/case.jpg)
 
-**This is a prototype (R3.3).** It was checked in CAD against the [Waveshare mechanical drawing](https://docs.waveshare.com/ESP32-S3-ePaper-1.54/Resources-And-Documents) and still needs a physical fit test. Test your print before carrying the badge. The touch model has a different display stack.
+<p align="center">
+  <img src="../badge-photo.jpg" width="38%" alt="Front of the printed badge on a wooden desk, with its display on">
+  <img src="images/photo-back.jpg" width="38%" alt="Back of the printed badge, with the bird on the pocket clip and the GPIO header flush with the cover">
+</p>
+
+**Printed and assembled (R3.3).** The photos show the version with the pocket clip. It was designed against the [Waveshare mechanical drawing](https://docs.waveshare.com/ESP32-S3-ePaper-1.54/Resources-And-Documents). Printers differ, so test your print before carrying the badge. The touch model has a different display stack.
 
 ## What you reuse
 
@@ -71,7 +76,10 @@ Power off, unplug USB-C and remove the microSD card. Disconnect the battery by i
 4. **Fasten the board.** Put the brass standoffs at the top and the pointed screws at the bottom. Alternate sides and tighten by hand just until seated. The board must be in place before the 4 mm threads go in, or they may bottom out.
 5. **Seat the speaker.** Point the 15 × 11 mm sound face toward the tip of the drop and the wires toward SPK. Slide the frame into the guides from behind. Two spring fingers hold the frame against the sound port. Leave the diaphragm clear.
 
-<img src="images/hardware.jpg" width="620" alt="Rear view of the board in the shell with brass standoffs above, the speaker between them and pointed screws by USB-C below">
+<p>
+  <img src="images/hardware.jpg" width="56%" alt="Rear view of the board in the shell with brass standoffs above, the speaker between them and pointed screws by USB-C below">
+  <img src="images/photo-inside.jpg" width="33%" alt="The same step in a real case, with the battery still outside">
+</p>
 
 ## Close the case
 
