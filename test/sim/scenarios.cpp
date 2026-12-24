@@ -622,8 +622,8 @@ static void motionSettings() {
     assert(cfg.motion == expected && board.flash.at("cfg").at(23) == (uint8_t)expected);
     assert(board.holds.size() == (i == 1 ? 8 : 0));
     const auto &before = board.frames.at(12), &after = board.frames.at(13);
-    assert(before != after && !memcmp(before.data(), after.data(), 110 * 25));
-    assert(!memcmp(&before[132 * 25], &after[132 * 25], 68 * 25));
+    assert(before != after && !memcmp(before.data(), after.data(), 88 * 25));
+    assert(!memcmp(&before[110 * 25], &after[110 * 25], 90 * 25));
     capture(i == 1 ? "animations-off" : "animations-on", after);
     checkMenuExit();  // also when turning animations off before exiting
     wake(now + 5);

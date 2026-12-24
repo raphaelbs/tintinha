@@ -101,7 +101,7 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 
 **In the menu**
 - **Menu** and **Settings** enlarge the selected icon. Dots show your position. Highlight **Info** to see the installed version below its name, even offline. It also appears beside **Updates → Check now**.
-- Tap **Plic** (top) for the next item. Hold it for the previous one. Navigation wraps at both ends.
+- Tap **Plic** (top) for the next item. Hold it for the previous one. Plic always climbs: the first row of a list is at the bottom and **Back** is on top. Navigation wraps at both ends.
 - Tap **Ploc** (bottom) to select or toggle. Hold it to go back one level.
 - Two labels on the right edge say what each button does, such as **Next** beside **Plic** and **Open** near **Ploc**. Each one ends in the symbol on the button. They cover the screen only briefly. After one second without a click they leave, and the next click brings them back. Beside a value you are changing, and in questions, only the symbol appears. Questions keep them until you answer.
 - The menu closes by itself after 45 s.

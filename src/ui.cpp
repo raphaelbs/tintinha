@@ -1009,6 +1009,8 @@ void closeMenuDisplay() {
   inkPanel();
 }
 
+// The first row is at the bottom and the next ones wait above it, like the drops
+// in the carousel. Plic, the upper button, always climbs. Back ends up on top.
 void drawList(const char *title, const Row *rows, int n, int cursor, bool full) {
   const int first = constrain(cursor - VISIBLE_ROWS / 2 + 1, 0, max(0, n - VISIBLE_ROWS));
   // Going around the end of a long list replaces every row at once. The old
@@ -1016,15 +1018,17 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
   static int shownFirst = 0;
   if (abs(first - shownFirst) > 1) shownScreen ^= 1;
   shownFirst = first;
+  const int shown = min(n, VISIBLE_ROWS);
+  const auto place = [&](int i) { return shown - 1 - (i - first); };  // 0 is right below the title
   display.epd2.setBusyCallback(watchMenuKeys);
   presentScreen('l', title, rows, full, [&] {
     display.fillScreen(GxEPD_WHITE);
     drawHeader(title);
 
     useFont(Font::Regular);
-    for (int i = first; i < min(n, first + VISIBLE_ROWS); i++) {
+    for (int i = first; i < first + shown; i++) {
       const Row &r = rows[i];
-      const int y = HEADER_H + 2 + (i - first) * ROW_H;
+      const int y = HEADER_H + 2 + place(i) * ROW_H;
       const bool sel = i == cursor;
       const uint16_t fg = sel ? GxEPD_WHITE : GxEPD_BLACK;
       if (sel) display.fillRoundRect(2, y, 196, ROW_H, 6, BLK);
@@ -1051,14 +1055,14 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
       put(fit(r.text, 194 - x - valueW));
     }
     // Scroll hints when the list is longer than the screen.
-    if (first > 0) display.fillTriangle(194, HEADER_H + 3, 190, HEADER_H + 7, 198, HEADER_H + 7, GxEPD_BLACK);
-    if (first + VISIBLE_ROWS < n) display.fillTriangle(194, 198, 190, 194, 198, 194, GxEPD_BLACK);
+    if (first + VISIBLE_ROWS < n) display.fillTriangle(194, HEADER_H + 3, 190, HEADER_H + 7, 198, HEADER_H + 7, GxEPD_BLACK);
+    if (first > 0) display.fillTriangle(194, 198, 190, 194, 198, 194, GxEPD_BLACK);
     if (n == 0) {
       textColor(GxEPD_BLACK);
       printCentered(tr(S_NOTHING_HERE), 110);
     }
     // Every list ends with Back. A label must not hide the value being changed.
-    const int row = cursor - first;
+    const int row = place(cursor);
     const char *select = tr(cursor == n - 1 ? S_W_BACK : S_KEY_SELECT);
     layMenuKeys({row == 4 || row == 5 ? nullptr : tr(S_KEY_NEXT)}, {row == 7 ? nullptr : select});
   });

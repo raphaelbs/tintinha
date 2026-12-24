@@ -31,6 +31,7 @@ Before you finish a firmware change, ask of each screen it adds or changes: can 
 - They arrive in the same screen update as the click, never in one of their own. With animations on they slide in solid and get their text on landing.
 - They leave after `KEYS_MS` without a click. Each one turns solid black where it is, and the next update shows what was under it. Never clear a label first and ink its place afterward.
 - A click always comes first. It interrupts the exit and must count exactly once.
+- Plic always climbs. Lists start at the bottom and end with **Back** on top, so the next item is above the selection there too.
 - In the carousel the selected drop rests on the ground and only the next items are visible, above it. A tap on Plic brings one down. The selected one is hollow until Ploc fills it and bursts it. The position dots climb the right edge the same way, and no label covers them.
 
 ## Keep these in step
