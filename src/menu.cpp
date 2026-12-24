@@ -1,7 +1,7 @@
-// On-device menu, opened by waking the badge with PWR.
+// On-device menu, opened by waking the badge with Plic, the upper button.
 //
-//   PWR (bottom) short = down      PWR long = up
-//   BOOT (top)   short = select    BOOT long = back
+//   Plic (top)    short = next      long = previous
+//   Ploc (bottom) short = select    long = back
 //
 // Closes by itself after MENU_TIMEOUT_S without a key.
 #include <driver/gpio.h>
@@ -22,13 +22,13 @@ static void idleUntilKey(uint32_t ms) {
     delay(min<uint32_t>(ms, 10));
     return;
   }
-  for (int pin : {PIN_BTN_BOOT, PIN_BTN_PWR}) gpio_wakeup_enable((gpio_num_t)pin, GPIO_INTR_LOW_LEVEL);
+  for (int pin : {PIN_PLIC, PIN_PLOC}) gpio_wakeup_enable((gpio_num_t)pin, GPIO_INTR_LOW_LEVEL);
   esp_sleep_enable_gpio_wakeup();
   esp_sleep_enable_timer_wakeup((uint64_t)ms * 1000ULL);
   esp_light_sleep_start();
   esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
   esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
-  for (int pin : {PIN_BTN_BOOT, PIN_BTN_PWR}) gpio_wakeup_disable((gpio_num_t)pin);
+  for (int pin : {PIN_PLIC, PIN_PLOC}) gpio_wakeup_disable((gpio_num_t)pin);
 }
 
 // Both the display's BUSY callback and waitKey run on the menu thread.
@@ -55,7 +55,7 @@ struct Button {
 };
 
 static struct MenuInput {
-  Button power, boot;
+  Button plic, ploc;
   static constexpr int capacity = 16;
   Key pending[capacity];
   uint8_t head = 0, size = 0;
@@ -75,9 +75,9 @@ static struct MenuInput {
 
 bool pollMenuPress() {
   const uint32_t now = millis();
-  input.push(input.power.sample(PIN_BTN_PWR, now, Key::Down, Key::Up));
-  input.push(input.boot.sample(PIN_BTN_BOOT, now, Key::Select, Key::Back));
-  return input.size || input.power.down || input.boot.down;
+  input.push(input.plic.sample(PIN_PLIC, now, Key::Down, Key::Up));
+  input.push(input.ploc.sample(PIN_PLOC, now, Key::Select, Key::Back));
+  return input.size || input.plic.down || input.ploc.down;
 }
 
 static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u, bool keepWifi = false) {
@@ -86,7 +86,7 @@ static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u, bool keepWifi = fals
   while (millis() - t0 < limit) {
     const bool active = pollMenuPress();
     if (input.size) return input.pop();
-    if (active || input.power.raw || input.boot.raw) { delay(5); continue; }
+    if (active || input.plic.raw || input.ploc.raw) { delay(5); continue; }
     const uint32_t spent = millis() - t0;
     if (spent >= limit) break;
     if (spent >= hideAt) {
@@ -101,7 +101,7 @@ static Key waitKey(uint32_t limit = MENU_TIMEOUT_S * 1000u, bool keepWifi = fals
 }
 
 void waitRelease() {
-  while (digitalRead(PIN_BTN_PWR) == LOW || digitalRead(PIN_BTN_BOOT) == LOW) delay(10);
+  while (digitalRead(PIN_PLIC) == LOW || digitalRead(PIN_PLOC) == LOW) delay(10);
   delay(30);
   input = {};  // the wake or stop-sound press belongs to the previous screen
 }
@@ -112,7 +112,7 @@ static int move(int &cursor, Key k, int n) {
   return step;
 }
 
-// Use the normal controls without extending the deadline when PWR moves.
+// Use the normal controls without extending the deadline when Plic moves.
 // Keep the final choice in the view for a clean partial redraw on dismissal.
 Answer askConfirmation(View &prompt, const View *from, bool syncing, uint32_t until) {
   showPrompt(prompt, from, syncing);
@@ -273,7 +273,7 @@ static bool inactiveSettings() {
   });
 }
 
-// When the calendar syncs by itself. Manual = tap BOOT while free.
+// When the calendar syncs by itself. Manual = tap Ploc while free.
 static bool syncSettings() {
   return settingsGroup(S_GROUP_SYNC, [](Row *rows) {
     char b[24], from[8], until[8];
@@ -319,7 +319,7 @@ static bool meetingSettings() {
   });
 }
 
-// Pick the step with PWR. Repeated BOOT presses adjust the time in the title.
+// Pick the step with Plic. Repeated Ploc presses adjust the time in the title.
 static bool editReminder(int slot) {
   static Row rows[5];
   constexpr int steps[] = {1, -1, 5, -5};
@@ -441,7 +441,7 @@ static bool screenSettings() {
 }
 
 // Both entry points arrive with Wi-Fi connected. Only an explicit, fresh
-// BOOT tap in this dialog can start a download.
+// Ploc tap in this dialog can start a download.
 bool offerInstall(const char *latest, const View *status) {
   char current[48], available[48];
   snprintf(current, sizeof current, tr(S_CURRENT_VERSION), fwVersion());

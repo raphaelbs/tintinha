@@ -4,10 +4,10 @@
 // Wi-Fi only when due, redraw only if the screen content changed, then deep
 // sleep until the next timeline tick, reminder, meeting boundary or sync.
 //
-// Buttons while asleep:  BOOT = end the current meeting or sync if free,
-//                               or set up Wi-Fi if the badge can't connect
-//                        Hold BOOT ~1 s to stay awake for flashing
-//                        PWR  = open the menu
+// Buttons while asleep:  Plic (top, BOOT)    = open the menu
+//                                              Hold it ~1 s to stay awake for flashing
+//                        Ploc (bottom, PWR)  = end the current meeting or sync if free,
+//                                              or set up Wi-Fi if the badge can't connect
 #include <Arduino.h>
 #include <Wire.h>
 #include <WiFi.h>
@@ -207,15 +207,15 @@ uint32_t rtcNow() {
 }
 
 // ---------------------------------------------------------------- hardware
-enum class Wake { PowerOn, Timer, RtcAlarm, BootButton, PwrButton };
+enum class Wake { PowerOn, Timer, RtcAlarm, Plic, Ploc };
 
 static Wake wakeCause() {
   switch (esp_sleep_get_wakeup_cause()) {
     case ESP_SLEEP_WAKEUP_TIMER: return Wake::Timer;
     case ESP_SLEEP_WAKEUP_EXT1: {
       const uint64_t m = esp_sleep_get_ext1_wakeup_status();
-      if (m & (1ULL << PIN_BTN_BOOT)) return Wake::BootButton;
-      if (m & (1ULL << PIN_BTN_PWR)) return Wake::PwrButton;
+      if (m & (1ULL << PIN_PLIC)) return Wake::Plic;
+      if (m & (1ULL << PIN_PLOC)) return Wake::Ploc;
       return Wake::RtcAlarm;
     }
     default: return Wake::PowerOn;
@@ -451,7 +451,7 @@ static void scheduleNextSync(uint32_t now, bool ok) {
   }
   const uint32_t delay = ok ? cfg.syncMin * 60u
                             : min<uint32_t>(RETRY_BASE_S << min<int>(st.fails - 1, 5), RETRY_MAX_S);
-  // An explicit BOOT sync can happen at any time. Once we have a clock and
+  // An explicit Ploc sync can happen at any time. Once we have a clock and
   // calendar, scheduled retries also respect the inactive window.
   if (!st.lastSyncOk || !now) st.nextSyncAt = now + delay;
   else {
@@ -513,11 +513,11 @@ static bool quietFor(uint32_t now, uint32_t seconds) {
          (!v.next || v.next->s > now + seconds);
 }
 
-// PWR pressed while we're busy (syncing): open the menu once the sync is done.
-static volatile bool pwrPressed = false;
-static void IRAM_ATTR onPwr() { pwrPressed = true; }
+// Plic pressed while we're busy (syncing): open the menu once the sync is done.
+static volatile bool menuPressed = false;
+static void IRAM_ATTR onPlic() { menuPressed = true; }
 
-// A short BOOT tap checks on the existing connection, even if automatic
+// A short Ploc tap checks on the existing connection, even if automatic
 // installs are off. Only a pending offer leaves the radio on for the caller.
 static bool syncCalendar(uint32_t &now, bool manualTap) {
   bool offer = false;
@@ -536,9 +536,9 @@ static bool syncCalendar(uint32_t &now, bool manualTap) {
     st.lastSyncOk = now;
     st.fails = 0;
     st.lastErr[0] = 0;
-    // Before an update, which restarts the badge. Someone who tapped BOOT is
+    // Before an update, which restarts the badge. Someone who tapped Ploc is
     // waiting, so only a badge that never syncs by itself reports then.
-    if ((!manualTap || !cfg.syncMin) && !pwrPressed && !otaOnProbation() && telemetry::due(now) && quietFor(now, 60)) {
+    if ((!manualTap || !cfg.syncMin) && !menuPressed && !otaOnProbation() && telemetry::due(now) && quietFor(now, 60)) {
       telemetry::send(now);
       const uint32_t after = rtcNow();
       if (after) now = after;
@@ -638,7 +638,7 @@ static View buildView(uint32_t now, int battPct, float vbat) {
   v.lowBatt = battPct >= 0 && vbat < LOW_BATT_V;
   v.stale = cfg.syncMin && st.lastSyncOk && now > st.lastSyncOk + STALE_AFTER_MIN * 60u &&
             (st.fails || nextSyncWindow(now) == now);  // scheduled pauses are intentional
-  v.wifiDown = v.screen != Screen::Busy && wifiDown();  // during a meeting BOOT can end it
+  v.wifiDown = v.screen != Screen::Busy && wifiDown();  // during a meeting Ploc can end it
   v.conditions = weather::at(now);
   v.period = weather::period(toLocal(now) % 86400 / 3600, v.conditions);
   holidayOn(toLocal(now) / 86400, v.holiday);
@@ -646,7 +646,7 @@ static View buildView(uint32_t now, int battPct, float vbat) {
   return v;
 }
 
-enum class StatusChange { Idle, BootTap, SyncStart, SyncEnd };
+enum class StatusChange { Idle, Tap, SyncStart, SyncEnd };
 
 static const View *shownView(const View &v, uint32_t hash, float vbat, View &previous) {
   if (!st.shownHash) return nullptr;
@@ -671,12 +671,12 @@ static void remember(const View &v, uint32_t hash) {
 
 static void showStatus(const View &v, float vbat, StatusChange change) {
   const uint32_t h = viewHash(v);
-  const bool syncing = change == StatusChange::SyncStart || change == StatusChange::BootTap;
-  if (syncing) uiTapped = change == StatusChange::BootTap;
+  const bool syncing = change == StatusChange::SyncStart || change == StatusChange::Tap;
+  if (syncing) uiTapped = change == StatusChange::Tap;
   View previous{};
   const View *from = shownView(v, h, vbat, previous);
   // The sleepy scene is a full illustration, not an icon animation.
-  if (change == StatusChange::BootTap && !v.duringRest()) {
+  if (change == StatusChange::Tap && !v.duringRest()) {
     renderSyncStart(from, v);
   } else if (from) {
     if (from != &v || change != StatusChange::Idle)
@@ -754,11 +754,39 @@ uint32_t menuAlertDelayMs() {
   return next > now + MENU_TIMEOUT_S ? UINT32_MAX : (next - now) * 1000u;
 }
 
+// Holding Plic on wake keeps the badge awake so a computer can flash it.
+static void usbMode(uint32_t &now, int battPct, float vbat) {
+  View m{Screen::Maintenance};
+  m.battPct = battPct;
+  const View status = buildView(now, battPct, vbat);
+  View previous{};
+  if (const View *from = shownView(status, viewHash(status), vbat, previous)) renderSwap(*from, false, m, false);
+  else render(m);
+  st.shownHash = 0;
+  // The hold that got here must end before a new press can leave early.
+  const auto down = [] { return digitalRead(PIN_PLIC) == LOW || digitalRead(PIN_PLOC) == LOW; };
+  const uint32_t t0 = millis();
+  bool held = down();
+  uint32_t heldAt = t0;
+  while (millis() - t0 < MAINTENANCE_S * 1000u) {
+    if (!down()) {
+      if (held && millis() - heldAt >= 50) held = false;  // past any contact bounce
+    } else if (held) {
+      heldAt = millis();
+    } else {
+      waitRelease();
+      break;
+    }
+    delay(10);
+  }
+  if (rtcOk) now = rtcNow();
+}
+
 void setup() {
   initPins();
   Serial.begin(115200);
   const Wake wake = wakeCause();
-  const bool button = wake == Wake::BootButton || wake == Wake::PwrButton;
+  const bool button = wake == Wake::Plic || wake == Wake::Ploc;
   if (wake == Wake::PowerOn) {  // a button press never waits for USB logs
     const uint32_t t0 = millis();
     while (!Serial && millis() - t0 < 1500) delay(10);
@@ -829,53 +857,31 @@ void setup() {
     sleepUntil(now, 0, true);
   }
 
-  // The menu may change settings, networks and meeting choices.
-  const bool joined = wake == Wake::PwrButton && openMenu(now, battPct, vbat, false);
-
-  bool bootSync = wake == Wake::BootButton;
+  bool tapSync = false;  // someone is waiting for this sync
   bool manualTap = false;
-  if (bootSync) {
-    // A short tap can respond immediately. Holding BOOT still enters USB mode.
+  bool joined = false;
+  if (wake == Wake::Plic) {
     const uint32_t pressed = millis();
-    while (digitalRead(PIN_BTN_BOOT) == LOW && millis() - pressed < 1000) delay(5);
-    if (digitalRead(PIN_BTN_BOOT) == LOW) {
-      View m{Screen::Maintenance};
-      m.battPct = battPct;
-      const View status = buildView(now, battPct, vbat);
-      View previous{};
-      if (const View *from = shownView(status, viewHash(status), vbat, previous)) renderSwap(*from, false, m, false);
-      else render(m);
-      st.shownHash = 0;
-      // The hold that got here must end before a new press can leave early.
-      const auto down = [] { return digitalRead(PIN_BTN_BOOT) == LOW || digitalRead(PIN_BTN_PWR) == LOW; };
-      const uint32_t t0 = millis();
-      bool held = down();
-      uint32_t heldAt = t0;
-      while (millis() - t0 < MAINTENANCE_S * 1000u) {
-        if (!down()) {
-          if (held && millis() - heldAt >= 50) held = false;  // past any contact bounce
-        } else if (held) {
-          heldAt = millis();
-        } else {
-          waitRelease();
-          break;
-        }
-        delay(10);
-      }
-      if (rtcOk) now = rtcNow();
+    while (digitalRead(PIN_PLIC) == LOW && millis() - pressed < 1000) delay(5);
+    if (digitalRead(PIN_PLIC) == LOW) {
+      usbMode(now, battPct, vbat);
+      tapSync = true;
     } else {
-      delay(30);  // debounce the release before accepting a second press
-      if (rtcOk) now = rtcNow();
-      if (askToEndMeeting(now, battPct, vbat)) bootSync = false;
-      else if (wifiDown()) bootSync = openMenu(now, battPct, vbat, false, true);
-      else manualTap = true;
+      // The menu may change settings, networks and meeting choices.
+      joined = openMenu(now, battPct, vbat, false);
     }
+  } else if (wake == Wake::Ploc) {
+    waitRelease();  // with a pause, before accepting a second press
+    if (rtcOk) now = rtcNow();
+    if (askToEndMeeting(now, battPct, vbat)) tapSync = false;
+    else if (wifiDown()) tapSync = openMenu(now, battPct, vbat, false, true);
+    else tapSync = manualTap = true;
   }
 
   if (st.lastSyncOk && rtcOk && now >= st.nextSyncAt && cfg.syncMin) {
     st.nextSyncAt = nextSyncWindow(now);
   }
-  const bool syncDue = bootSync || joined || wake == Wake::PowerOn || !rtcOk ||
+  const bool syncDue = tapSync || joined || wake == Wake::PowerOn || !rtcOk ||
                        st.lastSyncOk == 0 || now >= st.nextSyncAt;
   bool markShown = false;  // the panel shows the sync indicator
   if (syncDue) {
@@ -883,26 +889,26 @@ void setup() {
     // A cached reminder shouldn't have to wait for Wi-Fi or an Apps Script cold start.
     const bool newReminder = before.reminders.latestAt > st.lastReminderAt;
     // Start listening as soon as the sync indicator begins to appear.
-    pwrPressed = false;
-    attachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR), onPwr, FALLING);
+    menuPressed = false;
+    attachInterrupt(digitalPinToInterrupt(PIN_PLIC), onPlic, FALLING);
     if (button || newReminder) {
-      showStatus(before, vbat, manualTap ? StatusChange::BootTap : StatusChange::SyncStart);
+      showStatus(before, vbat, manualTap ? StatusChange::Tap : StatusChange::SyncStart);
       markShown = true;
     }
     if (newReminder) {
-      // A PWR press used to silence the reminder belongs to the tone.
-      const bool requested = pwrPressed && digitalRead(PIN_BTN_PWR) != LOW;
+      // A Plic press used to silence the reminder belongs to the tone.
+      const bool requested = menuPressed && digitalRead(PIN_PLIC) != LOW;
       playAlerts(before);
-      pwrPressed = requested;
+      menuPressed = requested;
     }
     const bool offer = syncCalendar(now, manualTap);
-    detachInterrupt(digitalPinToInterrupt(PIN_BTN_PWR));
+    detachInterrupt(digitalPinToInterrupt(PIN_PLIC));
     // A slow or failed sync may have crossed another reminder or meeting boundary.
     const uint32_t afterSync = rtcNow();
     if (afterSync) now = afterSync;
     if (offer) {
       // Give an explicit menu press and imminent calendar alerts priority.
-      if (pwrPressed || !updateWindow(now)) wifiOff();
+      if (menuPressed || !updateWindow(now)) wifiOff();
       else {
         const View status = buildView(now, battPct, vbat);
         offerInstall(updVersion, &status);
@@ -912,8 +918,8 @@ void setup() {
       }
     }
   }
-  if (syncDue && pwrPressed && wake != Wake::PwrButton) {
-    LOG("PWR pressed during sync: opening menu\n");
+  if (syncDue && menuPressed && wake != Wake::Plic) {
+    LOG("Plic pressed during sync: opening menu\n");
     if (openMenu(now, battPct, vbat, markShown)) st.nextSyncAt = now;
     markShown = false;
   }

@@ -33,7 +33,7 @@ export function awake(handlers = {}) {
 export const key = (name, down) => press(awake(watch), name, down);
 
 function take(name) {
-  // The question about a finished meeting comes from pressing Plic during one.
+  // The question about a finished meeting comes from pressing Ploc during one.
   const asked = name === 'over';
   return new Promise((resolve, reject) => {
     let bits, timer, asking = false;
@@ -49,8 +49,8 @@ function take(name) {
         if (!asked) return done(resolve, bits);
         if (asking) return;
         asking = true;
-        press(worker, 'boot', true);
-        setTimeout(() => press(worker, 'boot', false), 80);
+        press(worker, 'power', true);
+        setTimeout(() => press(worker, 'power', false), 80);
       },
       error: () => done(reject, Error('The badge did not wake up')),
     });

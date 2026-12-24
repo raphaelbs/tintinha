@@ -27,25 +27,25 @@ static void consent() {
   }
   // Nothing but a press is a yes. Afterwards the question never comes back.
   struct { std::vector<Press> presses; int saved; } cases[] = {
-    {{{pwr,0}, {boot,200}, {boot,1900,700}}, 1},
-    {{{pwr,0}, {pwr,200}, {boot,900}, {boot,2500,700}}, 0},
-    {{{pwr,0}, {boot,200,700}, {boot,2500,700}}, 0},
-    {{{pwr,0}}, 0},
+    {{{plic,0}, {ploc,200}, {ploc,1900,700}}, 1},
+    {{{plic,0}, {plic,200}, {ploc,900}, {ploc,2500,700}}, 0},
+    {{{plic,0}, {ploc,200,700}, {ploc,2500,700}}, 0},
+    {{{plic,0}}, 0},
   };
   for (const auto &c : cases) {
     prepare(-1);
-    wake(start - 1100, pwr, c.presses);
+    wake(start - 1100, plic, c.presses);
     assert(board.flash.at("share") == std::vector<uint8_t>{uint8_t(c.saved)});
     const auto asked = board.frames.front();
     if (c.saved) capture("share-ask", asked);
-    wake(start - 900, pwr, {{pwr,0}, {boot,200,700}});
+    wake(start - 900, plic, {{plic,0}, {ploc,200,700}});
     assert(board.frames.front() != asked);
   }
   // Not before the calendar has worked once.
   prepare(-1);
   st.lastSyncOk = 0;
   st.nextSyncAt = start;
-  wake(start - 1100, pwr, {{pwr,0}, {boot,200,700}});
+  wake(start - 1100, plic, {{plic,0}, {ploc,200,700}});
   assert(!board.flash.count("share"));
   puts("PASS  reports need a press on Yes, asked once, never before the first calendar sync");
 }
@@ -92,11 +92,11 @@ static void daily() {
 static void waits() {
   // A person is waiting after a tap, unless the badge never syncs by itself.
   prepare(1);
-  wake(start - 1100, boot, {{boot,0}});
+  wake(start - 1100, ploc, {{ploc,0}});
   assert(ota.reports.empty());
   cfg.syncMin = 0;
   saveSettings();
-  wake(start - 1000, boot, {{boot,0}});
+  wake(start - 1000, ploc, {{ploc,0}});
   assert(ota.reports.size() == 1);
   // Proving a new firmware goes first, and so do an alert within a minute,
   // a visible reminder and a meeting that is just starting.
@@ -143,12 +143,12 @@ static void menu() {
     prepare(-1);
     cfg.lang = lang;
     saveSettings();
-    wake(start - 1100, pwr, {{pwr,0}, {pwr,200}, {boot,900}, {boot,2500,700}});
+    wake(start - 1100, plic, {{plic,0}, {plic,200}, {ploc,900}, {ploc,2500,700}});
     capture("share-" + std::to_string(lang), board.frames.front());
     Buttons b;
     b.down(3); b.select(); b.down(2); b.select(); b.select();  // Updates > Diagnostics
     b.down(); b.select(); b.back(); b.back();                  // Share reports
-    wake(start - 1000, pwr, b.presses);
+    wake(start - 1000, plic, b.presses);
     assert(board.flash.at("share") == std::vector<uint8_t>{1});
     capture("diagnostics-" + std::to_string(lang), board.frames.at(7));
     capture("share-row-" + std::to_string(lang), board.frames.at(10));

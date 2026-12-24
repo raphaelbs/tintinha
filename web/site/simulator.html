@@ -50,7 +50,7 @@
             </div>
           </div>
           <div class="keypad">
-            <button id="boot" aria-keyshortcuts="b" aria-label="Plic"><span><small>Plic<svg class="sign" aria-hidden="true"><use href="icons.svg#plic"/></svg></small><b>…</b></span></button>
+            <button id="boot" aria-keyshortcuts="b ArrowUp" aria-label="Plic"><span><small>Plic<svg class="sign" aria-hidden="true"><use href="icons.svg#plic"/></svg></small><b>…</b></span></button>
             <button id="power" aria-keyshortcuts="p ArrowDown" aria-label="Ploc"><span><small>Ploc<svg class="sign" aria-hidden="true"><use href="icons.svg#ploc"/></svg></small><b>…</b></span></button>
           </div>
         </div>
@@ -68,7 +68,7 @@
         </div>
       </div>
       <div class="foot">
-        <div class="hints"><span><kbd>B</kbd> Plic<output id="boot-hold"></output></span><span><kbd>P</kbd> Ploc<output id="power-hold"></output></span></div>
+        <div class="hints"><span><kbd>↑</kbd> Plic<output id="boot-hold"></output></span><span><kbd>↓</kbd> Ploc<output id="power-hold"></output></span></div>
         <a href="https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606" target="_blank" rel="noopener">Print this case<svg aria-hidden="true"><use href="icons.svg#external"/></svg></a>
         <span class="version">Firmware <output id="version">…</output></span>
       </div>
@@ -155,7 +155,7 @@
         <label class="switch">Wi-Fi connected<input type="checkbox" id="wifi" checked></label>
         <label class="switch">Fail calendar sync<input type="checkbox" id="fail"></label>
         <label class="switch">Offer an update<input type="checkbox" id="update"></label>
-        <p>Tap Plic while free to test sync. Wi-Fi, calendar and update requests stay in your browser.</p>
+        <p>Tap Ploc while free to test sync. Wi-Fi, calendar and update requests stay in your browser.</p>
         <output id="sync" aria-live="polite"></output>
       </section>
       <section id="frames" role="tabpanel" aria-labelledby="frames-tab" hidden>
@@ -267,9 +267,9 @@
   <dialog id="help-dialog" aria-labelledby="help-heading">
     <h2 id="help-heading">Badge controls</h2>
     <p>Tap either orange button or its label. Plic is a falling drop, Ploc is the drop landing in water. Their jobs change with the screen, so each label shows what a tap does now. You can also use the keyboard.</p>
-    <h3><kbd>P</kbd> Ploc</h3>
-    <p>Open the menu or move down. Hold to move up.</p>
-    <h3><kbd>B</kbd> Plic</h3>
+    <h3><kbd>↑</kbd> Plic</h3>
+    <p>Open the menu or bring the next item down. Hold to go back up.</p>
+    <h3><kbd>↓</kbd> Ploc</h3>
     <p>Sync and check for updates, or finish a meeting. In the menu, tap to select and hold to go back.</p>
     <h3>3D case</h3>
     <p>Drag to turn it and scroll or pinch to zoom. With the model focused, use the arrow keys, + and -.</p>

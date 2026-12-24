@@ -2,7 +2,7 @@
 //
 // Columns: English, Português (Brasil), Español, Français, Deutsch, 中文 (简体).
 // Strings are UTF-8. printf-style placeholders must stay in the same order in every
-// language. \1 draws the symbol of the upper button. To add a language: append a column to every row, a name to LANG_NAMES
+// language. \1 and \2 draw the symbols of the upper and lower buttons. To add a language: append a column to every row, a name to LANG_NAMES
 // and a day-name row in i18n.cpp, and bump LANG_COUNT.
 #pragma once
 #include <stdint.h>
@@ -30,11 +30,11 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(SYNC_LAST,     "look!", "eu ver!", "ver!", "voir !", "sehen!", "看看！") \
   X(TOMORROW,      "Tomorrow", "Amanhã", "Mañana", "Demain", "Morgen", "明天") \
   X(CANT_SYNC,     "Can't sync", "Sem sincronia", "Sin sincronizar", "Synchro échouée", "Sync fehlgeschlagen", "无法同步") \
-  X(PRESS_BOOT,    "Press \1 (top) to retry.", "Aperte \1 (em cima) e tente de novo.", "Pulsa \1 (arriba) para reintentar.", "Appuie sur \1 (en haut) pour réessayer.", "\1 (oben) drücken: neuer Versuch.", "按 \1（上方）重试。") \
-  X(PRESS_WIFI,    "Press \1 (top) to set up Wi-Fi.", "Aperte \1 (em cima) e configure o Wi-Fi.", "Pulsa \1 (arriba) para configurar el Wi-Fi.", "Appuie sur \1 (en haut) pour régler le Wi-Fi.", "\1 (oben) drücken, um WLAN einzurichten.", "按 \1（上方）设置 Wi-Fi。") \
+  X(PRESS_PLOC,    "Press \2 (bottom) to retry.", "Aperte \2 (embaixo) e tente de novo.", "Pulsa \2 (abajo) para reintentar.", "Appuie sur \2 (en bas) pour réessayer.", "\2 (unten) drücken: neuer Versuch.", "按 \2（下方）重试。") \
+  X(PRESS_WIFI,    "Press \2 (bottom) to set up Wi-Fi.", "Aperte \2 (embaixo) e configure o Wi-Fi.", "Pulsa \2 (abajo) para configurar el Wi-Fi.", "Appuie sur \2 (en bas) pour régler le Wi-Fi.", "\2 (unten) drücken, um WLAN einzurichten.", "按 \2（下方）设置 Wi-Fi。") \
   X(KEY_OPEN,      "Open", "Abrir", "Abrir", "Ouvrir", "Öffnen", "打开") \
   X(KEY_SELECT,    "Select", "Escolher", "Elegir", "Choisir", "Wählen", "选择") \
-  X(KEY_DOWN,      "Down", "Descer", "Bajar", "Descendre", "Runter", "向下") \
+  X(KEY_NEXT,      "Next", "Próximo", "Siguiente", "Suivant", "Weiter", "下一个") \
   X(KEY_MENU,      "Menu", "Menu", "Menú", "Menu", "Menü", "菜单") \
   X(CHARGE_ME,     "Charge me", "Me carregue", "Cárgame", "Recharge-moi", "Lade mich", "请充电") \
   X(BATT_EMPTY,    "Battery is almost empty.", "A bateria está quase vazia.", "La batería está casi vacía.", "La batterie est presque vide.", "Der Akku ist fast leer.", "电池电量即将耗尽。") \

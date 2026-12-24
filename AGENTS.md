@@ -8,12 +8,12 @@ These rules apply to every change to the firmware. The skills go deeper: [animat
 | --- | --- | --- |
 | Where | Upper button (BOOT) | Lower button (PWR) |
 | Symbol | A falling drop, `\1` in a string | The drop landing in water, `\2` |
-| Asleep | Tap: do what the screen offers. Hold: USB mode | Tap: open the menu |
-| In the menu | Tap: open or select. Hold: go back | Tap: bring the next item down. Hold: go up |
+| Asleep | Tap: open the menu. Hold: USB mode | Tap: do what the screen offers |
+| In the menu | Tap: bring the next item down. Hold: previous item | Tap: open or select. Hold: go back |
 
-- Say Plic and Ploc everywhere people read. BOOT and PWR are only for the board, flashing and the code. Bip and Pop are the old names.
+- Say Plic and Ploc everywhere people read, and use `PIN_PLIC` and `PIN_PLOC` in the code. BOOT and PWR are only for the board and for flashing. Bip and Pop are the old names.
 - The screen, the site (`web/site/icons.svg`) and the printed buttons (`docs/case/stl`) share the two symbols. Change one and you change all three.
-- Give a tap the same meaning on every screen. A new shortcut on the sleeping screen belongs to Plic, and never takes the place of finishing a meeting.
+- Give a tap the same meaning on every screen. Plic moves and Ploc acts. A new shortcut on the sleeping screen belongs to Ploc, and never takes the place of finishing a meeting.
 
 ## Always say what a button does
 
@@ -23,8 +23,8 @@ Before you finish a firmware change, ask of each screen it adds or changes: can 
 2. **Use one short verb** from the `KEY_*` rows in `include/i18n.h`. A new word needs all six languages and has to fit beside its symbol.
 3. **Never cover what is being changed.** Where the label would sit on the selected row, show only the symbol. Questions also show only the symbols, because their two answers are already words.
 4. **Leave the layout alone.** Labels sit on top of the screen. Keep the selected name and its value in the gap between the two labels.
-5. **A sleeping screen has no labels.** When Plic does something other than sync, say so with a small button at the top, like the drop beside **Wi-Fi** when the badge is offline. Show it exactly when the shortcut works.
-6. **In a sentence**, write the symbol and where the button is: `Press \1 (top) to retry.`
+5. **A sleeping screen has no labels.** When Ploc does something other than sync, say so with a small button at the top, like the symbol beside **Wi-Fi** when the badge is offline. Show it exactly when the shortcut works.
+6. **In a sentence**, write the symbol and where the button is: `Press \2 (bottom) to retry.`
 
 ## How labels come and go
 

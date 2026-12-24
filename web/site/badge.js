@@ -196,11 +196,11 @@ for (const key of ['power', 'boot']) {
 
 // A checkbox or slider has no use for P or B, so they keep driving the badge.
 const typing = 'select,textarea,[contenteditable],input:not([type=checkbox],[type=range])';
-const shortcuts = { p: 'power', b: 'boot', arrowdown: 'power' };
+const shortcuts = { p: 'power', b: 'boot', arrowup: 'boot', arrowdown: 'power' };
 addEventListener('keydown', event => {
   if (event.key === 'Escape' && document.body.classList.contains('zoomed')) zoom(false);
   if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]') ||
-      event.target.closest(typing) || (event.key === 'ArrowDown' && event.target.closest('input'))) return;
+      event.target.closest(typing) || (/^Arrow(Up|Down)$/.test(event.key) && event.target.closest('input'))) return;
   const key = shortcuts[event.key.toLowerCase()];
   if (key) {
     event.preventDefault();

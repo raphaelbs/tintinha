@@ -16,7 +16,7 @@ const event = (k, t, hour, minute, duration) => {
 export function scenario(name) {
   let time = '09:45';
   let events = [event(11, t('Product review'), 10, 0, 15), event(12, t('Design sync'), 10, 30, 15)];
-  let tip = 'Tap Ploc to open the menu. Tap Plic to sync, or press Play to let the clock run.';
+  let tip = 'Tap Plic to open the menu. Tap Ploc to sync, or press Play to let the clock run.';
   const device = { wifi: true, fail: false, update: false, battery: 65, charging: false, sky: 0, temperature: 25 };
   switch (name) {
     case 'free':
@@ -26,7 +26,7 @@ export function scenario(name) {
       break;
     case 'meeting':
       time = '10:05';
-      tip = 'Tap Plic to finish early. Ploc moves the selection and Plic confirms.';
+      tip = 'Tap Ploc to finish early. Plic moves the selection and Ploc confirms.';
       break;
     case 'reminder':
       time = '09:50';
@@ -40,14 +40,14 @@ export function scenario(name) {
     case 'overlap':
       time = '10:20';
       events = [event(31, t('Planning'), 10, 0, 30), event(32, t('Team review'), 10, 15, 45)];
-      tip = 'End the first meeting with Plic. The second one is still in progress.';
+      tip = 'End the first meeting with Ploc. The second one is still in progress.';
       break;
     case 'night':
       time = '23:15';
       events = [];
       device.sky = 3;
       device.temperature = 19;
-      tip = 'Tap Plic to sync. Tintinha naps on under the calendar.';
+      tip = 'Tap Ploc to sync. Tintinha naps on under the calendar.';
       break;
     case 'late':
       time = '23:15';
@@ -77,11 +77,11 @@ export function scenario(name) {
       break;
     case 'offline':
       device.wifi = false;
-      tip = 'Tap Plic: the connection fails and the button becomes a shortcut. Tap it again to set up Wi-Fi with a fictional phone.';
+      tip = 'Tap Ploc: the connection fails and the button becomes a shortcut. Tap it again to set up Wi-Fi with a fictional phone.';
       break;
     case 'upgrade':
       device.update = true;
-      tip = 'Tap Plic to check for a fictional update. Ploc switches between Install and Not now, and Plic confirms.';
+      tip = 'Tap Ploc to check for a fictional update. Plic switches between Install and Not now, and Ploc confirms.';
       break;
   }
   // The Chinese calendar of the badge has no Christmas.

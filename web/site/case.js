@@ -491,7 +491,7 @@ canvas.addEventListener('keydown', event => {
   const turn = { ArrowLeft: [-.14, 0], ArrowRight: [.14, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12] }[event.key];
   const zoom = { '+': .88, '=': .88, '-': 1.14 }[event.key];
   if (!turn && !zoom || event.metaKey || event.ctrlKey || event.altKey) return;
-  // Down belongs to Ploc everywhere else on the page.
+  // The arrows belong to Plic and Ploc everywhere else on the page.
   event.preventDefault();
   event.stopPropagation();
   flight = undefined;

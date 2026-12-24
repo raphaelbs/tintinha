@@ -29,7 +29,7 @@ static Buttons settings() {
 static void toggle(uint32_t now) {
   auto b = settings();
   b.select(); b.back(); b.back(); b.back();
-  wake(now, pwr, b.presses);
+  wake(now, plic, b.presses);
 }
 
 constexpr uint32_t firstHour = start - 3600;
@@ -46,10 +46,10 @@ static void schedule() {
   prepare();
   static_assert(offsetof(Settings, weatherEnabled) == 25);
   board.flash["cfg"].resize(25);  // update from v1.5.0
-  wake(start - 1190, boot, {{boot, 0}});
+  wake(start - 1190, ploc, {{ploc, 0}});
   assert(!cfg.weatherEnabled && board.weatherRequests.empty());
   board.flash["cfg"].push_back(255);
-  wake(start - 1180, boot, {{boot, 0}});
+  wake(start - 1180, ploc, {{ploc, 0}});
   assert(!cfg.weatherEnabled && board.weatherRequests.empty());
   const Frame off = board.panel;
   toggle(start - 1100);
@@ -86,13 +86,13 @@ static void schedule() {
   assert(period(12, {}) == Period::Afternoon && period(18, {}) == Period::Night);
   assert(!at(firstHour - 1).known() && at(firstHour + 86400 - 1).known() && !at(firstHour + 86400).known());
   assert(nextChange(firstHour + 86000) == firstHour + 86400);
-  wake(start + 3800, boot, {{boot, 0}});
+  wake(start + 3800, ploc, {{ploc, 0}});
   assert(board.weatherRequests.size() == 2);  // manual calendar sync still respects the cache
   board.forecast = forecast(start + 10800);
-  wake(start + 10810, boot, {{boot, 0}});
+  wake(start + 10810, ploc, {{ploc, 0}});
   assert(board.weatherRequests.size() == 3 && board.weatherRequests.back().find("forecast?") != String::npos);
   toggle(start + 10900);
-  wake(start + 11000, boot, {{boot, 0}});
+  wake(start + 11000, ploc, {{ploc, 0}});
   assert(!cfg.weatherEnabled && !at(start + 11000).known() && !city().name[0]);
   City disabled[MAX_CITIES];
   assert(search("Recife", disabled) == -1 && !refresh(start + 11000, Request::Locate));
@@ -110,7 +110,7 @@ static void locations() {
     {"name":"São Paulo","admin1":"São Paulo","country_code":"BR","latitude":-23.5475,"longitude":-46.63611}]})";
   auto b = settings();
   b.down(2); b.select(); b.t += 1800; b.down(); b.select(); b.back(); b.back(); b.back();
-  wake(start - 1000, pwr, b.presses);
+  wake(start - 1000, plic, b.presses);
   assert(!board.hotspot && board.submitStatus == 200 && board.form.find("name=q") != String::npos);
   assert(board.form.find("name=p") == String::npos && board.form.find("name=c") == String::npos);
   assert(board.weatherRequests.size() == 4);
@@ -124,15 +124,15 @@ static void locations() {
   assert(!strcmp(city().name, "São Paulo") && board.weatherRequests.size() == 4);
   board.network = 1;
   board.ipLocation = R"({"success":true,"city":"Belém","latitude":-1.46,"longitude":-48.5})";
-  wake(start - 900, boot, {{boot, 0}});
+  wake(start - 900, ploc, {{ploc, 0}});
   assert(board.weatherRequests.size() == 6 && !strcmp(city().name, "Belém"));
   board.network = 0;
-  wake(start - 850, boot, {{boot, 0}});
+  wake(start - 850, ploc, {{ploc, 0}});
   assert(!strcmp(city().name, "São Paulo") && board.weatherRequests.size() == 6);
   board.ipLocation = place;
   b = settings();
   b.down(3); b.select(); b.back(); b.back(); b.back();
-  wake(start - 800, pwr, b.presses);
+  wake(start - 800, plic, b.presses);
   assert(!strcmp(city().name, "Recife") && board.weatherRequests.size() == 8);
   forget(netAt(0).ssid);
   assert(!at(start).known() && !city().name[0]);
@@ -151,7 +151,7 @@ static void cancelPortal() {
   b.down(2); b.select();
   b.t += 17500;  // leave the QR screen open across the first reminder
   b.back(); b.back(); b.back(); b.back();
-  wake(start - 620, pwr, b.presses);
+  wake(start - 620, plic, b.presses);
   assert(!board.hotspot && board.submitStatus == 400 && board.weatherRequests == previous);
   assert(!strcmp(city().name, "Recife") && board.tones == std::vector<int>{reminderFrames});
   assert(board.toneTimes.front() >= start - 600 && board.toneTimes.front() <= start - 599);
@@ -166,7 +166,7 @@ static void outages() {
   cfg.weatherEnabled = 1;
   saveSettings();
   board.weatherCode = 503;
-  wake(start - 1150, boot, {{boot, 0}});
+  wake(start - 1150, ploc, {{ploc, 0}});
   assert(board.weatherRequests.size() == 1 && !at(start - 1150).known());
   assert(st.lastSyncOk && !st.lastErr[0] && !st.fails && st.n == 1);
   expectAlarm(start - 900);
@@ -195,12 +195,12 @@ static void outages() {
   board.ipLocation = place;
   const auto requests = board.weatherRequests.size();
   // The new network needs location and forecast, but the reminder is close.
-  wake(start - 610, boot, {{boot, 0}});
+  wake(start - 610, ploc, {{ploc, 0}});
   assert(board.weatherRequests.size() == requests && board.tones.empty());
   expectAlarm(start - 600);
-  wake(start - 599, boot, {{boot, 0}});
+  wake(start - 599, ploc, {{ploc, 0}});
   assert(board.weatherRequests.size() == requests && board.tones == std::vector<int>{reminderFrames});
-  wake(start - 59, boot, {{boot, 0}});
+  wake(start - 59, ploc, {{ploc, 0}});
   assert(board.weatherRequests.size() == requests && board.tones == std::vector<int>{reminderFrames});
   st.nextSyncAt = start;
   wake(start + 1);

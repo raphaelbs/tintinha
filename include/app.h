@@ -204,7 +204,7 @@ struct View {
   Screen screen;
   const Event *cur = nullptr, *next = nullptr;
   bool stale = false, lowBatt = false;
-  bool wifiDown = false;  // and BOOT opens the Wi-Fi setup
+  bool wifiDown = false;  // and Ploc opens the Wi-Fi setup
   int battPct = -1;
   uint32_t now = 0;
   Mood mood = Mood::Normal;

@@ -40,7 +40,7 @@ static void speechBubble(const View &v) {
     textColor(WHT);
   }
 
-  // BOOT owns the balloon while the radio is busy. The calendar below it
+  // A sync owns the balloon while the radio is busy. The calendar below it
   // remains visible and the current reminder returns after the sync.
   if (waking) {
     plainBubble("...?", y);
@@ -210,13 +210,13 @@ static void drawPetView(const View &v) {
   const int power = drawPower(3);
   textColor(BLK);
   useFont(Font::Compact);
-  if (v.wifiDown) {  // looks like a button, since BOOT now opens the Wi-Fi setup
+  if (v.wifiDown) {  // looks like a button, since Ploc now opens the Wi-Fi setup
     useFont(Font::CompactBold);
     const char *label = tr(S_WIFI);
-    display.fillRoundRect(78, 0, keyArtWidth(0) + textWidth(label) + 16, 16, 5, BLK);
-    drawKeyArt(0, 84, 2, WHT);
+    display.fillRoundRect(78, 0, keyArtWidth(1) + textWidth(label) + 16, 16, 5, BLK);
+    drawKeyArt(1, 84, 2, WHT);
     textColor(WHT);
-    at(84 + keyArtWidth(0) + 4, 12);
+    at(84 + keyArtWidth(1) + 4, 12);
     put(label);
     textColor(BLK);
   } else if (v.stale || v.lowBatt) {

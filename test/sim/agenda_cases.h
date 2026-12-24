@@ -18,7 +18,7 @@ static void withWeather() {
   cfg.weatherEnabled = 1;
   cfg.motion = Motion::On;
   saveSettings();
-  wake(start - 1150, boot, {{boot, 0}});
+  wake(start - 1150, ploc, {{ploc, 0}});
   assert(board.weatherRequests.size() == 2 && board.connections == 2);
 }
 
@@ -117,14 +117,14 @@ static void shortMeetings() {
     }
     if (m == -10) {
       const auto before = board.panel;
-      wake(now + 10, boot, {{boot, 0}});
+      wake(now + 10, ploc, {{ploc, 0}});
       assert(board.connections == 3 && board.tones.empty() && board.panel == before);
       checkSyncChange(before, atWifiStart);
       capture("morning-sync", atWifiStart);
     }
   }
   assert(board.weatherRequests.size() == 2);
-  puts("PASS  two 15-minute meetings, nine-pixel block and outline, BOOT priority and return to free");
+  puts("PASS  two 15-minute meetings, nine-pixel block and outline, Ploc priority and return to free");
 }
 
 static void history() {
@@ -136,7 +136,7 @@ static void history() {
   // the left of the pin, and repeated syncs must not duplicate it.
   board.events = "[" + meeting(0, 12) + "," + meeting(2700, 13) + "]";
   for (int i = 1; i <= 2; ++i) {
-    wake(start - 900 + i, boot, {{boot, 0}});
+    wake(start - 900 + i, ploc, {{ploc, 0}});
     assert(st.n == 3 && st.ev[0].k == 11 && st.shownHash == allHash && board.panel == all);
     assert(board.fullRefreshes == 0);
   }
@@ -167,7 +167,7 @@ static void history() {
   for (int i = 0; i < MAX_EVENTS; ++i)
     board.events += (i ? "," : "") + meeting(60 * i, 100 + i);
   board.events += "]";
-  wake(start - 870, boot, {{boot, 0}});
+  wake(start - 870, ploc, {{ploc, 0}});
   assert(st.n == MAX_EVENTS && st.ev[0].k == 100 && st.ev[MAX_EVENTS - 1].k == 100 + MAX_EVENTS - 1);
   puts("PASS  history survives sync, hidden titles, ignored meetings and full calendar priority");
 }
@@ -233,7 +233,7 @@ static void inactiveHours() {
   b.select(); b.select(); b.down(3); b.select(); b.back();
   b.down(); b.select(); b.down(4); b.select();
   for (int i = 0; i < 5; ++i) b.back();
-  wake(start + 20, pwr, b.presses);
+  wake(start + 20, plic, b.presses);
   assert(inactive.from == 1425 && inactive.until == 421 && board.connections == 1);
   capture("sync-hours", board.frames.at(5));
   capture("inactive-hours", board.frames.at(6));
@@ -242,7 +242,7 @@ static void inactiveHours() {
   assert(inactive.from == 1425 && inactive.until == 421 && st.nextSyncAt == UINT32_MAX);
   cfg.syncMin = 30;
   saveSettings();
-  wake(at(23, 30), boot, {{boot, 0}});
+  wake(at(23, 30), ploc, {{ploc, 0}});
   assert(st.nextSyncAt == at(31, 1));
   expectAlarm(at(23, 45));
   const int count = board.connections;
@@ -250,7 +250,7 @@ static void inactiveHours() {
   wake(at(23, 45));
   assert(board.connections == count && st.nextSyncAt == at(31, 1));
   const auto asleep = board.panel;
-  wake(at(23, 46), boot, {{boot, 0}});
+  wake(at(23, 46), ploc, {{ploc, 0}});
   assert(board.connections == count + 1 && st.nextSyncAt == at(31, 1));
   assert(asleep == board.panel && atWifiStart != asleep && board.holds.empty());
   assert(board.fullRefreshes == 0 && !sameAboveTimeline(asleep, atWifiStart));
@@ -258,23 +258,23 @@ static void inactiveHours() {
   assert(board.connections == count + 2 && st.nextSyncAt == at(31, 31));
   inactive = {12 * 60, 13 * 60};
   saveSettings();
-  wake(at(35, 50), boot, {{boot, 0}});
+  wake(at(35, 50), ploc, {{ploc, 0}});
   assert(st.nextSyncAt == at(37));
   inactive = {720, 720};
   saveSettings();
-  wake(at(36, 10), boot, {{boot, 0}});
+  wake(at(36, 10), ploc, {{ploc, 0}});
   assert(st.nextSyncAt == at(36, 40));
   inactive = {};
   saveSettings();
-  wake(at(4 * 24 + 22, 50), boot, {{boot, 0}});  // Friday into the weekend
+  wake(at(4 * 24 + 22, 50), ploc, {{ploc, 0}});  // Friday into the weekend
   assert(st.nextSyncAt == at(7 * 24 + 7));
   cfg.weekends = true;
   saveSettings();
-  wake(at(4 * 24 + 22, 55), boot, {{boot, 0}});
+  wake(at(4 * 24 + 22, 55), ploc, {{ploc, 0}});
   assert(st.nextSyncAt == at(5 * 24 + 7));
   // A retry due just after bedtime should not turn on the radio.
   board.online = false;
-  wake(at(5 * 24 + 22, 59), boot, {{boot, 0}});
+  wake(at(5 * 24 + 22, 59), ploc, {{ploc, 0}});
   assert(st.fails == 1 && st.nextSyncAt == at(6 * 24 + 7));
   puts("PASS  old hours, clock editor, overnight, daytime, disabled, weekends, manual and automatic sync");
 }
@@ -292,7 +292,7 @@ static void sleepyBoot() {
       assert(hasPin() == (hour == 24));
       board.online = hour == 23;
       board.networkDelay = 1750;
-      wake(now + 5, boot, {{boot, 0}});
+      wake(now + 5, ploc, {{ploc, 0}});
       assert(board.online ? board.panel == sleeping : onlyAddsHint(sleeping, board.panel));
       assert(!board.fullRefreshes && board.holds.empty());
       assert(board.frames.size() == 2 + CLEAN_FRAMES && atWifiStart == board.frames[0]);
@@ -305,6 +305,6 @@ static void sleepyBoot() {
       board.online = true;
     }
   }
-  puts("PASS  sleepy BOOT calendar, with and without timeline, animation preference, success and failure");
+  puts("PASS  sleepy Ploc calendar, with and without timeline, animation preference, success and failure");
 }
 }  // namespace agendaTest

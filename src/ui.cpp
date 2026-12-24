@@ -250,7 +250,7 @@ static void watchMenuKeys(const void *) {
 }
 
 // One bounded burst per click. A carousel can skip ahead for a pending
-// menu press. BOOT feedback must not consume menu input.
+// menu press. Ploc feedback must not consume menu input.
 static bool playPoses(const std::function<void(int)> &draw, bool inMenu, int firstPose) {
   auto *counts = (uint8_t *)calloc(3, FRAME_BYTES);
   if (!counts) return false;
@@ -680,12 +680,12 @@ static void drawView(const View &v, int keyPose = MOTION_STEPS) {
     case Screen::Free:
     case Screen::Busy: drawPetView(v); break;
     case Screen::Confirm: drawPrompt(v); break;
-    case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(v.wifiDown ? S_PRESS_WIFI : S_PRESS_BOOT)); break;
+    case Screen::NoData: drawMessage(tr(S_CANT_SYNC), st.lastErr, tr(v.wifiDown ? S_PRESS_WIFI : S_PRESS_PLOC)); break;
     case Screen::Critical: drawMessage(tr(S_CHARGE_ME), tr(S_BATT_EMPTY), tr(S_PRESS_AFTER)); break;
     case Screen::Maintenance: drawMessage(tr(S_USB_MODE), tr(S_AWAKE_FLASH), tr(S_SLEEPS_60)); break;
   }
   syncKeys = uiSyncing && uiTapped;
-  if (syncKeys) drawKeys({nullptr, true}, {tr(S_KEY_MENU)}, keyPose);
+  if (syncKeys) drawKeys({tr(S_KEY_MENU)}, {nullptr, true}, keyPose);
 }
 
 // The frame buffer still holds whatever was drawn since the wake. Only deep sleep
@@ -756,7 +756,7 @@ void showPrompt(const View &v, const View *from, bool syncing) {
   else render(v);
 }
 
-// The BOOT tap gets a single drop, a splash and a quarter turn. The last
+// The Ploc tap gets a single drop, a splash and a quarter turn. The last
 // pose is the ordinary syncing mark so renderSwap can remove it exactly.
 static void syncPose(const View &v, int pose) {
   const bool balloon = v.screen == Screen::Free || v.screen == Screen::Busy;
@@ -923,7 +923,7 @@ void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, 
       else display.drawCircle(x, 192, 2, BLK);
     }
     const Str leave = footer ? S_W_BACK : S_EXIT;  // only a submenu has a footer
-    layMenuKeys({tr(cursor == n - 1 ? leave : S_KEY_OPEN)}, {tr(S_KEY_DOWN)}, keysIn ? pose : MOTION_STEPS);
+    layMenuKeys({tr(S_KEY_NEXT)}, {tr(cursor == n - 1 ? leave : S_KEY_OPEN)}, keysIn ? pose : MOTION_STEPS);
   };
   // Also listen on a static step, a full refresh and the final settling scans.
   display.epd2.setBusyCallback(watchMenuKeys);
@@ -993,7 +993,7 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
     // Every list ends with Back. A label must not hide the value being changed.
     const int row = cursor - first;
     const char *select = tr(cursor == n - 1 ? S_W_BACK : S_KEY_SELECT);
-    layMenuKeys({row == 4 || row == 5 ? nullptr : select}, {row == 7 ? nullptr : tr(S_KEY_DOWN)});
+    layMenuKeys({row == 4 || row == 5 ? nullptr : tr(S_KEY_NEXT)}, {row == 7 ? nullptr : select});
   });
   display.epd2.setBusyCallback(nullptr);
 }

@@ -6,7 +6,7 @@ The site has two pages. [The start page](https://raphaelbs.github.io/tintinha/) 
 
 - **The names around her** open a closer look at the screen, the buttons, the back and the inside.
 - **Spend a day with her** plays six scenes, from morning to bedtime. The strip along the bottom fills until the next scene. Turning or zooming the badge pauses it.
-- **Play with her** connects Plic and Ploc to the firmware. Use their labels, the buttons on the model or the **B** and **P** keys.
+- **Play with her** connects Plic and Ploc to the firmware. Use their labels, the buttons on the model or the **↑** and **↓** keys.
 - Scroll, pinch, double-click or press **+**, **-** and **0** to zoom. **Back**, **Esc** and the name at the top return to the start.
 
 The firmware draws every screen in the visitor's language when the page opens, so the scenes follow each release. [takes.js](site/takes.js) keeps one badge awake to play with and wakes others in turn to pose for the scenes. [home.js](site/home.js) holds the scenes and the text, and [figure.js](site/figure.js) the camera, light and labels. Without WebGL the page shows a picture and **Play with her** opens the simulator.
@@ -15,15 +15,15 @@ The firmware draws every screen in the visitor's language when the page opens, s
 
 [Open the simulator](https://raphaelbs.github.io/tintinha/simulator.html) on a phone or a computer. The clock starts paused at **09:45** on a Monday. The two calls are fictional. You can try the badge without setting up Wi-Fi, a Google account or a calendar.
 
-The simulator uses the [Gotinha Direta case](../docs/case/). Tap the upper orange button (**Plic**, a falling drop) or the lower one (**Ploc**, the drop landing in water). On the board they are BOOT and PWR. Their jobs change with the screen, so each label shows what a tap does right now, from **Sync** and **Menu** to **Select** and **Down**. The lines and labels respond to the same taps and long presses. Enlarge the display for a closer look. Both keys stay available.
+The simulator uses the [Gotinha Direta case](../docs/case/). Tap the upper orange button (**Plic**, a falling drop) or the lower one (**Ploc**, the drop landing in water). On the board they are BOOT and PWR. Their jobs change with the screen, so each label shows what a tap does right now, from **Menu** and **Sync** to **Next** and **Select**. The lines and labels respond to the same taps and long presses. Enlarge the display for a closer look. Both keys stay available.
 
 ## Try a few minutes on the badge
 
 1. Turn on sound, choose **60×** and press **Play**. At 09:50 the ten-minute reminder should sound. The clock speeds up between RTC alarms and runs in real time while the badge is awake. Use **+1m**, **+15m** or **+1h** to jump straight to a later state. A jump can skip alerts.
-2. Choose **Overlapping calls**. Tap **Plic** twice to finish one call early. Tintinha keeps her headphones on for the other call.
-3. Choose **Sleeping** and tap **Plic**. Watch the calendar appear in the hammock. In **Late-night reminder**, switch off Wi-Fi in **Device** and advance five minutes to hear the cached alert.
-4. Choose **Firmware update** and tap **Plic**. Tintinha peeks at her calendar, then asks about the new version. Tap **Plic** again to **Install** and watch the drop fill up, or tap **Ploc** first for **Not now**. The version is fictional and the badge returns to its original firmware after a mock restart. Nothing is downloaded or flashed.
-5. Tap **Ploc**, then tap it five more times in quick succession. From **Meetings**, five taps land on **Battery**. Open **Frames** and step backward through the last motion.
+2. Choose **Overlapping calls**. Tap **Ploc** twice to finish one call early. Tintinha keeps her headphones on for the other call.
+3. Choose **Sleeping** and tap **Ploc**. Watch the calendar appear in the hammock. In **Late-night reminder**, switch off Wi-Fi in **Device** and advance five minutes to hear the cached alert.
+4. Choose **Firmware update** and tap **Ploc**. Tintinha peeks at her calendar, then asks about the new version. Tap **Ploc** again to **Install** and watch the drop fill up, or tap **Plic** first for **Not now**. The version is fictional and the badge returns to its original firmware after a mock restart. Nothing is downloaded or flashed.
+5. Tap **Plic**, then tap it five more times in quick succession. From **Meetings**, five taps land on **Battery**. Open **Frames** and step backward through the last motion.
 
 ## Turn the case in 3D
 
@@ -40,10 +40,10 @@ A [direct link](https://raphaelbs.github.io/tintinha/simulator.html#3d) opens th
 
 | Input | Status screen | Menu |
 | --- | --- | --- |
-| Tap Ploc or press **P** | Open menu | Move down |
-| Hold Ploc or **P** | Open menu on release | Move up |
-| Tap Plic or press **B** | Sync when free or ask to end a meeting | Select |
-| Hold Plic or **B** | Enter USB mode, then tap either button to leave | Go back |
+| Tap Plic or press **↑** or **B** | Open menu | Next item |
+| Hold Plic, **↑** or **B** | Enter USB mode, then tap either button to leave | Previous item |
+| Tap Ploc or press **↓** or **P** | Sync when free or ask to end a meeting | Select |
+| Hold Ploc, **↓** or **P** | The same on release | Go back |
 
 Tap the clock to set the date and time. The demonstration uses the same local civil time in every browser. Edit a meeting under **Agenda** to change its start and duration or delete it. You can add up to 48 meetings. **Device** controls the weather, time of day, battery, charging, connectivity, calendar errors and update offers. Each scenario starts with two made-up days of battery history that end at the selected charge, so **Battery** and **Info** have something to show. The remaining time shown there is not a measurement of a real badge. The status screen rounds battery levels to the nearest 5%. The badge's language determines its holiday calendar.
 

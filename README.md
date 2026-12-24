@@ -26,9 +26,9 @@ The badge downloads your schedule over Wi-Fi, then uses its own clock for remind
 
 ## Get started
 
-- **Just curious?** [Meet Tintinha](https://raphaelbs.github.io/tintinha/), spend a day with her or press her buttons. The [full simulator](https://raphaelbs.github.io/tintinha/simulator.html) goes further. It's 09:45 and a 15-minute call starts at 10:00. Turn on sound, choose **60×** and press **Play** to hear the reminders. Try **Plic** and **Ploc** with a tap, a click or the **B** and **P** keys. The demo uses a fictional calendar and runs entirely in your browser.
+- **Just curious?** [Meet Tintinha](https://raphaelbs.github.io/tintinha/), spend a day with her or press her buttons. The [full simulator](https://raphaelbs.github.io/tintinha/simulator.html) goes further. It's 09:45 and a 15-minute call starts at 10:00. Turn on sound, choose **60×** and press **Play** to hear the reminders. Try **Plic** and **Ploc** with a tap, a click or the **B** (Plic) and **P** (Ploc) keys. The demo uses a fictional calendar and runs entirely in your browser.
 - **Building your first badge?** The [setup guide](SETUP.md) walks you through the [Waveshare ESP32-S3-ePaper-1.54 V2](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), the [Google Apps Script relay](relay/Code.gs) and Wi-Fi setup from your phone.
-- **Already running v1.2.1 or later?** Open **Updates → Check now** from the main menu and choose **Install**. On v1.2.1 through v1.7.0, look under **Settings → Updates**. After the restart, press **Ploc** and highlight **Info** to see the installed version.
+- **Already running v1.2.1 or later?** Open **Updates → Check now** from the main menu and choose **Install**. On v1.2.1 through v1.7.0, look under **Settings → Updates**. After the restart, press **Plic** and highlight **Info** to see the installed version.
 - **Sharing your workspace?** Turn off **Settings → Screen & sound → Show titles** to hide meeting names on the status and confirmation screens.
 
 ## The next four hours
@@ -50,22 +50,22 @@ These are time lapses from the firmware simulator. On the badge, the timeline ad
   <img src="docs/sleep-sync.gif" width="300" alt="Tintinha dozes in her hammock with a calendar over her face during a sync, then without it again.">
 </p>
 
-Try the **Sleeping** scenario and tap **Plic**. The calendar lands on her face like a book, under a crescent moon. The best she can manage is **…?** without waking up.
+Try the **Sleeping** scenario and tap **Ploc**. The calendar lands on her face like a book, under a crescent moon. The best she can manage is **…?** without waking up.
 
 ## Two buttons
 
-**Plic** is the top button, a falling drop. **Ploc** is the bottom one, the drop landing in water. The printed buttons have the same symbols. The board labels them BOOT and PWR. Their jobs change with the screen, so a label like **Open** or **Down** appears beside each one when you click and leaves after one second. The simulator also names the current job beside each button.
+**Plic** is the top button, a falling drop. It opens the menu and brings the next item down. **Ploc** is the bottom one, the drop landing in water. It selects, syncs and confirms. The printed buttons have the same symbols. The board labels them BOOT and PWR. Their jobs change with the screen, so a label like **Next** or **Open** appears beside each one when you click and leaves after one second. The simulator also names the current job beside each button.
 
 | Button | On the status screen | In a menu |
 | --- | --- | --- |
-| Tap **Ploc** | Open the menu | Move down |
-| Hold **Ploc** | Open the menu | Move up |
-| Tap **Plic** | Sync and check for firmware while free, set up Wi-Fi while offline, or ask to finish the current meeting | Select |
-| Hold **Plic** | Enter USB mode for up to 60 seconds. Tap either button to leave | Go back |
+| Tap **Plic** | Open the menu | Next item |
+| Hold **Plic** | Enter USB mode for up to 60 seconds. Tap either button to leave | Previous item |
+| Tap **Ploc** | Sync and check for firmware while free, set up Wi-Fi while offline, or ask to finish the current meeting | Select |
+| Hold **Ploc** | The same as a tap | Go back |
 
 ### A 10 AM meeting
 
-Reminders are off by default. Open **Settings → Reminders → Count** and tap **Plic** twice. The first two reminders are already set to **10 minutes** and **1 minute** before the meeting. You can set up to five, each from 1 to 60 minutes ahead.
+Reminders are off by default. Open **Settings → Reminders → Count** and tap **Ploc** twice. The first two reminders are already set to **10 minutes** and **1 minute** before the meeting. You can set up to five, each from 1 to 60 minutes ahead.
 
 | Time | What happens |
 | --- | --- |
@@ -76,7 +76,7 @@ Reminders are off by default. Open **Settings → Reminders → Count** and tap 
 
 To save battery, turn off **Settings → Reminders → Countdown**. You'll see the reminder number, such as **1/2**, alongside the start time. Use **Meetings** to choose which calendar events should change your status and trigger alerts.
 
-**Finished early?** Tap **Plic** to open [Meeting over?](docs/meeting-over.png). **OK** is selected, so a second tap of **Plic** takes the headphones off. To cancel, tap **Ploc** to highlight **Cancel**, then tap **Plic**. Holding **Plic** or waiting ten seconds also cancels.
+**Finished early?** Tap **Ploc** to open [Meeting over?](docs/meeting-over.png). **OK** is selected, so a second tap of **Ploc** takes the headphones off. To cancel, tap **Plic** to highlight **Cancel**, then tap **Ploc**. Holding **Ploc** or waiting ten seconds also cancels.
 
 This only ends the current occurrence on your badge. Your calendar, guests and future meetings stay unchanged. If another meeting is already in progress, Tintinha keeps her headphones on.
 
@@ -105,11 +105,11 @@ Weather is off by default. When you enable it, [IPWhois](https://ipwhois.io/docu
   <img src="docs/animations.png" width="36%" alt="Animations selected in Screen and sound, with the battery in the upper right">
 </p>
 
-Tap **Ploc** to open the **3D drop** carousel. The filled drop on the ground is your selection, and the next items wait above it. Tap again to bring one down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
+Tap **Plic** to open the **3D drop** carousel. The filled drop on the ground is your selection, and the next items wait above it. Tap again to bring one down, or hold to go back up. The battery stays in the upper right. Highlight **Info** to see the firmware version under its name.
 
-Quick taps count separately, even if the drop is still moving. From **Meetings**, three **Ploc** taps reach **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**.
+Quick taps count separately, even if the drop is still moving. From **Meetings**, three **Plic** taps reach **Updates**, four reach **Info**, five reach **Battery** and six reach **Exit**.
 
-**Is there a new version?** A short **Plic** press while free checks [GitHub Releases](https://github.com/raphaelbs/tintinha/releases/latest) on the same connection as a successful calendar sync. If a new version is ready, Tintinha says **I got news!** and shows its number above the installed one. Tap **Plic** again to install, or **Ploc** then **Plic** for **Not now**. Holding **Plic** or waiting ten seconds also skips it. During the download, a drop fills up beside her. This works with automatic updates turned off. [When updates wait](SETUP.md#updates-over-wi-fi).
+**Is there a new version?** A short **Ploc** press while free checks [GitHub Releases](https://github.com/raphaelbs/tintinha/releases/latest) on the same connection as a successful calendar sync. If a new version is ready, Tintinha says **I got news!** and shows its number above the installed one. Tap **Ploc** again to install, or **Plic** then **Ploc** for **Not now**. Holding **Ploc** or waiting ten seconds also skips it. During the download, a drop fills up beside her. This works with automatic updates turned off. [When updates wait](SETUP.md#updates-over-wi-fi).
 
 Turn on **Settings → Screen & sound → Animations** to see the drop land and splash. Fast refresh is [experimental](SETUP.md#menu-effects), so new badges start with animations off. Updates keep your motion preference.
 
@@ -117,12 +117,12 @@ Turn on **Settings → Screen & sound → Animations** to see the drop land and 
 <summary><strong>Sync feedback and battery display</strong></summary>
 
 <p align="center">
-  <img src="docs/sincronizar.gif" width="30%" alt="After a tap of Plic, Tintinha looks at a calendar and a drop turns into sync arrows">
+  <img src="docs/sincronizar.gif" width="30%" alt="After a tap of Ploc, Tintinha looks at a calendar and a drop turns into sync arrows">
   <img src="docs/sincronizar-lembrete.gif" width="30%" alt="Let me look! temporarily replaces the countdown in Tintinha's speech bubble while she checks her calendar">
   <img src="docs/bateria.gif" width="30%" alt="The battery setting cycles through Both, Percentage and Icon">
 </p>
 
-Tap **Plic** while free. Tintinha says **Let me look!** and picks up her calendar, and a drop turns into arrows before Wi-Fi connects. The bubble shows one message at a time. When the sync ends, she goes back to what she was doing. If a reminder is active, the countdown returns too.
+Tap **Ploc** while free. Tintinha says **Let me look!** and picks up her calendar, and a drop turns into arrows before Wi-Fi connects. The bubble shows one message at a time. When the sync ends, she goes back to what she was doing. If a reminder is active, the countdown returns too.
 
 Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage** or **Icon**. The readout changes immediately.
 
@@ -131,7 +131,7 @@ Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage
 <details>
 <summary><strong>Pick a sound for each alert</strong></summary>
 
-Open **Settings → Ringtones** and choose **Reminders** or **Start**. Browse the [sound list](docs/pulso.png) silently with **Ploc**. Tap **Plic** to select and preview a sound. Either button stops playback.
+Open **Settings → Ringtones** and choose **Reminders** or **Start**. Browse the [sound list](docs/pulso.png) silently with **Plic**. Tap **Ploc** to select and preview a sound. Either button stops playback.
 
 | Sound | What you'll hear |
 | --- | --- |

@@ -28,7 +28,7 @@ static const Art friday = ART(friday), hungry = ART(hungry), charging = ART(char
 #undef ART
 static std::set<const Sprite *> seen;
 
-// A cold boot fetches the calendar, its time zone and the forecast.
+// A cold ploc fetches the calendar, its time zone and the forecast.
 // The simulated sun sets nine hours after the start of the forecast.
 static void prepare(const String &events, bool weather = false, std::vector<int> sky = {0, 61, 61, 3, 3, 3, 2, 2, 2, 0},
                     int hour = 9) {
@@ -48,14 +48,14 @@ static void setMotion(Motion motion) {
   saveSettings();
 }
 
-// Tap BOOT with this drawing on the panel. Its twin has to be there when the
+// Tap Ploc with this drawing on the panel. Its twin has to be there when the
 // radio starts, and the panel must be back to normal once the sync ends.
 static void checkTap(uint32_t now, const Art &art, bool featured, const std::string &suffix = "") {
   wake(now);
   const Frame idle = board.panel;
   const bool resting = inactive.contains((now + st.tz * 60) % 86400 / 60), asleep = art.name == strstr(art.name, "sleep");
   const int top = featured ? 5 : 20;
-  wake(now + 5, boot, {{boot, 0}});
+  wake(now + 5, ploc, {{ploc, 0}});
   const Frame &syncing = atWifiStart;
   assert(!uiSyncing && !board.fullRefreshes && board.tones.empty() && board.panel == idle);
   if (!showsPair(idle, syncing, *art.sprite, featured)) {
@@ -137,7 +137,7 @@ static void costumes() {
       if (costume == C_FLAG ? flag : !worn.insert(costume).second) continue;
       for (const bool featured : {false, true}) {
         board.events = featured ? "[" + meeting(now + 3600 - start) + "]" : String("[]");
-        wake(now - 60, boot, {{boot, 0}});
+        wake(now - 60, ploc, {{ploc, 0}});
         const Art &art = outfits[costume];
         checkTap(now, art, featured, costume == C_FLAG && !featured ? "-" + std::to_string(lang) : "");
         if (costume == C_FLAG) checkFlag(board.panel, atWifiStart, featured);
@@ -163,7 +163,7 @@ static void moods() {
     prepare(featured ? "[" + meeting(at(15) - start) + "]" : "[]");
     cfg.syncMin = 30;
     saveSettings();
-    board.calendarCode = 503;  // BOOT opens the setup instead if it was the Wi-Fi
+    board.calendarCode = 503;  // Ploc opens the setup instead if it was the Wi-Fi
     st.nextSyncAt = at(14);
     wake(at(14));
     checkTap(at(14, 5), sick, featured);
@@ -172,7 +172,7 @@ static void moods() {
   puts("PASS  calendar twin on Friday, hungry, charging and sick days");
 }
 
-// BOOT asks to finish a current meeting. A scheduled sync is what shows the
+// Ploc asks to finish a current meeting. A scheduled sync is what shows the
 // drop here, when the reminder for the next meeting comes due with it.
 static void meetingInProgress() {
   for (const auto &art : {focused, tired}) {
@@ -228,7 +228,7 @@ static void forecastSunset() {
   checkTap(at(16, 59), scenery[1][1][1], false);
   checkTap(at(17), scenery[1][2][1], false);
   board.forecast = weatherTest::forecast(at(17), {0});
-  wake(at(17, 10), boot, {{boot, 0}});  // a new forecast during the sync, no flash
+  wake(at(17, 10), ploc, {{ploc, 0}});  // a new forecast during the sync, no flash
   assert(!board.fullRefreshes && shows(atWifiStart, *quintal::happy_night_clear.sync, false));
   checkTap(at(18, 30), scenery[1][1][1], false);
   puts("PASS  calendar twin follows the forecast's sunset and a new forecast");
@@ -244,7 +244,7 @@ static void crossPeriod(bool weather, bool featured) {
     const int before = hour == 12 ? 0 : 1;
     const auto art = [&](int p) { return *(weather ? scenery[1][p][1] : noWeather[1]).sprite; };
     board.networkDelay = 9000;
-    wake(boundary - 5, boot, {{boot, 0}});
+    wake(boundary - 5, ploc, {{ploc, 0}});
     assert(!board.fullRefreshes);
     assert(shows(atWifiStart, *art(before).sync, featured) && shows(board.panel, art(before + 1), featured));
     const Frame after = board.panel;
@@ -257,7 +257,7 @@ static void newTimezone(bool weather) {
   prepare("[]", weather, {0});
   wake(start);
   board.timezone = 330;
-  wake(start + 5, boot, {{boot, 0}});
+  wake(start + 5, ploc, {{ploc, 0}});
   assert(st.tz == 330 && shows(atWifiStart, *(weather ? quintal::happy_morning_clear : quintal::happy).sync, false));
   assert(shows(board.panel, weather ? quintal::happy_afternoon_clear : quintal::happy, false));
 }

@@ -62,7 +62,7 @@ async function observe(page, url) {
           if (data.type === 'frame') {
             // The black pass between two menu screens is not a drawing of its own.
             if (data.bits.some(b => b))
-              log.frames.push({ kind: data.kind, bits: data.bits, bip: document.querySelector('#boot b').textContent });
+              log.frames.push({ kind: data.kind, bits: data.bits, ploc: document.querySelector('#power b').textContent });
             if (data.mismatch) log.failures.push(data.mismatch);
           }
           if (data.type === 'error') log.failures.push(data.detail);
@@ -130,7 +130,7 @@ function ink(bits, x0, y0, x1, y1) {
 // The drawings of recorded frames, with ink set as in pixels().
 async function drawings(page, from) {
   const frames = await page.evaluate(from => log.frames.slice(from).map(f =>
-    ({ kind: f.kind, bip: f.bip, bits: Array.from(f.bits, byte => byte ^ 255) })), from);
+    ({ kind: f.kind, ploc: f.ploc, bits: Array.from(f.bits, byte => byte ^ 255) })), from);
   return frames.map(f => ({ ...f, bits: Buffer.from(f.bits) }));
 }
 
@@ -172,8 +172,8 @@ async function run(browser, url) {
   assert.deepEqual(await p.evaluate(() => [log.sleeps[0].events, log.sleeps[0].next]), [2, 1797846600]);
   console.log('PASS', version, 'morning, two short meetings, 09:50 alarm');
 
-  await waitForDraw(() => click('#power'));
-  for (let i = 0; i < 5; i++) await click('#power');
+  await waitForDraw(() => click('#boot'));
+  for (let i = 0; i < 5; i++) await click('#boot');
   await p.waitForFunction(() => log.frames.filter(f => f.kind === 3).length === 5);
   await compare(p, 'drop3d-main-5');
   await click('#frames-tab');
@@ -192,10 +192,10 @@ async function run(browser, url) {
   await click('#live');
   // The button icons may have slid away while the frames were being inspected.
   const holds = await p.evaluate(() => log.frames.filter(f => f.kind === 3).length);
-  await hold('p');
+  await hold('b');
   await p.waitForFunction(n => log.frames.filter(f => f.kind === 3).length > n, holds);
   await compare(p, 'drop3d-main-4');
-  await afterSleep(() => hold('b'));
+  await afterSleep(() => hold('p'));
   assert((await pixels(p)).equals(initial));
   console.log('PASS mouse burst, long keys, HOLD, frame stepping, ink slider, return to status');
 
@@ -204,13 +204,13 @@ async function run(browser, url) {
   const peek = async name => {
     const resting = await pixels(p);
     const from = await frame();
-    assert(!(await afterSleep(() => click('#boot'))).error);
+    assert(!(await afterSleep(() => click('#power'))).error);
     const seen = await drawings(p, from);
     assert(seen.at(-1).bits.equals(resting), name + ' should return after the sync');
     assert((await pixels(p)).equals(resting));
     // The button labels slide in from the right. Once the status is back,
     // the badge inks and redraws only their area.
-    const besides = (bits, left) => [[left, 0, 161, 174], [161, 0, 200, 121], [161, 147, 200, 174], [left, 174, 140, 200]]
+    const besides = (bits, left) => [[left, 0, 140, 200], [140, 0, 200, 121], [140, 147, 200, 174]]
       .map(area => ink(bits, ...area).join()).join(';');
     const end = seen.findIndex(f => f.bits.equals(resting));
     assert(end > 1);
@@ -268,7 +268,7 @@ async function run(browser, url) {
   console.log('PASS add, edit, delete, holiday date and time controls');
 await preset('night');
   const asleep = await pixels(p);
-  await waitForDraw(() => click('#boot'));
+  await waitForDraw(() => click('#power'));
   const sleepy = await pixels(p);
   assert(!asleep.equals(sleepy));
   await p.waitForSelector('[data-state="sleep"]');
@@ -282,10 +282,10 @@ await preset('night');
   const alarm = await afterSleep(() => click('[data-jump="1"]'));
   assert.equal(alarm.connections, 0);
   assert((await p.evaluate(() => log.audio.length)) > before);
-  assert((await afterSleep(() => click('#boot'))).error);
+  assert((await afterSleep(() => click('#power'))).error);
   await click('#wifi');
   await click('#fail');
-  assert.equal((await afterSleep(() => click('#boot'))).error, 'HTTP 503');
+  assert.equal((await afterSleep(() => click('#power'))).error, 'HTTP 503');
   await check();
   console.log('PASS sleepy BOOT round trip, offline night alert, Wi-Fi and relay failures');
 
@@ -300,27 +300,27 @@ await preset('night');
   assert.equal((await preset('consecutive')).events, 3);
   await preset('holiday');
   await preset('overlap');
-  await waitForDraw(() => click('#boot'));
-  const finished = await afterSleep(() => click('#boot'));
+  await waitForDraw(() => click('#power'));
+  const finished = await afterSleep(() => click('#power'));
   assert.equal(finished.events, 1);
   await check();
   console.log('PASS weather, time of day, power, Christmas and ending one overlapping meeting');
 
   await preset('upgrade');
   const offer = async () => {
-    await click('#boot');
+    await click('#power');
     await p.waitForFunction(() => document.querySelector('#sync').textContent === 'Connecting…');
     // The prompt is the first new drawing after the radio starts.
     await p.waitForFunction(n => log.frames.length > n, await frame());
   };
   await offer();
   const prompt = await pixels(p);
-  await waitForDraw(() => click('#power'));
+  await waitForDraw(() => click('#boot'));
   assert(!prompt.equals(await pixels(p)));
-  assert.equal((await afterSleep(() => click('#boot'))).installed, false);
+  assert.equal((await afterSleep(() => click('#power'))).installed, false);
   await offer();
   assert(prompt.equals(await pixels(p)));
-  assert.equal((await afterSleep(() => click('#boot'))).installed, true);
+  assert.equal((await afterSleep(() => click('#power'))).installed, true);
   await p.waitForFunction(() => !log.sleeps.at(-1).installed);
   assert.equal(await p.isChecked('#update'), false);
   assert.equal(await p.textContent('#version'), version);
@@ -328,21 +328,21 @@ await preset('night');
   console.log('PASS offer, not now, offer again, install and restart without an OTA download');
   // Drive the actual badge menus, then let a fresh worker restore NVS.
   await preset('morning');
-  await waitForDraw(() => click('#power'));
+  await waitForDraw(() => click('#boot'));
   const down = async count => {
     const target = await p.evaluate(() => log.frames.filter(f => f.kind === 3).length) + count;
-    while (count--) await p.keyboard.press('p');
+    while (count--) await p.keyboard.press('b');
     await p.waitForFunction(n => log.frames.filter(f => f.kind === 3).length >= n, target);
   };
   await down(2);
-  await waitForDraw(() => p.keyboard.press('b'));  // Settings
+  await waitForDraw(() => p.keyboard.press('p'));  // Settings
   await down(4);
-  await waitForDraw(() => p.keyboard.press('b'));  // Screen & sound
-  for (let i = 0; i < 3; i++) await waitForDraw(() => p.keyboard.press('p'));
-  await waitForDraw(() => p.keyboard.press('b'));  // English -> Portuguese
-  await waitForDraw(() => hold('b'));
-  await waitForDraw(() => hold('b'));
-  assert.equal((await afterSleep(() => hold('b'))).language, 1);
+  await waitForDraw(() => p.keyboard.press('p'));  // Screen & sound
+  for (let i = 0; i < 3; i++) await waitForDraw(() => p.keyboard.press('b'));
+  await waitForDraw(() => p.keyboard.press('p'));  // English -> Portuguese
+  await waitForDraw(() => hold('p'));
+  await waitForDraw(() => hold('p'));
+  assert.equal((await afterSleep(() => hold('p'))).language, 1);
   await check();
   await p.reload();
   await p.waitForSelector('[data-state="sleep"]');
@@ -360,17 +360,17 @@ async function visit(browser, url) {
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const check = await observe(p, url);
   await p.click('#ideal');
-  const jobs = async (bip, pop) => {
+  const jobs = async (plic, ploc) => {
     await p.waitForFunction(want => ['boot', 'power'].map(id =>
-      document.querySelector(`#${id} b`).textContent).join() === want, bip + ',' + pop);
+      document.querySelector(`#${id} b`).textContent).join() === want, plic + ',' + ploc);
   };
-  const press = async (keys, bip, pop) => {
+  const press = async (keys, plic, ploc) => {
     for (const key of keys) {
       const n = await p.evaluate(() => log.frames.length);
       await p.keyboard.press(key.toLowerCase(), { delay: key < 'a' ? 780 : 60 });
       await p.waitForFunction(n => log.frames.length > n, n);
     }
-    if (bip) await jobs(bip, pop);
+    if (plic) await jobs(plic, ploc);
   };
   const preset = async value => {
     const n = await p.evaluate(() => log.sleeps.length);
@@ -383,53 +383,53 @@ async function visit(browser, url) {
     for (let y = 30; y <= 138; y++) if (!(bits[y * 25 + 3] & 2)) return false;
     return true;
   };
-  await jobs('Sync', 'Menu');
-  assert.equal(await p.getAttribute('#boot', 'aria-label'), 'Plic: Sync. Hold: USB mode');
-  await press('p', 'Open', 'Down');
-  await press('b', 'Select', 'Down');      // Meetings
-  await press('P', 'Back', 'Down');        // hold wraps to the last row
-  await press('b', 'Open', 'Down');
-  await press('P', 'Exit', 'Down');
-  await press('P', 'Open', 'Down');        // Battery
-  await press('b', 'Back', 'Back');
+  await jobs('Menu', 'Sync');
+  assert.equal(await p.getAttribute('#boot', 'aria-label'), 'Plic: Menu. Hold: USB mode');
+  await press('b', 'Next', 'Open');
+  await press('p', 'Next', 'Select');      // Meetings
+  await press('B', 'Next', 'Back');        // hold wraps to the last row
+  await press('p', 'Next', 'Open');
+  await press('B', 'Next', 'Exit');
+  await press('B', 'Next', 'Open');        // Battery
+  await press('p', 'Back', 'Back');
   await p.waitForTimeout(500);
   assert(await chart(), 'Battery should open on a chart');
-  await press('p', 'Open', 'Down');
-  await press('B', 'Sync', 'Menu');
+  await press('b', 'Next', 'Open');
+  await press('P', 'Menu', 'Sync');
   // A checksum mismatch would have reset the log to a single point.
   assert(await p.evaluate(() => log.sleeps.at(-1).history) > 40);
   for (const name of ['charging', 'battery', 'holiday']) {
     await preset(name);
-    await press('pPPb', 'Back', 'Back');
+    await press('bBBp', 'Back', 'Back');
     await p.waitForTimeout(500);
     assert(await chart(), name + ' battery chart');
   }
   await preset('meeting');
-  await jobs('End call', 'Menu');
-  await press('b', 'OK', 'Down');
-  await press('p', 'Cancel', 'Down');
-  await press('b', 'End call', 'Menu');
+  await jobs('Menu', 'End call');
+  await press('p', 'Next', 'OK');
+  await press('b', 'Next', 'Cancel');
+  await press('p', 'Menu', 'End call');
   await preset('upgrade');
-  await p.keyboard.press('b', { delay: 60 });
-  await jobs('Wait', 'Menu');
-  await jobs('Install', 'Down');
-  assert.equal(await p.getAttribute('#boot', 'aria-label'), 'Plic: Install. Hold: Not now');
-  await press('p', 'Not now', 'Down');
-  await press('b', 'Sync', 'Menu');
+  await p.keyboard.press('p', { delay: 60 });
+  await jobs('Menu', 'Wait');
+  await jobs('Next', 'Install');
+  assert.equal(await p.getAttribute('#power', 'aria-label'), 'Ploc: Install. Hold: Not now');
+  await press('b', 'Next', 'Not now');
+  await press('p', 'Menu', 'Sync');
   await check();
   console.log('PASS live button names, battery history in several scenarios and confirmations');
 
   // Both the sync and Updates > Check now lead to the same download.
   const install = async () => {
     // The label comes before the drawing. Let the question finish first.
-    await jobs('Install', 'Down');
-    await p.waitForFunction(() => log.frames.at(-1).bip === 'Install');
+    await jobs('Next', 'Install');
+    await p.waitForFunction(() => log.frames.at(-1).ploc === 'Install');
     const from = await p.evaluate(() => log.frames.length);
-    await p.keyboard.press('b', { delay: 60 });
+    await p.keyboard.press('p', { delay: 60 });
     await jobs('Wait', 'Wait');
     await p.waitForFunction(n => log.frames.length >= n + 5, from);
     const steps = (await drawings(p, from)).slice(0, 5);
-    assert.deepEqual(steps.map(f => f.bip), Array(5).fill('Wait'), 'No button works while the drop fills');
+    assert.deepEqual(steps.map(f => f.ploc), Array(5).fill('Wait'), 'No button works while the drop fills');
     const levels = steps.map(f => ink(f.bits, 14, 62, 64, 124).length);
     assert(levels.every((n, i) => !i || n > levels[i - 1]), 'The drop should fill up: ' + levels);
     const still = steps.map(f => ink(f.bits, 76, 0, 200, 200).join());
@@ -437,59 +437,59 @@ async function visit(browser, url) {
   };
   await p.waitForSelector('[data-state="sleep"]');
   await p.evaluate(() => badge.postMessage({ type: 'environment', patch: { cutDownload: true } }));
-  await p.keyboard.press('b', { delay: 60 });
+  await p.keyboard.press('p', { delay: 60 });
   await install();
   await jobs('Back', 'Back');              // the download was cut short
-  await press('b', 'Sync', 'Menu');
+  await press('p', 'Menu', 'Sync');
   await p.waitForSelector('[data-state="sleep"]');
   assert(await p.evaluate(() => !log.sleeps.at(-1).installed && !log.sleeps.at(-1).error));
   await p.evaluate(() => badge.postMessage({ type: 'environment', patch: { cutDownload: false } }));
-  await press('ppppbpb');                  // Updates > Check now
+  await press('bbbbpbp');                  // Updates > Check now
   await install();
-  await jobs('Sync', 'Menu');
+  await jobs('Menu', 'Sync');
   await p.waitForSelector('[data-state="sleep"]');
   assert(await p.evaluate(() => log.sleeps.some(s => s.installed)));
   await check();
   console.log('PASS the drop fills while both buttons wait, a cut download goes back, a full one restarts');
 
   await preset('morning');
-  await press('ppbb', 'Cancel', 'Down');   // Forget network? defaults to Cancel
-  await press('p', 'Forget', 'Down');
-  await press('pb', 'Select', 'Down');
-  await press('ppb', 'Cancel', 'Cancel');  // Add network, QR code
+  await press('bbpp', 'Next', 'Cancel');   // Forget network? defaults to Cancel
+  await press('b', 'Next', 'Forget');
+  await press('bp', 'Next', 'Select');
+  await press('bbp', 'Cancel', 'Cancel');  // Add network, QR code
   assert.match(await p.textContent('#notice'), /No need to scan/);
-  await press('b', 'Select', 'Down');
-  await press('b', 'Cancel', 'Cancel');
+  await press('p', 'Next', 'Select');
+  await press('p', 'Cancel', 'Cancel');
   await jobs('Wait', 'Wait');              // the fictional phone joined
   await jobs('Cancel', 'Cancel');          // second QR code
   await jobs('Wait', 'Wait');              // and answered
-  await jobs('Select', 'Down');            // back on the list by itself
+  await jobs('Next', 'Select');            // back on the list by itself
   await check();
   console.log('PASS network prompts, QR explanation, going back and the fictional phone');
 
   await preset('offline');
-  await press('b', 'Wi-Fi', 'Menu');       // the sync fails and Plic becomes the shortcut
+  await press('p', 'Menu', 'Wi-Fi');       // the sync fails and Ploc becomes the shortcut
   await p.waitForSelector('[data-state="sleep"]');
-  await press('p', 'Open', 'Down');        // the menu starts on Wi-Fi, with + Add network selected
-  await press('b', 'Select', 'Down');
-  await press('b', 'Cancel', 'Cancel');
-  await press('b', 'Select', 'Down');
-  await press('BB', 'Wi-Fi', 'Menu');
+  await press('b', 'Next', 'Open');        // the menu starts on Wi-Fi, with + Add network selected
+  await press('p', 'Next', 'Select');
+  await press('p', 'Cancel', 'Cancel');
+  await press('p', 'Next', 'Select');
+  await press('PP', 'Menu', 'Wi-Fi');
   await p.waitForSelector('[data-state="sleep"]');
-  await press('b', 'Cancel', 'Cancel');
+  await press('p', 'Cancel', 'Cancel');
   await jobs('Wait', 'Wait');              // the phone joins
   await jobs('Cancel', 'Cancel');
-  await jobs('Wait', 'Menu');              // joined, and already syncing
-  await jobs('Sync', 'Menu');
+  await jobs('Menu', 'Wait');              // joined, and already syncing
+  await jobs('Menu', 'Sync');
   await p.waitForSelector('[data-state="sleep"]');
   assert(await p.evaluate(() => log.sleeps.at(-1).rejoined && !log.sleeps.at(-1).error && document.querySelector('#wifi').checked));
   await check();
-  console.log('PASS offline Plic shortcut and menu, back online after the setup');
+  console.log('PASS offline Ploc shortcut and menu, back online after the setup');
 
   await preset('morning');
-  await press('pbb');                      // ignore the first meeting
-  await press('B');
-  await press('B', 'Sync', 'Menu');
+  await press('bpp');                      // ignore the first meeting
+  await press('P');
+  await press('P', 'Menu', 'Sync');
   await p.waitForSelector('[data-state="sleep"]');  // the label comes before the drawing
   const ignored = await pixels(p);
   await preset('morning');
@@ -498,22 +498,22 @@ async function visit(browser, url) {
   await p.locator('#battery').press('Home');
   await jobs('Check', 'Check');
   await p.click('#charging');
-  await jobs('Sync', 'Menu');              // the cable revives an empty badge
+  await jobs('Menu', 'Sync');              // the cable revives an empty badge
   await p.waitForSelector('[data-state="sleep"]');
-  await p.keyboard.press('p', { delay: 60 });  // P works from a focused switch
-  await jobs('Open', 'Down');
+  await p.keyboard.press('b', { delay: 60 });  // P works from a focused switch
+  await jobs('Next', 'Open');
   await preset('free');
   await p.keyboard.press('b', { delay: 1300 });
   await jobs('Exit', 'Exit');
   await p.waitForTimeout(150);             // the badge ignores 50 ms of contact bounce
-  await p.keyboard.press('p', { delay: 60 });
-  await jobs('Sync', 'Menu');
+  await p.keyboard.press('b', { delay: 60 });
+  await jobs('Menu', 'Sync');
   await p.waitForSelector('[data-state="sleep"]');
-  await press('pb', 'Back', 'Back');       // an empty Meetings screen
-  await press('p');
+  await press('bp', 'Back', 'Back');       // an empty Meetings screen
+  await press('b');
   await preset('meeting');
-  await jobs('End call', 'Menu');
-  await press('ppppbpb');                  // Updates > Check now
+  await jobs('Menu', 'End call');
+  await press('bbbbpbp');                  // Updates > Check now
   await p.waitForFunction(() => document.querySelector('#sync').textContent === 'Connection closed');
   await check();
   await p.close();
@@ -533,7 +533,7 @@ async function mobile(browser, url) {
   const { power } = await checkCase(p);
   await p.touchscreen.tap(power.x, power.y);
   await p.waitForFunction(() => log.frames.length === 2);
-  await p.tap('#power span');
+  await p.tap('#boot span');
   await p.waitForFunction(() => log.frames.at(-1).kind === 3);
   await p.tap('#frames-tab');
   await p.tap('#previous');
@@ -626,7 +626,7 @@ async function solid(browser, url) {
   await p.keyboard.press('ArrowDown');
   await p.keyboard.press('ArrowLeft');
   await settled('closed');
-  assert.equal(await frames(), n, 'Arrows turn the model instead of pressing Ploc');
+  assert.equal(await frames(), n, 'Arrows turn the model instead of pressing Plic');
   assert(await drawn() !== closed);
   // The labels follow the keys around to the back.
   for (let i = 0; i < 16; i++) await p.keyboard.press('ArrowRight');
@@ -635,16 +635,16 @@ async function solid(browser, url) {
   await show('closed');
   assert(await drawn() === closed, 'Closed goes back to its first angle');
 
-  // Press Ploc on its label, then on the key of the model itself.
-  await p.click('#power span');
+  // Press Plic on its label, then on the key of the model itself.
+  await p.click('#boot span');
   await p.waitForFunction(n => log.frames.length > n, n);
   await settled('closed');
   assert(await drawn() !== closed, 'The model shows the menu of the badge');
-  await p.waitForFunction(() => document.querySelector('#power b').textContent === 'Down');
+  await p.waitForFunction(() => document.querySelector('#boot b').textContent === 'Next');
   n = await frames();
   const dots = await p.locator('#viewer circle').evaluateAll(all => all.map(el => el.getBoundingClientRect()).filter(box => box.width).map(box => [box.x + 1, box.y + 3]));
   assert.equal(dots.length, 2);
-  await p.mouse.click(dots[1][0], dots[1][1]);
+  await p.mouse.click(dots[0][0], dots[0][1]);
   await p.waitForFunction(n => log.frames.length > n, n);
 
   await show('open');
@@ -757,16 +757,16 @@ async function start(browser, url) {
   await p.click('#live');
   await settled('live');
   const jobs = () => p.locator('.key b').allTextContents().then(all => all.join());
-  await until(async () => await jobs() === 'Sync,Menu', 'Labels should name the jobs');
-  await p.click('.key >> nth=1');
-  await until(async () => await jobs() === 'Open,Down', 'Ploc should open the menu');
+  await until(async () => await jobs() === 'Menu,Sync', 'Labels should name the jobs');
+  await p.click('.key >> nth=0');
+  await until(async () => await jobs() === 'Next,Open', 'Plic should open the menu');
   await until(async () => !(await paper()).equals(morning), 'Her display should show the menu');
   await settled('live');
-  const [boot] = await p.locator('#model circle').evaluateAll(all => all.map(el => el.getBoundingClientRect()).map(box => [box.x, box.y + box.height / 2]));
-  await p.mouse.click(...boot);
-  await until(async () => await jobs() === 'Select,Down', 'The key on the model should press Plic');
-  await p.keyboard.press('b', { delay: 780 });
-  await until(async () => await jobs() === 'Open,Down', 'Holding B should go back');
+  const [, ploc] = await p.locator('#model circle').evaluateAll(all => all.map(el => el.getBoundingClientRect()).map(box => [box.x, box.y + box.height / 2]));
+  await p.mouse.click(...ploc);
+  await until(async () => await jobs() === 'Next,Select', 'The key on the model should press Ploc');
+  await p.keyboard.press('p', { delay: 780 });
+  await until(async () => await jobs() === 'Next,Open', 'Holding P should go back');
 
   // The wheel zooms at the mouse, then lets the page scroll.
   const middle = await p.locator('#model canvas').boundingBox();
@@ -782,7 +782,7 @@ async function start(browser, url) {
   // A badge that is still drawing may not paint over the page she left it for.
   await p.click('#live');
   await settled('live');
-  await p.keyboard.press('p');
+  await p.keyboard.press('b');
   await p.keyboard.press('Escape');
   await settled('menu');
   for (let i = 0; i < 15; i++) {

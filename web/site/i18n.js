@@ -27,7 +27,7 @@ export function t(text, values) {
 }
 
 // Names, keys, numbers and units read the same everywhere.
-const same = /^(Tintinha|GitHub|Plic|Ploc|3D|B|P|°C|[^\p{L}\d]*(\d[\d:.,]*[×%mh]?)?)$/u;
+const same = /^(Tintinha|GitHub|Plic|Ploc|3D|↑|↓|°C|[^\p{L}\d]*(\d[\d:.,]*[×%mh]?)?)$/u;
 function text(value) {
   const plain = value.trim().replace(/\s+/g, ' ');
   if (same.test(plain)) return value;

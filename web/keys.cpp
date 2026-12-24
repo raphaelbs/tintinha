@@ -11,13 +11,13 @@ static std::string shown;
 void forgetKeys() { shown.clear(); }
 
 // The upper button is Plic (BOOT) and the lower one is Ploc (PWR).
-static void keys(const char *bip, const char *bipHold, const char *pop, const char *popHold) {
+static void keys(const char *plic, const char *plicHold, const char *ploc, const char *plocHold) {
   JsonDocument d;
   d["type"] = "keys";
-  d["boot"].add(bip);
-  d["boot"].add(bipHold);
-  d["power"].add(pop);
-  d["power"].add(popHold);
+  d["boot"].add(plic);
+  d["boot"].add(plicHold);
+  d["power"].add(ploc);
+  d["power"].add(plocHold);
   std::string json;
   serializeJson(d, json);
   if (json == shown) return;
@@ -26,7 +26,7 @@ static void keys(const char *bip, const char *bipHold, const char *pop, const ch
 }
 
 static void any(const char *job) { keys(job, "", job, ""); }
-static void menu(const char *select, const char *back) { keys(select, back, "Down", "Up"); }
+static void menu(const char *select, const char *back) { keys("Next", "Previous", select, back); }
 
 // The page translates the English names, whatever language the badge speaks.
 static const char *english(Str text) {
@@ -44,9 +44,9 @@ static void screen(const View &v, bool syncing) {
     case Screen::Confirm:
       return menu(english(v.choice ? v.dialog->refuse : v.dialog->accept), english(v.dialog->refuse));
     case Screen::Free: case Screen::Busy: case Screen::NoData:
-      // POWER is remembered during a sync and opens the menu afterward.
-      if (syncing) return keys("Wait", "", "Menu", "");
-      return keys(v.screen == Screen::Busy ? "End call" : v.wifiDown ? "Wi-Fi" : "Sync", "USB mode", "Menu", "");
+      // Plic is remembered during a sync and opens the menu afterward.
+      if (syncing) return keys("Menu", "", "Wait", "");
+      return keys("Menu", "USB mode", v.screen == Screen::Busy ? "End call" : v.wifiDown ? "Wi-Fi" : "Sync", "");
   }
 }
 }  // namespace sim::web
