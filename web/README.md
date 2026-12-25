@@ -101,11 +101,13 @@ This is one panel, one temperature and a phone camera. Cold slows the ink down. 
 
 ```bash
 bash test/simulate.sh /tmp/screens pt   # in the language of the badge
-python3 tools/panel_video.py video.mp4 /tmp/screens --frame 4 --out /tmp/new   # read the four corner marks from the picture
-python3 tools/panel_video.py video.mp4 /tmp/screens --corners 172,350 583,326 606,759 147,744 --out /tmp/new --against /tmp/old
+python3 test/panel_video.py video.mp4 /tmp/screens --frame 4 --out /tmp/new   # read the four corner marks from the picture
+python3 test/panel_video.py video.mp4 /tmp/screens --corners 172,350 583,326 606,759 147,744 --out /tmp/new --against /tmp/old
 ```
 
-It finds each screen in the video, evens out the light and prints how dark the ink is and how much trace is left. `sheet.png` puts the simulator, the old video and the new one side by side. Part 1 fades on purpose, the way it did before v1.16.0, so every video has its own reference. Keep the phone still, close and without flash. Two simulated videos with different noise agreed within one point. Real cameras have not been compared yet.
+It finds each screen in the video, evens out the light and prints how dark the ink is and how much trace is left. `sheet.png` puts the simulator, the old video and the new one side by side. Part 1 fades on purpose, the way it did before v1.16.0, so every video has its own reference. Keep the phone still, close and without flash. Two simulated videos with different noise agreed within one point. Traces are measured only where one of the three cards was empty, since those show the light and the shadow of the case.
+
+The first real video, of v1.17.0, reads the same as the simulator. Black that nobody drove kept 75, 64 and 53% of its ink from left to right (77, 66 and 56% simulated), and all of it with the fix. Two rounds of the menu left a trace of 7% behind the moving labels, and 1% once the panel had blinked. Noise alone gives 10 to 15 in the last column of the script, so look at the pictures before trusting a small difference there.
 
 ## Build and test locally
 
