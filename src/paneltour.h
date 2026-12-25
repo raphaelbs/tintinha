@@ -1,6 +1,6 @@
 // The real screens in a fixed order, from Settings > Screen & sound > Test screen.
 // Included by ui.cpp after paneltest.h. Every run draws the same content with the
-// same pauses, so tools/panel_video.py can compare two videos with each other and
+// same pauses, so test/panel_video.py can compare two videos with each other and
 // with the simulator. Nothing here comes from the calendar or the settings.
 //
 // Each part starts with a full refresh and a black mark in every corner, for the

@@ -2064,7 +2064,7 @@ static void panelTest() {
   assert(!board.rawScans && sameAboveTimeline(board.panel, sleeping));
 
   // The real screens. Whatever stays up for a while goes out with the time it
-  // stays, which is what tools/panel_video.py looks for in a video.
+  // stays, which is what test/panel_video.py looks for in a video.
   b = choice;
   b.select(); b.select();
   b.t = 80000;
