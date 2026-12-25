@@ -37,8 +37,8 @@ Imprima uma peça de cada. Abra em milímetros, com escala de 100%, e mantenha a
 | [02 Tampa](stl/02-back-cover.stl) | PETG preto | Quatro molas laterais tiram a folga entre as duas peças |
 | [03 Clipe](stl/03-pocket-clip.stl) | PETG preto | A barra dos parafusos é o galho do passarinho. Ele aparece em pé quando você vira o aparelho |
 | [04 Bandana](stl/04-scarf.stl) | PETG laranja ou PLA colorido | Face lisa para baixo, pinos para cima |
-| [05 Plic (BOOT)](stl/05-Plic.stl) | PETG laranja | Gota caindo, mais perto do cartão |
-| [06 Ploc (PWR)](stl/06-Ploc.stl) | PETG laranja | Gota batendo na água, mais perto da USB-C |
+| [05 Plic (BOOT)](stl/05-Plic.stl) e a [gota preta](stl/05-Plic-black.stl) | PETG laranja e preto | Gota caindo, mais perto do cartão |
+| [06 Ploc (PWR)](stl/06-Ploc.stl) e a [gota preta](stl/06-Ploc-black.stl) | PETG laranja e preto | Gota batendo na água, mais perto da USB-C |
 | [07 Tampinha da USB-C](stl/07-USB-C-plug-TPU.stl) | TPU preto | Opcional. A tirinha dobra para o lado dentro da frente |
 | [08 Tampinha do microSD](stl/08-microSD-plug-TPU.stl) | TPU preto | Opcional. A tirinha entra reta |
 
@@ -48,7 +48,9 @@ Na prévia do fatiador, confira se as letras, o passarinho e as quatro fendas da
 
 **Os botões com desenho são novos.** O encaixe deles só foi conferido no modelo CAD, com a frente R3.3 das fotos.
 
-**Imprima os botões com o desenho virado para a mesa**, sem suporte e com camadas de 0,2 mm. Se algum soltar, use uma aba (brim) ou vire a peça. A folga vertical na abertura é de 0,28 mm. Se ainda balançarem, teste o [Plic justo](optional/05-Plic-snug.stl) e o [Ploc justo](optional/06-Ploc-snug.stl), com 0,16 mm. Os quatro cabem na frente R3.3 que você já imprimiu.
+**O desenho é uma segunda cor.** Abra os dois arquivos de cada botão juntos, como partes de um objeto só, para manter a posição. Use laranja no botão e preto na gota. Só as três primeiras camadas têm as duas cores, e o desenho fica rente ao botão. Com uma cor só, imprima apenas o arquivo laranja. O desenho fica gravado com 0,6 mm de fundo.
+
+**Imprima os botões com o desenho virado para a mesa**, sem suporte e com camadas de 0,2 mm. Se algum soltar, use uma aba (brim). A folga vertical na abertura é de 0,28 mm. Se ainda balançarem, teste o [Plic justo](optional/05-Plic-snug.stl) ([preto](optional/05-Plic-snug-black.stl)) e o [Ploc justo](optional/06-Ploc-snug.stl) ([preto](optional/06-Ploc-snug-black.stl)), com 0,16 mm. Os dois pares cabem na frente R3.3 que você já imprimiu.
 
 **Prefere as costas lisas?** Troque 02 e 03 pela [02B, presa pelos dois parafusos curtos](optional/02B-screw-on-cover.stl), ou pela [02C, de encaixe e sem parafusos](optional/02C-snap-fit-cover.stl). As duas têm o passarinho e servem na mesma frente. Há também um [clipe liso](optional/03-plain-clip.stl), sem o desenho.
 

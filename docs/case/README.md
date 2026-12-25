@@ -37,8 +37,8 @@ Print one of each. Open the files in millimeters at 100% scale and keep their or
 | [02 Back cover](stl/02-back-cover.stl) | Black PETG | Four side springs take up the play between your two prints |
 | [03 Pocket clip](stl/03-pocket-clip.stl) | Black PETG | The screw bar is the bird's branch. It hangs upside down until you turn the badge over |
 | [04 Scarf](stl/04-scarf.stl) | Orange PETG or colored PLA | Smooth face down, both pins up |
-| [05 Plic (BOOT)](stl/05-Plic.stl) | Orange PETG | A falling drop, closer to the card slot |
-| [06 Ploc (PWR)](stl/06-Ploc.stl) | Orange PETG | The drop landing in water, closer to USB-C |
+| [05 Plic (BOOT)](stl/05-Plic.stl) and its [black drop](stl/05-Plic-black.stl) | Orange and black PETG | A falling drop, closer to the card slot |
+| [06 Ploc (PWR)](stl/06-Ploc.stl) and its [black drop](stl/06-Ploc-black.stl) | Orange and black PETG | The drop landing in water, closer to USB-C |
 | [07 USB-C plug](stl/07-USB-C-plug-TPU.stl) | Black TPU | Optional. Its strap bends sideways inside the shell |
 | [08 microSD plug](stl/08-microSD-plug-TPU.stl) | Black TPU | Optional. Its strap goes in straight |
 
@@ -48,7 +48,9 @@ In the slicer preview, check that the letters, the bird and the four slots besid
 
 **The buttons with symbols are new.** Their fit has only been checked in the CAD model, against the R3.3 shell in the photos.
 
-**Print the buttons with their symbols on the bed**, without supports, at 0.2 mm layers. If a button comes loose, add a brim or turn it over. They have 0.28 mm of vertical play in the opening. If they still rattle, try the [snug Plic](optional/05-Plic-snug.stl) and [Ploc](optional/06-Ploc-snug.stl), with 0.16 mm. All four fit an R3.3 front shell you already printed.
+**The symbols are a second color.** Open the two files of a button together, as parts of a single object, so they keep their positions. Give orange to the button and black to the drop. Only the first three layers have both colors, and the symbol ends up level with the button. With a single color, print just the orange file. The symbol is then engraved 0.6 mm deep.
+
+**Print the buttons with their symbols on the bed**, without supports, at 0.2 mm layers. If a button comes loose, add a brim. They have 0.28 mm of vertical play in the opening. If they still rattle, try the [snug Plic](optional/05-Plic-snug.stl) ([black](optional/05-Plic-snug-black.stl)) and [snug Ploc](optional/06-Ploc-snug.stl) ([black](optional/06-Ploc-snug-black.stl)), with 0.16 mm. Both pairs fit an R3.3 front shell you already printed.
 
 **Prefer a smooth back?** Replace 02 and 03 with [02B, held by the two short screws](optional/02B-screw-on-cover.stl), or [02C, a snap-fit cover without screws](optional/02C-snap-fit-cover.stl). Both have the bird and fit the same front shell. There is also a [plain clip](optional/03-plain-clip.stl) without the drawing.
 
