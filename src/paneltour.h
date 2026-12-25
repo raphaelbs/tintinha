@@ -8,7 +8,8 @@
 #pragma once
 
 namespace paneltour {
-using paneltest::hold;
+using paneltest::ink;
+static bool hold(uint32_t ms) { return ink.hold(ms); }
 constexpr int PARTS = 5, MARK = 14;
 static uint32_t menuMs, listMs;
 
@@ -29,7 +30,7 @@ static bool card(int part, const char *what) {
     useFont(Font::Regular);
     printCentered((String("v") + fwVersion()).c_str(), 106);
   });
-  paneltest::refresh();
+  ink.refresh();
   return hold(2000);
 }
 
@@ -47,15 +48,15 @@ static bool black(int part, bool help) {
     if (changed) display.fillRect(x, y, size, size, BLK);
   };
   compose([&] { draw(false); });
-  paneltest::refresh();
+  ink.refresh();
   if (!hold(2500)) return false;
-  memcpy(prevFrame, display._buffer, FRAME_BYTES);
-  compose([&] { draw(true); });
-  if (help) fastScan(prevFrame, FRAMES_STATIC);
+  if (help) panel.change([&] { draw(true); });
   else {
-    for (int j = 0; j < FRAME_BYTES; ++j) maskB[j] = prevFrame[j] & ~display._buffer[j];
-    memset(maskW, 0, FRAME_BYTES);
-    paneltest::scan(FRAMES_STATIC);
+    memcpy(panel.before, display._buffer, FRAME_BYTES);
+    draw(true);
+    panel.clearMasks();
+    for (int j = 0; j < FRAME_BYTES; ++j) panel.black[j] = panel.before[j] & ~display._buffer[j];
+    ink.scan(epaper154::WHOLE);
   }
   return hold(3500);
 }
@@ -136,7 +137,7 @@ static bool run() {
 static void results() {
   char lines[4][40];
   snprintf(lines[0], sizeof lines[0], "Tintinha v%s", fwVersion());
-  snprintf(lines[1], sizeof lines[1], "Full: %lu ms", (unsigned long)paneltest::fullMs);
+  snprintf(lines[1], sizeof lines[1], "Full: %lu ms", (unsigned long)ink.fullMs);
   snprintf(lines[2], sizeof lines[2], "Menu: %lu ms", (unsigned long)menuMs);
   snprintf(lines[3], sizeof lines[3], "List: %lu ms", (unsigned long)listMs);
   paneltest::showResults(lines, 4);
@@ -146,7 +147,7 @@ static void results() {
 // The same settings for everyone while it runs, so the pictures are the same too.
 bool tourPanel(bool (*cancelled)()) {
   epdOn();
-  if (!fastBuffers()) return false;
+  if (!panel.ready()) return false;
   paneltest::leave = cancelled;
   const Settings settings = cfg;
   const int percent = uiBattPct;

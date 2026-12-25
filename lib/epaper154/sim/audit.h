@@ -1,6 +1,5 @@
 #pragma once
-#include "Arduino.h"
-#include <cstdlib>
+#include <Arduino.h>
 
 namespace sim {
 // The firmware draws into the GFX buffer. The panel mock independently
@@ -17,30 +16,30 @@ inline size_t checkedScans = 0;
 inline void auditScan(const uint8_t *drawing, const uint8_t *level, bool hold) {
   static std::vector<Scan> burst;
   static bool failed = false;
-  const size_t first = board.holds.empty() ? 0 : board.holds.back();
-  const size_t number = board.holds.size() + 1;
+  const size_t first = panelLog().holds.empty() ? 0 : panelLog().holds.back();
+  const size_t number = panelLog().holds.size() + 1;
   ++checkedScans;
   if (trace) {
     auto &scan = burst.emplace_back();
     memcpy(scan.drawing.data(), drawing, scan.drawing.size());
-    scan.target = board.panel;
+    scan.target = panelLog().panel;
     memcpy(scan.level.data(), level, scan.level.size());
   }
 
-  if (memcmp(drawing, board.panel.data(), board.panel.size())) {
+  if (memcmp(drawing, panelLog().panel.data(), panelLog().panel.size())) {
     int wrong = 0;
-    for (size_t i = 0; i < board.panel.size(); i++)
-      wrong += __builtin_popcount(drawing[i] ^ board.panel[i]);
+    for (size_t i = 0; i < panelLog().panel.size(); i++)
+      wrong += __builtin_popcount(drawing[i] ^ panelLog().panel[i]);
     fprintf(stderr, "FAIL  %s #%zu scan %zu: %d pixels disagree with the drawing\n",
-            sequence ? sequence : "motion", number, board.scans.size() - first + 1, wrong);
+            sequence ? sequence : "motion", number, panelLog().scans.size() - first + 1, wrong);
     failed = true;
   }
   if (!hold) return;
 
   // Also catch a redraw of an earlier pose even if both masks match it.
   bool landed = false;
-  for (size_t i = first; i < board.scans.size(); ++i) {
-    if (board.scans[i] == board.panel) landed = true;
+  for (size_t i = first; i < panelLog().scans.size(); ++i) {
+    if (panelLog().scans[i] == panelLog().panel) landed = true;
     else if (landed) {
       fprintf(stderr, "FAIL  %s #%zu scan %zu: target changed after landing\n",
               sequence ? sequence : "motion", number, i - first + 1);

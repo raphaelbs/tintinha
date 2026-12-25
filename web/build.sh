@@ -28,11 +28,11 @@ done
 emcc -O2 -fdata-sections -c "$fonts/u8g2_fonts.c" -o "$tmp/fonts.o"
 emcc -Os -c lib/qrcodegen/qrcodegen.c -o "$tmp/qr.o"
 em++ -std=gnu++17 -O2 -fexceptions -DARDUINO=108 '-DTELEMETRY_KEY="phc_simulated"' -ffunction-sections -fdata-sections \
-  -Itest/sim -I"$tmp" -Iinclude -Ilib/qrcodegen -I"$gfx" -I"$fonts" -I"$deps/ArduinoJson/src" \
+  -Itest/sim -I"$tmp" -Iinclude -Ilib/qrcodegen -Ilib/epaper154/src -Ilib/epaper154/sim -I"$gfx" -I"$fonts" -I"$deps/ArduinoJson/src" \
   "$gfx/Adafruit_GFX.cpp" "$fonts/U8g2_for_Adafruit_GFX.cpp" "$tmp/fonts.o" "$tmp/qr.o" \
   src/{main,menu,ui,reminders,i18n,holidays,audio,ota,weather,portal,telemetry}.cpp web/{bridge,keys}.cpp "${wrap[@]}" \
   --no-entry -sENVIRONMENT=worker -sMODULARIZE -sEXPORT_ES6 -sALLOW_MEMORY_GROWTH \
   -sSTACK_SIZE=524288 -sASYNCIFY -sASYNCIFY_STACK_SIZE=131072 -sEXPORTED_RUNTIME_METHODS=ccall \
   -o "$out/firmware.mjs"
-cp -r web/site/. "$out/"
+cp -r web/site/. lib/epaper154/sim/ink.js "$out/"
 echo "Tintinha v$version ready in $out"

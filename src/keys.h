@@ -71,18 +71,12 @@ static void inkKeyArea() {
   }
 }
 
-static void changeKeys(const std::function<void()> &edit) {
-  memcpy(prevFrame, display._buffer, FRAME_BYTES);
-  edit();
-  fastScan(prevFrame, FRAMES_STATIC);
-}
-
 // The moving icons and captions leave traces across the whole carousel. Once it
 // rests, blink the panel. Inking just the traces would show every old caption
 // again for a moment.
 static void cleanCarousel(const uint8_t *rest) {
   inkPanel();
-  changeKeys([&] { memcpy(display._buffer, rest, FRAME_BYTES); });
+  panel.change([&] { memcpy(display._buffer, rest, FRAME_BYTES); });
   carouselMoved = false;
 }
 
@@ -93,12 +87,12 @@ static void cleanCarousel(const uint8_t *rest) {
 void hideMenuKeys() {
   if (!menuKeysUp) return;
   menuKeysUp = false;
-  if (!uiKnown || !fastBuffers()) return;
+  if (!uiKnown || !panel.ready()) return;
   const auto uncover = [](uint8_t *frame) {
     for (int y = UNDER_Y; y < 200; ++y)
       memcpy(frame + y * 25 + UNDER_X, under[y - UNDER_Y], sizeof under[0]);
   };
-  display.epd2.setBusyCallback(watchMenuKeys);
+  panel.whileBusy(watchMenuKeys);
   auto *rest = carouselMoved ? (uint8_t *)malloc(FRAME_BYTES) : nullptr;
   if (rest) {  // the whole panel needs it, and one blink is enough for both
     memcpy(rest, display._buffer, FRAME_BYTES);
@@ -106,9 +100,9 @@ void hideMenuKeys() {
     cleanCarousel(rest);
     free(rest);
   } else {
-    changeKeys(inkKeyArea);
+    panel.change(inkKeyArea);
     if (pollMenuPress()) menuKeysUp = true;  // a click comes first, and its drawing has the labels
-    else changeKeys([&] { uncover(display._buffer); });
+    else panel.change([&] { uncover(display._buffer); });
   }
-  display.epd2.setBusyCallback(nullptr);
+  panel.whileBusy(nullptr);
 }

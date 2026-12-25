@@ -1,9 +1,10 @@
 #pragma once
 #include <Adafruit_GFX.h>
-#include "motion.h"
+#include "audit.h"
 
 // Adafruit GFX and the U8g2 fonts do the real drawing. Replace only the panel:
-// it retains its pixels through sleep and applies the two masks from fastScan.
+// it keeps its pixels without power and applies the two masks from epaper154::Panel.
+// Anything a real panel would not forgive stops the program here.
 constexpr uint16_t GxEPD_BLACK = 0, GxEPD_WHITE = 0xffff;
 struct GxEPD2_154_D67 {
   static constexpr int HEIGHT = 200;
@@ -26,9 +27,9 @@ struct GxEPD2_154_D67 {
   }
   void _waitWhileBusy(const char *, int) {
 #ifdef __EMSCRIPTEN__
-    if (command == 0x20 && control == 0x0C) waitMs(motion ? sim::board.scanMs : sim::board.partialMs);
+    if (command == 0x20 && control == 0x0C) waitMs(motion ? sim::panelLog().scanMs : sim::panelLog().partialMs);
 #else
-    if (command == 0x20) waitMs(sim::board.scanMs);
+    if (command == 0x20) waitMs(sim::panelLog().scanMs);
 #endif
   }
   void _writeCommand(uint8_t c) {
@@ -65,7 +66,7 @@ struct GxEPD2_154_D67 {
   }
   // Ink moves by what the masks say, whatever the drawing says.
   void activateRaw() {
-    auto &panel = sim::board.panel;
+    auto &panel = sim::panelLog().panel;
     for (size_t i = 0; i < panel.size(); i++) {
       assert(!(black[i] & white[i]));
       for (int b = 0; b < 8; b++) {
@@ -78,9 +79,9 @@ struct GxEPD2_154_D67 {
     }
     rawInk = true;
     for (size_t i = 0; i < panel.size(); i++) panel[i] = (panel[i] & ~black[i]) | white[i];
-    ++sim::board.rawScans;
+    ++sim::panelLog().rawScans;
     show();
-    sim::board.levels.assign(level, level + sizeof level);
+    sim::panelLog().levels.assign(level, level + sizeof level);
 #ifdef __EMSCRIPTEN__
     sim::web::frame((motion ? 2 : 1) | (loose ? sim::web::FADED : 0), panel.data(), level);
 #endif
@@ -88,7 +89,7 @@ struct GxEPD2_154_D67 {
   }
   bool rawInk = false;
   void activate() {
-    auto &panel = sim::board.panel;
+    auto &panel = sim::panelLog().panel;
     if (raw) return activateRaw();
     // On a real panel the first power-up after a full refresh fades every black
     // pixel that is not driven. A short pulse needs a second one to recover.
@@ -99,8 +100,8 @@ struct GxEPD2_154_D67 {
     }
     bool any = false;
     if (motion && !driving) {
-      sim::board.drivenBlack.fill(0);
-      sim::board.drivenWhite.fill(0);
+      sim::panelLog().drivenBlack.fill(0);
+      sim::panelLog().drivenWhite.fill(0);
     }
     for (size_t i = 0; i < panel.size(); i++) {
       assert(!(black[i] & white[i]));
@@ -113,8 +114,8 @@ struct GxEPD2_154_D67 {
         // move one level, even when the target reversed on the last scan.
         const uint8_t drive = black[i] | white[i];
         any |= drive;
-        sim::board.drivenBlack[i] |= black[i];
-        sim::board.drivenWhite[i] |= white[i];
+        sim::panelLog().drivenBlack[i] |= black[i];
+        sim::panelLog().drivenWhite[i] |= white[i];
         for (int b = 0; b < 8; b++) {
           uint8_t &ink = level[i * 8 + b];
           const int bit = 1 << b;
@@ -124,7 +125,7 @@ struct GxEPD2_154_D67 {
           if (drive & bit) {
             const int delta = (white[i] & bit) ? 2 : -2;  // four pulses from end to end
             ink += delta;
-            sim::board.netDrive[i * 8 + b] += delta;
+            sim::panelLog().netDrive[i * 8 + b] += delta;
             assert(ink <= 8);
           }
         }
@@ -136,28 +137,28 @@ struct GxEPD2_154_D67 {
 #ifdef __EMSCRIPTEN__
     sim::web::frame(!motion ? 1 : any ? 2 : 3, drawing, motion ? level : nullptr);
     if (!any) {
-      sim::board.scans.clear();
-      sim::board.holds.clear();
-      sim::board.frames.clear();
-      sim::board.shownAt.clear();
+      sim::panelLog().scans.clear();
+      sim::panelLog().holds.clear();
+      sim::panelLog().frames.clear();
+      sim::panelLog().shownAt.clear();
     }
 #endif
     if (motion && any) {
       driving = true;
-      sim::board.scans.push_back(panel);
+      sim::panelLog().scans.push_back(panel);
       return;
     }
     if (motion) {
       assert(driving);
       driving = false;
-      sim::board.holds.push_back(sim::board.scans.size());
+      sim::panelLog().holds.push_back(sim::panelLog().scans.size());
     }
-    if (std::all_of(panel.begin(), panel.end(), [](uint8_t b) { return !b; })) sim::board.inks++;
+    if (std::all_of(panel.begin(), panel.end(), [](uint8_t b) { return !b; })) sim::panelLog().inks++;
     else show();
   }
   static void show() {
-    sim::board.frames.push_back(sim::board.panel);
-    sim::board.shownAt.push_back(sim::board.ms);
+    sim::panelLog().frames.push_back(sim::panelLog().panel);
+    sim::panelLog().shownAt.push_back(millis());
   }
 };
 
@@ -174,19 +175,19 @@ struct GxEPD2_BW : Adafruit_GFX {
   void hibernate() {
     assert(!epd2.driving && !epd2.busy && !epd2.haveBlack && !epd2.haveWhite);
     // A wrong previous-frame assumption in renderSwap would leave stale pixels.
-    assert(memcmp(_buffer, sim::board.panel.data(), sizeof _buffer) == 0);
+    assert(memcmp(_buffer, sim::panelLog().panel.data(), sizeof _buffer) == 0);
   }
   void display(bool) {
     assert(!epd2.driving);
-    sim::board.fullRefreshes++;
-    sim::board.blankings += epd2._initial_write;
+    sim::panelLog().fullRefreshes++;
+    sim::panelLog().blankings += epd2._initial_write;
     epd2._initial_write = epd2._initial_refresh = epd2.rawInk = false;
     epd2.loose = 2;
 #ifdef __EMSCRIPTEN__
     sim::web::frame(0, _buffer);
 #endif
-    epd2.waitMs(sim::board.fullRefreshMs);
-    memcpy(sim::board.panel.data(), _buffer, sizeof _buffer);
+    epd2.waitMs(sim::panelLog().fullRefreshMs);
+    memcpy(sim::panelLog().panel.data(), _buffer, sizeof _buffer);
     epd2.show();
   }
   void drawPixel(int16_t x, int16_t y, uint16_t c) override {

@@ -1,13 +1,6 @@
 // E-paper screens: status (Free / In a meeting / messages) and the menu list.
-#include <SPI.h>
-#include <Adafruit_GFX.h>
-// The fast path below needs GxEPD2's frame buffer and raw command calls, which the
-// library keeps private. Only this file includes GxEPD2.
-#define private public
-#define protected public
-#include <GxEPD2_BW.h>
-#undef private
-#undef protected
+#include <epaper154.h>
+#include <inktest.h>
 #include <U8g2_for_Adafruit_GFX.h>
 #include "app.h"
 #include "menu_icons.h"
@@ -15,202 +8,45 @@
 #include "timeline.h"
 #include "qrcodegen.h"
 
-static GxEPD2_BW<GxEPD2_154_D67, GxEPD2_154_D67::HEIGHT> display(
-    GxEPD2_154_D67(PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY));
+// How ink moves is the library's business. This file decides what to draw and when.
+static epaper154::Panel panel({PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY, PIN_EPD_PWR, PIN_EPD_SCK, PIN_EPD_MOSI},
+                              st.looseInk);
+static auto &display = panel.gfx;
+bool &uiKnown = panel.known;
 int uiBattPct = -1;
 bool uiCharging = false;
 bool uiSyncing = false;
 bool uiTapped = false;
-static bool epdPowered = false;
-bool uiKnown = false;
-static int partialCount = 0;
 static bool syncKeys = false;  // the button labels of a tapped sync are up
 static bool menuKeysUp = false;  // the button labels are over a menu screen, see keys.h
-
-// ---------------------------------------------------------------- fast mask updates
-// Adapted from InkBoy's SSD1681 driver (MIT License, Copyright (c) 2026 kuslota,
-// github.com/kuslota/esp32-ws154, components/ssd1681_fast/ssd1681_fast.c).
-//
-// A normal partial refresh drives every pixel and powers the panel's high-voltage
-// supply up and down each time. Here, for each update, two masks go into the
-// controller's RAM planes: pixels that turn black, and pixels that turn white.
-// Every other pixel is held (not driven), so nothing else on screen flickers, and
-// the supply stays on between updates (a menu step skips ~2 x 90 ms of power ramp).
-//
-// The waveform is Waveshare's own 1.54" V2 partial LUT (from their e-Paper repo,
-// as InkBoy uses it) with the two "no change" rows zeroed and the main phase length
-// set per call. It's loaded with the volatile LUT command 0x32 only; never 0x30,
-// which would program the controller's one-time memory.
-static const uint8_t WS_PARTIAL[159] = {
-    0x00,0x40,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x80,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x40,0x40,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x00,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x0f,0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x01,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x22,0x22,0x22,0x22,0x22,0x22,0x00,0x00,0x00,0x02,0x17,0x41,
-    0xb0,0x32,0x28,
-};
-constexpr int FRAME_BYTES = 200 / 8 * 200;
-constexpr uint8_t FRAMES_MOTION = 0;   // skip G0 and drive once with G1 A
-constexpr uint8_t FRAMES_STATIC = 15;  // full stock strength, everything but the carousel's steps
-constexpr int CLEAN_AFTER = 20;
-static bool fastOn = false;
-static uint8_t fastFrames = 0;
-static uint8_t *prevFrame = nullptr, *maskB = nullptr, *maskW = nullptr;
 static size_t shownScreen = 0;  // which menu screen is up, 0 = none yet
 static bool carouselMoved = false;  // its last step may have left traces
+using epaper154::FRAME_BYTES;
 
-static void fcmd(uint8_t c) { display.epd2._writeCommand(c); }
-static void fdata(const uint8_t *d, uint16_t n) { display.epd2._writeData(d, n); }
-static void fbyte(uint8_t c, uint8_t d) { fcmd(c); display.epd2._writeData(d); }
-static void fwait() { display.epd2._waitWhileBusy("fast", 1000); }
-static void factivate(uint8_t control) { fbyte(0x22, control); fcmd(0x20); fwait(); }
-
-static bool fastBuffers() {
-  if (!prevFrame) {
-    prevFrame = (uint8_t *)malloc(FRAME_BYTES);
-    maskB = (uint8_t *)malloc(FRAME_BYTES);
-    maskW = (uint8_t *)malloc(FRAME_BYTES);
-  }
-  return prevFrame && maskB && maskW;
-}
-
-static void fastBegin(uint8_t frames) {
-  if (fastOn && fastFrames == frames) return;
-  if (fastOn) factivate(0x03);  // analog off before reloading the LUT
-  fcmd(0x12);  // software reset: registers to defaults, RAM kept
-  delay(10);
-  fwait();
-  const uint8_t gates[] = {199, 0, 0};
-  fcmd(0x01); fdata(gates, 3);
-  fbyte(0x11, 0x03);  // same RAM layout as GxEPD2: X then Y increasing
-  const uint8_t xw[] = {0, 24}, yw[] = {0, 0, 199, 0};
-  fcmd(0x44); fdata(xw, 2);
-  fcmd(0x45); fdata(yw, 4);
-  fbyte(0x18, 0x80);  // internal temperature sensor
-  uint8_t lut[153];
-  memcpy(lut, WS_PARTIAL, sizeof lut);
-  lut[1] = lut[37] = 0;  // HOLD rows: unchanged pixels get no drive
-  lut[60] = frames;
-  if (frames == FRAMES_MOTION) lut[68] = 0;  // InkBoy single scan: skip G1 B (idle)
-  fcmd(0x32); fdata(lut, sizeof lut);
-  fwait();
-  fbyte(0x3F, WS_PARTIAL[153]);
-  fbyte(0x03, WS_PARTIAL[154]);
-  fcmd(0x04); fdata(WS_PARTIAL + 155, 3);
-  fbyte(0x2C, WS_PARTIAL[158]);
-  const uint8_t opts[10] = {0};  // RAM ping-pong off: we write both planes every scan
-  fcmd(0x37); fdata(opts, sizeof opts);
-  fbyte(0x3C, 0x80);
-  factivate(0xC0);  // analog on, and it stays on between scans
-  fastOn = true;
-  fastFrames = frames;
-}
-
-// Analog off, and make GxEPD2 set the controller up again from scratch.
-static void fastEnd() {
-  if (!fastOn) return;
-  factivate(0x03);
-  fastOn = false;
-  display.epd2._init_display_done = false;
-  display.epd2._power_is_on = false;
-}
-
-// A video of a badge showed that the first power-up after a full refresh takes
-// 30% (left) to 60% (right) of the ink from every black pixel nobody drives.
-// It happens once. After that black stays black, also through later power-ups.
-// So the first update must drive the pixels that stay black as well.
-static void seatInk(const uint8_t *from, const uint8_t *to) {
-  for (int i = 0; i < FRAME_BYTES; i++) maskB[i] |= ~from[i] & ~to[i];
-  st.looseInk = false;
-}
-
-static void sendMasks() {
-  const uint8_t zero[2] = {0, 0};
-  fbyte(0x4E, 0); fcmd(0x4F); fdata(zero, 2);
-  fcmd(0x26); fdata(maskB, FRAME_BYTES);  // R plane: drive black
-  fbyte(0x4E, 0); fcmd(0x4F); fdata(zero, 2);
-  fcmd(0x24); fdata(maskW, FRAME_BYTES);  // BW plane: drive white
-  factivate(0x0C);
-}
-
-// Drives only the pixels that differ between `from` and the display buffer.
-static void fastScan(const uint8_t *from, uint8_t frames) {
-  const uint8_t *to = display._buffer;  // bit set = white
-  bool any = false;
-  for (int i = 0; i < FRAME_BYTES; i++) {
-    maskB[i] = from[i] & ~to[i];  // white -> black
-    maskW[i] = ~from[i] & to[i];  // black -> white
-    any |= maskB[i] | maskW[i];
-  }
-  if (!any) return;
-  if (st.looseInk) seatInk(from, to);
-  fastBegin(frames);
-  sendMasks();
-}
-
-// ---------------------------------------------------------------- panel power
 void epdOn() {
-  if (epdPowered) return;
-  digitalWrite(PIN_EPD_PWR, LOW);
-  delay(10);
-  SPI.begin(PIN_EPD_SCK, -1, PIN_EPD_MOSI, PIN_EPD_CS);
-  // GxEPD2 would blank the panel before the first full refresh. A full refresh
-  // drives every pixel anyway, so that only doubles the wait.
-  display.init(0, false, 10, false);
-  display.setRotation(0);
-  epdPowered = true;
+  if (panel.powered) return;
+  panel.on();
   shownScreen = 0;
   carouselMoved = false;
-  partialCount = 0;
 }
 
-void epdOff() {
-  if (!epdPowered) return;
-  fastEnd();
-  display.hibernate();
-  SPI.end();
-  digitalWrite(PIN_EPD_PWR, HIGH);
-  epdPowered = false;
-}
+void epdOff() { panel.off(); }
 
 // Draws into the frame buffer without touching the panel.
 static void compose(const std::function<void()> &draw) {
   menuKeysUp = false;  // a menu screen lays them again
-  display.setFullWindow();
-  draw();
-}
-
-static void fullRefresh() {
-  fastEnd();
-  display.display(false);
-  st.looseInk = true;
-  uiKnown = true;
-  partialCount = 0;
+  panel.compose(draw);
 }
 
 static void present(bool full, const std::function<void()> &draw) {
-  // After 20 menu changes, a full refresh clears accumulated ghosting.
-  const bool fast = !full && uiKnown && ++partialCount <= CLEAN_AFTER && fastBuffers();
-  if (fast) memcpy(prevFrame, display._buffer, FRAME_BYTES);
-  compose(draw);
-  if (fast) fastScan(prevFrame, FRAMES_STATIC);
-  else fullRefresh();
+  menuKeysUp = false;
+  panel.show(full, draw);
 }
 
 // Turns every pixel black once. Whatever is drawn next leaves no old shapes.
 static void inkPanel() {
-  memcpy(prevFrame, display._buffer, FRAME_BYTES);
-  compose([] { display.fillScreen(GxEPD_BLACK); });
-  fastScan(prevFrame, FRAMES_STATIC);
-  syncKeys = false;
+  menuKeysUp = syncKeys = false;
+  panel.ink();
 }
 
 // Another menu screen: ink the panel before drawing it. Moving a cursor stays on
@@ -221,7 +57,7 @@ static void presentScreen(char kind, const void *a, const void *b, bool full, co
   // pins itself, and a half-seen press there would turn into a key much later.
   const bool clicked = strchr("clp", kind) && pollMenuPress();
   const bool clean = shownScreen && screen != shownScreen && !full && uiKnown &&
-                     partialCount < CLEAN_AFTER && fastBuffers() && !clicked;
+                     panel.changes < epaper154::CLEAN_AFTER && panel.ready() && !clicked;
   shownScreen = screen;
   carouselMoved = false;
   if (clean) inkPanel();
@@ -230,35 +66,6 @@ static void presentScreen(char kind, const void *a, const void *b, bool full, co
 
 constexpr int MOTION_STEPS = 6;
 
-// The same video showed how fast the ink follows short pulses. One takes a pixel
-// 80% of the way, two 95% and four all the way, in both directions. More pulses
-// only add time: each scan takes 57 ms.
-constexpr int PULSES = 4;
-
-// Two bit planes count the outstanding pulses for eight pixels at a time. If we
-// reverse with p left, we only need to undo the 4-p scans already sent. After
-// this scan that leaves 3-p (invert both bits). Restarting at three biases the
-// moving edges.
-static bool motionScan(uint8_t *counts) {
-  static_assert(PULSES == 4, "one bit plane per power of two");
-  bool any = false;
-  for (int i = 0; i < FRAME_BYTES; i++) {
-    const uint8_t target = display._buffer[i];
-    uint8_t &lo = counts[i], &hi = counts[FRAME_BYTES + i];
-    const uint8_t pending = lo | hi;
-    const uint8_t changed = target ^ prevFrame[i];
-    const uint8_t drive = pending | changed;
-    hi ^= (pending & ~lo) | changed;
-    lo ^= drive;
-    maskB[i] = drive & ~target;
-    maskW[i] = drive & target;
-    prevFrame[i] = target;
-    any |= drive;
-  }
-  sendMasks();
-  return any;
-}
-
 static void watchMenuKeys(const void *) {
   pollMenuPress();
   delay(1);
@@ -266,36 +73,8 @@ static void watchMenuKeys(const void *) {
 
 // One bounded burst per click. A carousel can skip ahead for a pending
 // menu press. Ploc feedback must not consume menu input.
-static bool playPoses(const std::function<void(int)> &draw, bool inMenu, int firstPose) {
-  auto *counts = (uint8_t *)calloc(2, FRAME_BYTES);
-  if (!counts) return false;
-  memcpy(prevFrame, display._buffer, FRAME_BYTES);
-  fastBegin(FRAMES_MOTION);
-  if (st.looseInk) {
-    memset(maskB, 0, FRAME_BYTES);
-    memset(maskW, 0, FRAME_BYTES);
-    seatInk(prevFrame, prevFrame);
-    for (int i = 0; i < 2; i++) sendMasks();
-  }
-  for (int pose = firstPose; pose <= MOTION_STEPS; pose++) {
-    if (inMenu && pollMenuPress()) pose = MOTION_STEPS;
-    draw(pose);
-    motionScan(counts);
-  }
-  // Keep the landing as the only target. Reversing pixels here makes the
-  // earlier captions flash together. At most three pulses remain, then HOLD.
-  for (int i = 0; i < PULSES; i++) {
-    if (!motionScan(counts)) break;
-  }
-  free(counts);
-  return true;
-}
-
 static bool animateTransition(const std::function<void(int)> &draw, bool inMenu, int firstPose = 1) {
-  if (!uiKnown || partialCount >= CLEAN_AFTER || !fastBuffers()) return false;
-  if (!playPoses(draw, inMenu, firstPose)) return false;
-  partialCount++;
-  return true;
+  return panel.animate(firstPose, MOTION_STEPS, draw, inMenu ? pollMenuPress : nullptr);
 }
 
 // ---------------------------------------------------------------- text
@@ -751,10 +530,10 @@ static bool restore(const View *from, bool syncing) {
 void render(const View &v) {
   epdOn();
   const bool prompt = v.screen == Screen::Confirm;
-  if (uiKnown && syncKeys && !uiSyncing && !prompt && fastBuffers()) changeKeys(inkKeyArea);
-  if (prompt) display.epd2.setBusyCallback(watchMenuKeys);
+  if (uiKnown && syncKeys && !uiSyncing && !prompt && panel.ready()) panel.change(inkKeyArea);
+  if (prompt) panel.whileBusy(watchMenuKeys);
   present(false, [&] { drawView(v); });
-  display.epd2.setBusyCallback(nullptr);
+  panel.whileBusy(nullptr);
   epdOff();
 }
 
@@ -762,7 +541,7 @@ void render(const View &v) {
 // it in memory. When the screen still shows `from` (same view hash), we can redraw
 // it exactly and drive only what differs on the way to `to`: no flash.
 void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSyncing) {
-  if (!fastBuffers()) {
+  if (!panel.ready()) {
     uiSyncing = toSyncing;
     render(to);
     uiSyncing = false;
@@ -772,15 +551,15 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
   restore(&from, fromSyncing);
   const bool prompt = to.screen == Screen::Confirm;
   // This image can stay up for hours, so the labels of a tapped sync leave no shadow on it.
-  if (fromSyncing && uiTapped && !prompt) changeKeys(inkKeyArea);
-  memcpy(prevFrame, display._buffer, FRAME_BYTES);
-  uiSyncing = toSyncing;
-  compose([&] { drawView(to); });
-  uiSyncing = false;
+  if (fromSyncing && uiTapped && !prompt) panel.change(inkKeyArea);
   // Preserve a second tap even if it ends while the panel is still busy.
-  if (prompt) display.epd2.setBusyCallback(watchMenuKeys);
-  fastScan(prevFrame, FRAMES_STATIC);
-  display.epd2.setBusyCallback(nullptr);
+  if (prompt) panel.whileBusy(watchMenuKeys);
+  panel.change([&] {
+    uiSyncing = toSyncing;
+    compose([&] { drawView(to); });
+    uiSyncing = false;
+  });
+  panel.whileBusy(nullptr);
   uiKnown = true;
   epdOff();
 }
@@ -790,16 +569,16 @@ void renderSwap(const View &from, bool fromSyncing, const View &to, bool toSynci
 // Returns false if the image is unknown.
 bool openMenuDisplay(const View *from, bool syncing) {
   epdOn();
-  return fastBuffers() && restore(from, syncing);
+  return panel.ready() && restore(from, syncing);
 }
 
 // The menu already owns a live frame buffer. A wake from sleep must
 // reconstruct the previous view or do one full redraw when it is unknown.
 void showPrompt(const View &v, const View *from, bool syncing) {
-  if (epdPowered) {
-    display.epd2.setBusyCallback(watchMenuKeys);
+  if (panel.powered) {
+    panel.whileBusy(watchMenuKeys);
     presentScreen('p', v.dialog, nullptr, false, [&] { drawView(v); });
-    display.epd2.setBusyCallback(nullptr);
+    panel.whileBusy(nullptr);
   } else if (from) renderSwap(*from, syncing, v, false);
   else render(v);
 }
@@ -833,7 +612,7 @@ void renderSyncStart(const View *from, const View &v) {
     drawView(v, cfg.motion == Motion::Off ? MOTION_STEPS : pose);
     syncPose(v, pose);
   };
-  if (!fastBuffers()) {
+  if (!panel.ready()) {
     present(true, [&] { drawView(v); });
   } else {
     // A changed battery or a cache miss can require a full redraw. Show
@@ -971,7 +750,7 @@ void plocMenu(Str label) {
   if (cfg.motion == Motion::Off) return;
   constexpr int cx = DROP_WIDTH / 2, cy = DROP_CENTER + 14;
   const auto drop = [](int dx, int dy, int r) { display.fillCircle(cx + dx, cy + dy, r, BLK); };
-  display.epd2.setBusyCallback(watchMenuKeys);
+  panel.whileBusy(watchMenuKeys);
   animateTransition([&](int pose) {
     switch (pose) {
       case 2:
@@ -987,7 +766,7 @@ void plocMenu(Str label) {
       default: display.fillScreen(BLK);
     }
   }, true, 2);
-  display.epd2.setBusyCallback(nullptr);
+  panel.whileBusy(nullptr);
   menuKeysUp = false;
 }
 
@@ -1014,11 +793,11 @@ void drawCarousel(const char *footer, const MenuItem *items, int n, int cursor, 
     layMenuKeys({tr(S_KEY_NEXT)}, {tr(cursor == n - 1 ? leave : S_KEY_OPEN)}, keysIn ? pose : MOTION_STEPS);
   };
   // Also listen on a static step, a full refresh and the final settling scans.
-  display.epd2.setBusyCallback(watchMenuKeys);
+  panel.whileBusy(watchMenuKeys);
   if (!step || full || cfg.motion == Motion::Off || !animateTransition(draw, true))
     presentScreen('c', footer, nullptr, full, [&] { draw(MOTION_STEPS); });
   carouselMoved = step;
-  display.epd2.setBusyCallback(nullptr);
+  panel.whileBusy(nullptr);
 }
 
 void closeMenuDisplay() {
@@ -1026,7 +805,7 @@ void closeMenuDisplay() {
   // white pixel, and let render() draw the status over it. Both take a partial,
   // not the seconds of a full refresh. If a full refresh is due it still needs the
   // ink: alone it can leave the rim of the moving drop.
-  if (!uiKnown || !fastBuffers()) return epdOff();
+  if (!uiKnown || !panel.ready()) return epdOff();
   inkPanel();
 }
 
@@ -1041,7 +820,7 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
   shownFirst = first;
   const int shown = min(n, VISIBLE_ROWS);
   const auto place = [&](int i) { return shown - 1 - (i - first); };  // 0 is right below the title
-  display.epd2.setBusyCallback(watchMenuKeys);
+  panel.whileBusy(watchMenuKeys);
   presentScreen('l', title, rows, full, [&] {
     display.fillScreen(GxEPD_WHITE);
     drawHeader(title);
@@ -1087,7 +866,7 @@ void drawList(const char *title, const Row *rows, int n, int cursor, bool full) 
     const char *select = tr(cursor == n - 1 ? S_W_BACK : S_KEY_SELECT);
     layMenuKeys({row == 4 || row == 5 ? nullptr : tr(S_KEY_NEXT)}, {row == 7 ? nullptr : select});
   });
-  display.epd2.setBusyCallback(nullptr);
+  panel.whileBusy(nullptr);
 }
 
 void drawLines(const char *title, const char *const *lines, int n, bool full) {

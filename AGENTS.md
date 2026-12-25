@@ -34,6 +34,10 @@ Before you finish a firmware change, ask of each screen it adds or changes: can 
 - Plic always climbs. Lists start at the bottom and end with **Back** on top, so the next item is above the selection there too.
 - In the carousel the selected drop rests on the ground and only the next items are visible, above it. A tap on Plic brings one down. The selected one is hollow until Ploc fills it and bursts it. The position dots climb the right edge the same way, and no label covers them.
 
+## Keep the panel apart
+
+`lib/epaper154` moves the ink and simulates the panel. It must stay usable without Tintinha, so nothing in it may include a file from outside. What is drawn, the buttons and the settings belong in `src/`. `test/simulate.sh` starts with its example, which builds the library alone.
+
 ## Keep these in step
 
 A change to what a button does also touches the job names in `web/keys.cpp`, the translations in `web/site/lang-*.js`, the button table in `README.md` and the button lists in `SETUP.md`.

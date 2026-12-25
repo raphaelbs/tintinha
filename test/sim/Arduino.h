@@ -1,53 +1,15 @@
 #pragma once
 // Linux host only. Run the firmware with a deterministic clock and button presses.
-#include <algorithm>
-#include <array>
-#include <cassert>
-#include <cmath>
+#include <core.h>
 #include <cstdarg>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <map>
-#include <string>
-#include <vector>
 #include <sys/time.h>
-
-using std::max;
-using std::min;
-using std::abs;
-constexpr double PI = 3.141592653589793;
-inline double radians(double degrees) { return degrees * PI / 180; }
-template <typename T> T constrain(T value, T lo, T hi) { return std::clamp(value, lo, hi); }
 
 // Use ArduinoJson's standard C++ string support.
 #define ARDUINOJSON_ENABLE_ARDUINO_STRING 0
 #define ARDUINOJSON_ENABLE_ARDUINO_STREAM 0
 #define ARDUINOJSON_ENABLE_ARDUINO_PRINT 0
 #define ARDUINOJSON_ENABLE_PROGMEM 0
-struct String : std::string {
-  using std::string::string;
-  String(const std::string &s) : std::string(s) {}
-  String substring(int a, int b) const { return substr(a, b - a); }
-  bool isEmpty() const { return empty(); }
-  int indexOf(char ch, int from) const { return (int)find(ch, from); }
-  int indexOf(const String &s) const { return (int)find(s); }
-  void trim() {
-    erase(0, find_first_not_of(" \r\n\t"));
-    erase(find_last_not_of(" \r\n\t") + 1);
-  }
-  void remove(int i) { erase(i); }
-  bool startsWith(const char *s) const { return find(s) == 0; }
-};
-inline String operator+(const String &s, int n) { return s + std::to_string(n); }
-#define strlcpy(dst, src, n) snprintf(dst, n, "%s", src)
-class __FlashStringHelper;
-struct Print {
-  virtual size_t write(uint8_t) = 0;
-  void print(const char *s) { while (*s) write(*s++); }
-};
-
 namespace sim {
 #ifdef __EMSCRIPTEN__
 // Live key edges and a scenario clock independent of display and button timing.
@@ -55,14 +17,11 @@ namespace web {
 uint32_t now();
 void wait(uint32_t ms, bool light = false);
 bool pressed(int pin);
-constexpr int FADED = 16;  // black pixels that nobody drove after a full refresh
-void frame(int kind, const uint8_t *drawing, const uint8_t *level = nullptr);
 void audio(const uint8_t *data, size_t bytes);
 }
 #endif
 struct Press { int pin; uint32_t at, duration = 80; };
-using Frame = std::array<uint8_t, 5000>;
-struct Device {
+struct Device : PanelLog {
   uint32_t epoch = 0, ms = 0, timer = 0;
   uint64_t wake = 0, wakeSources = 0;
   bool usb = false, online = true, wifiActive = false;
@@ -89,19 +48,6 @@ struct Device {
   std::vector<Press> presses;
   std::vector<int> tones;
   std::vector<int16_t> samples;  // one channel from the latest playback
-  int fullRefreshes = 0;
-  int blankings = 0;  // extra passes to white before the first full refresh after init
-  int rawScans = 0;  // drives of the panel test
-  std::vector<uint8_t> levels;  // ink of every pixel after the last one, 0 to 8
-  int inks = 0;  // whole-panel black passes, kept out of `frames`
-  Frame panel{};
-  std::vector<Frame> frames;
-  std::vector<uint32_t> shownAt;  // when each frame was complete
-  std::vector<Frame> scans;  // individual drives, before the final HOLD
-  std::array<int16_t, 40000> netDrive{};
-  Frame drivenBlack{}, drivenWhite{};  // every pixel pushed each way in the last burst
-  std::vector<size_t> holds;
-  uint32_t scanMs = 0, partialMs = 0, fullRefreshMs = 0;
   std::vector<uint32_t> toneTimes;
   uint32_t now() const {
 #ifdef __EMSCRIPTEN__
@@ -112,6 +58,7 @@ struct Device {
   }
 };
 inline Device board;
+inline PanelLog &panelLog() { return board; }
 struct Sleep {};
 }  // namespace sim
 

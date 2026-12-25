@@ -241,7 +241,7 @@ Confirmation removes that occurrence from the badge, even offline. The badge sho
 
 ## Credits
 
-- Fast, flash-free screen updates (`src/ui.cpp`) and the codec's low-power playback setup (`src/audio.cpp`) are adapted from [InkBoy](https://github.com/kuslota/InkBoy) and its board drivers ([esp32-ws154](https://github.com/kuslota/esp32-ws154)), MIT License, Copyright (c) 2026 kuslota.
+- Fast, flash-free screen updates (`lib/epaper154`) and the codec's low-power playback setup (`src/audio.cpp`) are adapted from [InkBoy](https://github.com/kuslota/InkBoy) and its board drivers ([esp32-ws154](https://github.com/kuslota/esp32-ws154)), MIT License, Copyright (c) 2026 kuslota.
 - The e-paper partial waveform table is Waveshare's 1.54" V2 table, from their [e-Paper](https://github.com/waveshareteam/e-Paper) repository.
 - The ES8311 register sequence follows Espressif's `esp_codec_dev` driver, Apache License 2.0, Copyright 2023 Espressif Systems (Shanghai) CO LTD.
 - Text: [U8g2_for_Adafruit_GFX](https://github.com/olikraus/U8g2_for_Adafruit_GFX) (BSD 2-Clause) with its Helvetica (Latin-1) and WenQuanYi (GB2312, Chinese) fonts.

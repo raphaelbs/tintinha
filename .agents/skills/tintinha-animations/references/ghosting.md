@@ -1,6 +1,6 @@
 # Pulse balance and residual ink
 
-The current panel is the Waveshare ESP32-S3-ePaper-1.54 V2 with an SSD1681 controller. Read `motionScan`, `fastBegin`, `animateTransition` and `closeMenuDisplay` in `src/ui.cpp` alongside the independent model in `test/sim/GxEPD2_BW.h`.
+The current panel is the Waveshare ESP32-S3-ePaper-1.54 V2 with an SSD1681 controller. Read `Panel` in `lib/epaper154/src/epaper154.h`, which moves the ink, and `closeMenuDisplay` in `src/ui.cpp`, which decides when, alongside the independent model in `lib/epaper154/sim/GxEPD2_BW.h`.
 
 ## Localize the failure
 
@@ -45,8 +45,8 @@ On hardware, distinguish a brief flash that disappears from a faint mark that su
 
 ## Count pulses, poses and refreshes separately
 
-- `FRAMES_MOTION = 0` selects a single short scan in this driver. Six target poses can require another three settling scans and a final all-HOLD scan. A queued press can skip ahead. Keep the final HOLD and stop driving settled pixels.
-- A full black-to-white transition takes four short pulses, `PULSES` in `src/ui.cpp`. A video of a badge showed one pulse going about 80% of the way, two 95% and four all of it. With `p` outstanding, the pixel has received `4 - p` pulses. Reversing takes exactly that many back. After the first reverse pulse `3 - p` remain.
+- `epaper154::SHORT` selects a single short scan in this driver. Six target poses can require another three settling scans and a final all-HOLD scan. A queued press can skip ahead. Keep the final HOLD and stop driving settled pixels.
+- A full black-to-white transition takes four short pulses, `PULSES` in `epaper154.h`. A video of a badge showed one pulse going about 80% of the way, two 95% and four all of it. With `p` outstanding, the pixel has received `4 - p` pulses. Reversing takes exactly that many back. After the first reverse pulse `3 - p` remain.
 - For example, a pixel driven black once has three pulses pending. If the next pose wants white, send one white pulse and stop. Restarting a four-pulse countdown on each reversal accumulates an imbalance.
 - In `sendMasks` the black and white masks are mutually exclusive. Pixels with neither bit set hold. The host driver models each pixel independently on a scale of 0 to 8. Keep this oracle independent of the packed counter implementation.
 - For a closed cycle the sum of signed short pulses must be zero **per pixel**. A screen-wide sum can hide opposing errors. For an open transition compare the drive with the change between its endpoints. Keep normal list and full refreshes separate from short-scan measurements.
@@ -55,7 +55,7 @@ On hardware, distinguish a brief flash that disappears from a faint mark that su
 
 Use `dropGhosting` to check two complete rotations in both directions and a tap interrupted by a reverse hold. Inspect `board.scans` for target frames, `board.holds` for burst boundaries and `board.netDrive` for the signed balance. A new effect should cover both ordinary input and early termination.
 
-On exit, `closeMenuDisplay` turns the whole panel black once with `FRAMES_STATIC` and leaves it powered. Only pixels that were not black yet are driven. One that is black in both the menu and the status keeps the weaker drive of the menu, so look for a tone difference inside black areas on a badge. `render` then draws the status over the black with a second partial at the same strength, so the waveform table loads only once. The ink covers the drop column, the captions, list selections and the button labels alike, with animations on or off. If a full refresh is due after `CLEAN_AFTER` changes, the status uses it, still after the ink, because a full refresh alone once left the rim of the drop. Until v1.12.0 the exit swept just the icon column, powered the panel off and did two full refreshes, one of them only to blank it. The independent `checkMenuExit` verifies the black frame and the status after it. Exercise **Exit**, held Ploc, timeout and turning off **Animations** inside Settings.
+On exit, `closeMenuDisplay` turns the whole panel black once with `epaper154::WHOLE` and leaves it powered. Only pixels that were not black yet are driven. One that is black in both the menu and the status keeps the weaker drive of the menu, so look for a tone difference inside black areas on a badge. `render` then draws the status over the black with a second partial at the same strength, so the waveform table loads only once. The ink covers the drop column, the captions, list selections and the button labels alike, with animations on or off. If a full refresh is due after `CLEAN_AFTER` changes, the status uses it, still after the ink, because a full refresh alone once left the rim of the drop. Until v1.12.0 the exit swept just the icon column, powered the panel off and did two full refreshes, one of them only to blank it. The independent `checkMenuExit` verifies the black frame and the status after it. Exercise **Exit**, held Ploc, timeout and turning off **Animations** inside Settings.
 
 Inside the menu, `presentScreen` inks the panel when another screen replaces the current one or a long list wraps around, but not for a cursor step or when a click is waiting. After a carousel step, `cleanCarousel` blinks the panel once when the button labels leave. Do not ink only the pixels that moved: every old caption would show up again for a moment, like the v1.7.0 flash. `menuTraces` covers both. Avoid inking the whole panel on every step or unrelated status screens.
 
@@ -72,4 +72,4 @@ Keep the voltage settings and bounded cleanup policy intact when editing motion.
 
 ## Black that fades by itself
 
-The first power-up after a full refresh takes 30% (left) to 60% (right) of the ink from every black pixel that is not driven. It happens once and later updates do not make it worse. `seatInk` in `src/ui.cpp` drives all black pixels in the first update after a full refresh, and `State::looseInk` remembers it through deep sleep. The mock panel fails if an update forgets it. When text looks pale on a badge, check this before the waveform.
+The first power-up after a full refresh takes 30% (left) to 60% (right) of the ink from every black pixel that is not driven. It happens once and later updates do not make it worse. `Panel::seat` drives all black pixels in the first update after a full refresh, and `State::looseInk` remembers it through deep sleep. The mock panel fails if an update forgets it. When text looks pale on a badge, check this before the waveform.

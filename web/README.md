@@ -82,7 +82,7 @@ The inspector checks the mask-derived target against the firmware drawing. For a
 
 ### Where the ink comes from
 
-**Settings → Screen & sound → Test screen → Ink** draws patches after a known number of short pulses. We filmed it on one badge, at room temperature, and measured each patch against the paper around it.
+The model is in [`lib/epaper154/sim`](../lib/epaper154/README.md). **Settings → Screen & sound → Test screen → Ink** draws patches after a known number of short pulses. We filmed it on one badge, at room temperature, and measured each patch against the paper around it.
 
 | Short pulses in a row | White to black | Black to white |
 | ---: | ---: | ---: |

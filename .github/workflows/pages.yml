@@ -7,6 +7,7 @@ on:
     paths:
       - "web/**"
       - "test/**"
+      - "lib/epaper154/sim/**"
       - ".github/workflows/pages.yml"
       - "!**.md"
   workflow_run:
@@ -42,7 +43,7 @@ jobs:
           tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
           # A mixed push also starts Release. Wait for the successful
           # workflow_run instead of labelling new firmware with an old tag.
-          if ! git diff --quiet "$tag" HEAD -- src include lib tools art platformio.ini ':!*.md'; then
+          if ! git diff --quiet "$tag" HEAD -- src include lib tools art platformio.ini ':!lib/epaper154/sim' ':!lib/epaper154/example' ':!*.md'; then
             echo "Waiting for a matching firmware release"
             exit 0
           fi

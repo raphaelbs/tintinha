@@ -19,6 +19,8 @@ on:
       - ".impeccable/**"
       - "web/**"
       - "test/**"
+      - "lib/epaper154/sim/**"
+      - "lib/epaper154/example/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

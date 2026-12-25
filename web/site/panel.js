@@ -1,6 +1,6 @@
-// The worker sends the original GFX framebuffer and the drive levels from
-// test/sim/GxEPD2_BW.h. How the ink answers was measured on a video of a badge
-// running Settings > Screen & sound > Test screen > Ink: see web/README.md.
+// Paints the frames the worker sends. How ink looks comes with the panel's library,
+// in lib/epaper154/sim/ink.js, which build.sh puts next to this file.
+import { settle, brightness } from './ink.js';
 import { t } from './i18n.js';
 
 const $ = id => document.getElementById(id);
@@ -13,23 +13,12 @@ const history = [];
 let frozen, index, blink, paper = true;
 let ghost = Number($('ghost').value) / 25;  // 1 is what the video shows
 
-// What a pulse leaves of the way to black or to white, for a short one and for a
-// partial refresh, and the brightness of each amount of white ink on a screen.
-const REST = { black: [.2, .01], white: [.28, .02] };
-const shade = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** (1 / 2.2));
-
 // The 3D case shows this same canvas on its display.
 function painted() { screen.dispatchEvent(new Event('paint')); }
 
 function pixel(frame, i) {
-  // Adafruit stores the left pixel in the high bit. The driver counts low bit first.
-  const white = frame.bits[i >> 3] & (128 >> (i & 7));
-  if (!paper) return white ? 255 : 0;
-  const ink = frame.ink[i] / 65535, end = Number(!!white);
-  const settled = !frame.faded && (!frame.pulses || frame.pulses[i ^ 7] === 8 * end);
-  // Exaggerate only what is left once a pixel should have arrived.
-  const v = settled ? end + ghost * (ink - end) : ink;
-  return shade[Math.max(0, Math.min(255, Math.round(255 * v)))];
+  if (paper) return brightness(frame, i, ghost);
+  return frame.bits[i >> 3] & (128 >> (i & 7)) ? 255 : 0;
 }
 
 function paint() {
@@ -67,23 +56,7 @@ function paint() {
 export function capture(frame) {
   const prev = history.at(-1);
   frame.id = (prev?.id || 0) + 1;
-  // Each frame keeps its own ink, so the slider can go back to any of them.
-  frame.ink = new Uint16Array(40000);
-  for (let i = 0; i < 40000; i++) {
-    const mask = 128 >> (i & 7), white = frame.bits[i >> 3] & mask;
-    let ink = prev ? prev.ink[i] / 65535 : Number(!!white);
-    if (!prev || !frame.kind) ink = Number(!!white);  // a full refresh forgets everything
-    else {
-      const was = prev.pulses ? prev.pulses[i ^ 7] : prev.bits[i >> 3] & mask ? 8 : 0;
-      const now = frame.pulses ? frame.pulses[i ^ 7] : white ? 8 : 0;
-      const partial = Number(frame.kind === 1);
-      if (now < was) ink *= REST.black[partial];
-      else if (now > was) ink = 1 - (1 - ink) * REST.white[partial];
-      // More ink is lost toward the right edge.
-      else if (frame.faded && !white) ink = Math.max(ink, .13 + .0016 * (i % 200));
-    }
-    frame.ink[i] = 65535 * ink;
-  }
+  settle(frame, prev);
   history.push(frame);
   if (history.length > 200) history.shift();
   if (frozen) return;
