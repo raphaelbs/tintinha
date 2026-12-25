@@ -2,7 +2,7 @@
 
 Print a drop-shaped replacement for the white case on the **Waveshare ESP32-S3-ePaper-1.54 V2 without touch**. Everything inside the white case moves to the drop, so there is nothing else to buy. The rear 2 × 6 GPIO header sits flush with the back.
 
-[Turn it, open it and take it apart in 3D](https://raphaelbs.github.io/tintinha/simulator.html#3d) · [Ready to print on MakerWorld](https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) · [Printable files](stl/) · [Other backs](optional/) · [Fit tests](fit-test/) · [Guia em português](README.pt-BR.md)
+[Turn it, open it and take it apart in 3D](https://raphaelbs.github.io/tintinha/simulator.html#3d) · [Ready to print on MakerWorld](https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) · [All parts in one 3MF](gotinha.3mf) · [STL files](stl/) · [Other backs](optional/) · [Fit tests](fit-test/) · [Guia em português](README.pt-BR.md)
 
 ![Front and back of the black drop. The name tintinha is engraved above the display and a little bird hangs from its branch on the pocket clip](images/case.jpg)
 
@@ -29,7 +29,9 @@ Print a drop-shaped replacement for the white case on the **Waveshare ESP32-S3-e
 
 ## What you print
 
-Print one of each. Open the files in millimeters at 100% scale and keep their orientation. The design assumes a 0.4 mm nozzle.
+**Start with [gotinha.3mf](gotinha.3mf).** It has every part the right way up, on a 180 mm bed. Filament 1 is orange, 2 is black and 3 is black TPU. Print each filament on its own plate, with both buttons on the orange one. Otherwise the printer changes color on every layer. TPU also needs its own settings.
+
+The STL files have the same parts, one of each and in a single color. Open them in millimeters at 100% scale and keep their orientation. The design assumes a 0.4 mm nozzle.
 
 | Part | Suggested material | Notes |
 | --- | --- | --- |
@@ -37,8 +39,8 @@ Print one of each. Open the files in millimeters at 100% scale and keep their or
 | [02 Back cover](stl/02-back-cover.stl) | Black PETG | Four side springs take up the play between your two prints |
 | [03 Pocket clip](stl/03-pocket-clip.stl) | Black PETG | The screw bar is the bird's branch. It hangs upside down until you turn the badge over |
 | [04 Scarf](stl/04-scarf.stl) | Orange PETG or colored PLA | Smooth face down, both pins up |
-| [05 Plic (BOOT)](stl/05-Plic.stl) and its [black drop](stl/05-Plic-black.stl) | Orange and black PETG | A falling drop, closer to the card slot |
-| [06 Ploc (PWR)](stl/06-Ploc.stl) and its [black drop](stl/06-Ploc-black.stl) | Orange and black PETG | The drop landing in water, closer to USB-C |
+| [05 Plic (BOOT)](stl/05-Plic.stl) | Orange and black PETG | A falling drop, closer to the card slot |
+| [06 Ploc (PWR)](stl/06-Ploc.stl) | Orange and black PETG | The drop landing in water, closer to USB-C |
 | [07 USB-C plug](stl/07-USB-C-plug-TPU.stl) | Black TPU | Optional. Its strap bends sideways inside the shell |
 | [08 microSD plug](stl/08-microSD-plug-TPU.stl) | Black TPU | Optional. Its strap goes in straight |
 
@@ -48,9 +50,9 @@ In the slicer preview, check that the letters, the bird and the four slots besid
 
 **The buttons with symbols are new.** Their fit has only been checked in the CAD model, against the R3.3 shell in the photos.
 
-**The symbols are a second color.** Open the two files of a button together, as parts of a single object, so they keep their positions. Give orange to the button and black to the drop. Only the first three layers have both colors, and the symbol ends up level with the button. With a single color, print just the orange file. The symbol is then engraved 0.6 mm deep.
+**The symbols are a second color.** In the 3MF, each button is one piece with an orange and a black part. Only the first three layers have both colors, and the symbol ends up level with the button. To replace just the buttons, print [buttons.3mf](buttons.3mf). In the STL files the symbol is engraved 0.6 mm deep, for a single color.
 
-**Print the buttons with their symbols on the bed**, without supports, at 0.2 mm layers. If a button comes loose, add a brim. They have 0.28 mm of vertical play in the opening. If they still rattle, try the [snug Plic](optional/05-Plic-snug.stl) ([black](optional/05-Plic-snug-black.stl)) and [snug Ploc](optional/06-Ploc-snug.stl) ([black](optional/06-Ploc-snug-black.stl)), with 0.16 mm. Both pairs fit an R3.3 front shell you already printed.
+**Print the buttons with their symbols on the bed**, without supports, at 0.2 mm layers. If a button comes loose, add a brim. They have 0.28 mm of vertical play in the opening. If they still rattle, try the [snug pair](optional/buttons-snug.3mf), with 0.16 mm. It also comes as STL files for [Plic](optional/05-Plic-snug.stl) and [Ploc](optional/06-Ploc-snug.stl). Both pairs fit an R3.3 front shell you already printed.
 
 **Prefer a smooth back?** Replace 02 and 03 with [02B, held by the two short screws](optional/02B-screw-on-cover.stl), or [02C, a snap-fit cover without screws](optional/02C-snap-fit-cover.stl). Both have the bird and fit the same front shell. There is also a [plain clip](optional/03-plain-clip.stl) without the drawing.
 

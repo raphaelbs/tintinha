@@ -2,7 +2,7 @@
 
 Uma capinha em forma de gota para substituir a caixa branca da **Waveshare ESP32-S3-ePaper-1.54 V2 sem toque**. Tudo que vem dentro da caixa branca passa para a gota. Você não precisa comprar mais nada. O conector GPIO 2 × 6 fica rente às costas.
 
-[Girar, abrir e desmontar em 3D](https://raphaelbs.github.io/tintinha/simulator.html#3d) · [Pronta para imprimir no MakerWorld](https://makerworld.com/pt/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) · [Arquivos para imprimir](stl/) · [Outras tampas](optional/) · [Testes de encaixe](fit-test/) · [Guide in English](README.md)
+[Girar, abrir e desmontar em 3D](https://raphaelbs.github.io/tintinha/simulator.html#3d) · [Pronta para imprimir no MakerWorld](https://makerworld.com/pt/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) · [Todas as peças em um 3MF](gotinha.3mf) · [Arquivos STL](stl/) · [Outras tampas](optional/) · [Testes de encaixe](fit-test/) · [Guide in English](README.md)
 
 ![Frente e costas da gota preta, com o nome tintinha gravado acima da tela e um passarinho pendurado no galho do clipe](images/case.jpg)
 
@@ -29,7 +29,9 @@ Uma capinha em forma de gota para substituir a caixa branca da **Waveshare ESP32
 
 ## O que você imprime
 
-Imprima uma peça de cada. Abra em milímetros, com escala de 100%, e mantenha a orientação. O projeto usa bico de 0,4 mm.
+**Comece pelo [gotinha.3mf](gotinha.3mf).** Ele traz todas as peças na posição certa, em uma mesa de 180 mm. O filamento 1 é laranja, o 2 é preto e o 3 é TPU preto. Imprima cada filamento em uma mesa separada, com os dois botões junto do laranja. Senão a impressora troca de cor em todas as camadas. O TPU também precisa de ajustes próprios.
+
+Os arquivos STL trazem as mesmas peças, uma de cada e em uma cor só. Abra em milímetros, com escala de 100%, e mantenha a orientação. O projeto usa bico de 0,4 mm.
 
 | Peça | Material sugerido | Observações |
 | --- | --- | --- |
@@ -37,8 +39,8 @@ Imprima uma peça de cada. Abra em milímetros, com escala de 100%, e mantenha a
 | [02 Tampa](stl/02-back-cover.stl) | PETG preto | Quatro molas laterais tiram a folga entre as duas peças |
 | [03 Clipe](stl/03-pocket-clip.stl) | PETG preto | A barra dos parafusos é o galho do passarinho. Ele aparece em pé quando você vira o aparelho |
 | [04 Bandana](stl/04-scarf.stl) | PETG laranja ou PLA colorido | Face lisa para baixo, pinos para cima |
-| [05 Plic (BOOT)](stl/05-Plic.stl) e a [gota preta](stl/05-Plic-black.stl) | PETG laranja e preto | Gota caindo, mais perto do cartão |
-| [06 Ploc (PWR)](stl/06-Ploc.stl) e a [gota preta](stl/06-Ploc-black.stl) | PETG laranja e preto | Gota batendo na água, mais perto da USB-C |
+| [05 Plic (BOOT)](stl/05-Plic.stl) | PETG laranja e preto | Gota caindo, mais perto do cartão |
+| [06 Ploc (PWR)](stl/06-Ploc.stl) | PETG laranja e preto | Gota batendo na água, mais perto da USB-C |
 | [07 Tampinha da USB-C](stl/07-USB-C-plug-TPU.stl) | TPU preto | Opcional. A tirinha dobra para o lado dentro da frente |
 | [08 Tampinha do microSD](stl/08-microSD-plug-TPU.stl) | TPU preto | Opcional. A tirinha entra reta |
 
@@ -48,9 +50,9 @@ Na prévia do fatiador, confira se as letras, o passarinho e as quatro fendas da
 
 **Os botões com desenho são novos.** O encaixe deles só foi conferido no modelo CAD, com a frente R3.3 das fotos.
 
-**O desenho é uma segunda cor.** Abra os dois arquivos de cada botão juntos, como partes de um objeto só, para manter a posição. Use laranja no botão e preto na gota. Só as três primeiras camadas têm as duas cores, e o desenho fica rente ao botão. Com uma cor só, imprima apenas o arquivo laranja. O desenho fica gravado com 0,6 mm de fundo.
+**O desenho é uma segunda cor.** No 3MF, cada botão é uma peça só, com uma parte laranja e outra preta. Só as três primeiras camadas têm as duas cores, e o desenho fica rente ao botão. Para trocar só os botões, imprima o [buttons.3mf](buttons.3mf). Nos arquivos STL, o desenho fica gravado com 0,6 mm de fundo, para uma cor só.
 
-**Imprima os botões com o desenho virado para a mesa**, sem suporte e com camadas de 0,2 mm. Se algum soltar, use uma aba (brim). A folga vertical na abertura é de 0,28 mm. Se ainda balançarem, teste o [Plic justo](optional/05-Plic-snug.stl) ([preto](optional/05-Plic-snug-black.stl)) e o [Ploc justo](optional/06-Ploc-snug.stl) ([preto](optional/06-Ploc-snug-black.stl)), com 0,16 mm. Os dois pares cabem na frente R3.3 que você já imprimiu.
+**Imprima os botões com o desenho virado para a mesa**, sem suporte e com camadas de 0,2 mm. Se algum soltar, use uma aba (brim). A folga vertical na abertura é de 0,28 mm. Se ainda balançarem, teste o [par justo](optional/buttons-snug.3mf), com 0,16 mm. Ele também vem em STL, [Plic](optional/05-Plic-snug.stl) e [Ploc](optional/06-Ploc-snug.stl). Os dois pares cabem na frente R3.3 que você já imprimiu.
 
 **Prefere as costas lisas?** Troque 02 e 03 pela [02B, presa pelos dois parafusos curtos](optional/02B-screw-on-cover.stl), ou pela [02C, de encaixe e sem parafusos](optional/02C-snap-fit-cover.stl). As duas têm o passarinho e servem na mesma frente. Há também um [clipe liso](optional/03-plain-clip.stl), sem o desenho.
 

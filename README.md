@@ -167,7 +167,7 @@ The black drop in the [simulator](https://raphaelbs.github.io/tintinha/simulator
 
 [**See it in 3D**](https://raphaelbs.github.io/tintinha/simulator.html#3d) and turn the case, open the back, take it apart or watch the same parts move from the white case to the drop. The display keeps running the firmware.
 
-The [MakerWorld page](https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) has a 3MF file that is ready to print. To print from the separate files, start with the [small fit tests](docs/case/fit-test/), then print the [STL files](docs/case/stl/) and follow the [assembly guide](docs/case/). It also covers two [backs without a clip](docs/case/optional/). The battery has to sit between the GPIO header and the buttons, so [check yours](docs/case/README.md#check-your-battery) first. This revision has been printed and assembled, as in the photos.
+The [MakerWorld page](https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) has a 3MF file that is ready to print. To print from this repository, start with the [small fit tests](docs/case/fit-test/), then print [gotinha.3mf](docs/case/gotinha.3mf) or the [STL files](docs/case/stl/) and follow the [assembly guide](docs/case/). It also covers two [backs without a clip](docs/case/optional/). The battery has to sit between the GPIO header and the buttons, so [check yours](docs/case/README.md#check-your-battery) first. This revision has been printed and assembled, as in the photos.
 
 [Guia de montagem em português](docs/case/README.pt-BR.md) · [Capinha no MakerWorld](https://makerworld.com/pt/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606)
 
