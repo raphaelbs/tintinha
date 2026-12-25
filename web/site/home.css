@@ -76,7 +76,7 @@ h1, .clock { transition: opacity .3s; }
   z-index: 1;
   left: 0;
   top: 0;
-  max-width: 270px;
+  max-width: 310px;
   padding: 16px 20px 18px;
   color: #1c2733;
   font: 27px/1.08 Tiny5, Figtree, sans-serif;

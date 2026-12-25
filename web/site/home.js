@@ -12,14 +12,14 @@ const lerp = (from, to, k) => from + (to - from) * k;
 
 // view: camera angles in degrees, millimeters that fit the height, camera height.
 const day = [
-  { time: 585, shot: 'morning', say: 'Hi! I’m Tintinha.', view: [18, 82, 75, 0], sky: 'dawn', sun: [.1, .56] },
-  { time: 590, shot: 'reminder', say: 'Psst! Meeting in 10 minutes.', view: [6, 88, 48, -5], sky: 'dawn', sun: [.17, .5] },
-  { time: 605, shot: 'meeting', say: 'Not now, I’m on a call.', view: [-16, 84, 49, -5], sky: 'noon', sun: [.26, .4] },
-  { time: 608, shot: 'meeting', then: 'over', say: 'Done early? Press Ploc.', view: [48, 80, 47, -12], sky: 'noon', sun: [.3, .36] },
-  { time: 870, shot: 'free', say: 'Free afternoon! Enjoy it.', view: [14, 86, 49, -5], sky: 'dusk', sun: [.78, .5] },
-  { time: 1395, shot: 'night', say: 'Zzz...', view: [20, 82, 75, 0], sky: 'night' },
+  { time: 585, shot: 'morning', say: 'Hi! I’m Tintinha. I help you never miss a meeting.', view: [18, 82, 75, 0], sky: 'dawn', sun: [.1, .56] },
+  { time: 590, shot: 'reminder', say: 'Psst! Your meeting starts in 10 minutes.', view: [6, 88, 48, -5], sky: 'dawn', sun: [.17, .5] },
+  { time: 605, shot: 'meeting', say: 'Your meeting has started. Anyone passing by can see that you’re busy.', view: [-16, 84, 49, -5], sky: 'noon', sun: [.26, .4] },
+  { time: 608, shot: 'meeting', then: 'over', say: 'Did the meeting end early? Press Ploc and I’ll show that you’re free.', view: [48, 80, 47, -12], sky: 'noon', sun: [.3, .36] },
+  { time: 870, shot: 'free', say: 'You have no more meetings this afternoon. Enjoy it!', view: [14, 86, 49, -5], sky: 'dusk', sun: [.78, .5] },
+  { time: 1395, shot: 'night', say: 'It’s late, so I’m going to sleep too. See you tomorrow!', view: [20, 82, 75, 0], sky: 'night' },
 ];
-const seconds = 4.4;
+const seconds = 6.5;  // time to read the longest balloon
 // at: the point each name is tied to, in the axes of the case CAD.
 const spots = [
   { name: 'The screen', at: [-13.5, 34, 4.6], side: -1, lift: -.05, view: [6, 87, 46, -4], shot: 'morning', say: 'No glare, always in sight.' },
