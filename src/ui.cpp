@@ -1243,3 +1243,4 @@ void drawUpdateFailed() {
 }
 
 #include "paneltest.h"
+#include "paneltour.h"

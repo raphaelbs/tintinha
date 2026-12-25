@@ -1,4 +1,4 @@
-// A short show for a camera, from Settings > Screen & sound > Test screen.
+// Patches for a camera, from Settings > Screen & sound > Test screen > Ink.
 // Included by ui.cpp. A video of it tells how dark the ink really gets after a
 // number of short pulses, and what each update leaves behind. The simulator can
 // then be tuned to the panel instead of assuming that eight pulses are even steps.
@@ -25,6 +25,15 @@ static bool hold(uint32_t ms) {
   return !leave();
 }
 
+// A quick tap can end before the panel is done. Listen while it works.
+static void refresh() {
+  display.epd2.setBusyCallback(watchMenuKeys);
+  const uint32_t t0 = millis();
+  fullRefresh();
+  fullMs = millis() - t0;
+  display.epd2.setBusyCallback(nullptr);
+}
+
 static void page(int step, const char *what, const uint8_t *numbers, bool black) {
   compose([&] {
     display.fillScreen(WHT);
@@ -43,9 +52,7 @@ static void page(int step, const char *what, const uint8_t *numbers, bool black)
       if (black) display.fillRect(left(i), top(i), SIZE, SIZE, BLK);
     }
   });
-  const uint32_t t0 = millis();
-  fullRefresh();
-  fullMs = millis() - t0;
+  refresh();
 }
 
 using Pattern = std::function<bool(int x, int y)>;
@@ -64,6 +71,7 @@ static void clearMasks() {
 }
 
 static void scan(uint8_t frames) {
+  display.epd2.setBusyCallback(watchMenuKeys);
   fastBegin(frames);
   // Leave the border alone. It also tells the simulated panel that these scans
   // stop halfway on purpose.
@@ -71,6 +79,7 @@ static void scan(uint8_t frames) {
   const uint32_t t0 = millis();
   sendMasks();
   (frames == FRAMES_MOTION ? pulseMs : staticMs) = millis() - t0;
+  display.epd2.setBusyCallback(nullptr);
   clearMasks();
 }
 
@@ -125,21 +134,25 @@ static bool details(int step) {
   return hold(4000);
 }
 
-static void results() {
-  char lines[3][40];
-  snprintf(lines[0], sizeof lines[0], "Full: %lu ms", (unsigned long)fullMs);
-  snprintf(lines[1], sizeof lines[1], "Partial (P): %lu ms", (unsigned long)staticMs);
-  snprintf(lines[2], sizeof lines[2], "Pulse: %lu ms", (unsigned long)pulseMs);
+static void showResults(const char lines[][40], int n) {
   compose([&] {
     display.fillScreen(WHT);
     drawHeader(tr(S_TEST_SCREEN));
     textColor(BLK);
     useFont(Font::Regular);
-    for (int i = 0; i < 3; ++i) { at(8, 60 + 26 * i); put(lines[i]); }
-    at(8, 160);
+    for (int i = 0; i < n; ++i) { at(8, 52 + 26 * i); put(lines[i]); }
+    at(8, 170);
     put(tr(S_PRESS_ANY));
   });
   fullRefresh();
+}
+
+static void results() {
+  char lines[3][40];
+  snprintf(lines[0], sizeof lines[0], "Full: %lu ms", (unsigned long)fullMs);
+  snprintf(lines[1], sizeof lines[1], "Partial (P): %lu ms", (unsigned long)staticMs);
+  snprintf(lines[2], sizeof lines[2], "Pulse: %lu ms", (unsigned long)pulseMs);
+  showResults(lines, 3);
 }
 }  // namespace paneltest
 

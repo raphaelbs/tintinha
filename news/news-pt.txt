@@ -1,3 +1,5 @@
+1.17.0
+Teste a tela em vídeo
 1.16.0
 O texto não desbota mais
 Animações do menu mais rápidas

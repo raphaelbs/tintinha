@@ -1,6 +1,6 @@
 // The worker sends the original GFX framebuffer and the drive levels from
 // test/sim/GxEPD2_BW.h. How the ink answers was measured on a video of a badge
-// running Settings > Screen & sound > Test screen: see web/README.md.
+// running Settings > Screen & sound > Test screen > Ink: see web/README.md.
 import { t } from './i18n.js';
 
 const $ = id => document.getElementById(id);

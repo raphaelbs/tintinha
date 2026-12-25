@@ -110,6 +110,7 @@ static void wake(uint32_t time, int pin = alarm, std::vector<Press> presses = {}
   board.wake = pin < 0 ? 0 : 1ULL << pin;
   board.presses = presses;
   board.frames.clear();
+  board.shownAt.clear();
   board.scans.clear();
   board.netDrive.fill(0);
   board.holds.clear();
@@ -164,7 +165,9 @@ struct Buttons {
   }
   void up() { presses.push_back({plic, t, 700}); t += 1000; }
   void select() { presses.push_back({ploc, t}); t += 500; }
-  void back() { presses.push_back({ploc, t, 700}); t += 1000; }
+  void back(int n = 1) {
+    while (n-- > 0) { presses.push_back({ploc, t, 700}); t += 1000; }
+  }
   void settings() { down(2); select(); }
   void tones() { settings(); down(3); select(); }
 };
@@ -2031,10 +2034,12 @@ static void panelTest() {
   };
   Buttons b;
   b.settings(); b.down(4); b.select(); b.down(6); b.select();
+  const auto choice = b;  // real screens or ink
+  b.down(); b.select();
   const auto opened = b;
   b.select();
   b.t += 3500; b.presses.push_back({plic, b.t}); b.t += 1500;  // stop during the first greys
-  b.back(); b.back(); b.back();
+  b.back(4);
   wake(start - 1100, plic, b.presses);
   assert(board.rawScans == 13 && sameAboveTimeline(board.panel, sleeping));
   for (int i = 0; i < 12; ++i) {
@@ -2046,7 +2051,7 @@ static void panelTest() {
   b = opened;
   b.select();
   b.t = 80000;
-  b.select(); b.back(); b.back(); b.back();
+  b.select(); b.back(4);
   wake(start - 900, plic, b.presses);
   assert(board.rawScans == 3 * 13 + 24 + 192 + 9 && sameAboveTimeline(board.panel, sleeping));
   assert(ink(8, 40) == 4 && ink(9, 40) == 8 && ink(160, 60) == 4 && ink(160, 110) == 0 && ink(160, 160) == 0);
@@ -2054,9 +2059,41 @@ static void panelTest() {
   board.rawScans = 0;
   b = opened;
   b.down();  // Plic leaves the instructions
-  b.back(); b.back(); b.back();
+  b.back(4);
   wake(start - 800, plic, b.presses);
   assert(!board.rawScans && sameAboveTimeline(board.panel, sleeping));
+
+  // The real screens. Whatever stays up for a while goes out with the time it
+  // stays, which is what tools/panel_video.py looks for in a video.
+  b = choice;
+  b.select(); b.select();
+  b.t = 80000;
+  b.select(); b.back(4);
+  const Settings settings = cfg;
+  wake(start - 780, plic, b.presses);
+  assert(board.rawScans == 1 && cfg.motion == settings.motion && cfg.weatherEnabled == settings.weatherEnabled);
+  std::ofstream list;
+  if (output) list.open(std::string(output) + "/tour.txt");
+  int shown = 0;
+  bool touring = false;
+  for (size_t i = 0; i + 1 < board.frames.size(); ++i) {
+    const Frame &f = board.frames[i];
+    const uint32_t ms = board.shownAt[i + 1] - board.shownAt[i];
+    touring |= !lit(f, 5, 5) && !lit(f, 5, 195) && !lit(f, 195, 195) && !lit(f, 195, 5);  // the marks
+    if (!touring || ms < 1400) continue;
+    const std::string name = "tour-" + std::to_string(shown++);
+    capture(name, f);
+    if (output) list << name << ' ' << board.shownAt[i] << ' ' << ms << '\n';
+  }
+  list.close();
+  assert(sameAboveTimeline(board.panel, sleeping));
+  board.rawScans = 0;
+  b = choice;
+  b.select(); b.select();
+  b.t += 20000; b.down();  // stop in the middle of the menu
+  b.back(4);
+  wake(start - 760, plic, b.presses);
+  assert(sameAboveTimeline(board.panel, sleeping));
   puts("PASS  screen test for a camera, its greys, stopping halfway and leaving before it starts");
 }
 

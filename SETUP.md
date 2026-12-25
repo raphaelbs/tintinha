@@ -128,7 +128,8 @@ Choose **Both**, **Percentage** or **Icon** under **Settings → Screen & sound 
 | Settings → Screen & sound → Language | English, Português (Brasil), Español, Français, Deutsch or 中文. Changes the badge's screens and the phone setup page |
 | Settings → Screen & sound → Animations | Tap Ploc to turn fast menu and manual sync animations on or off. The 3D drop layout stays the same. |
 | Settings → Screen & sound → Battery | Tap Ploc to cycle through Both (default), Percentage and Icon. The choice applies throughout the badge. |
-| Settings → Screen & sound → Test screen | A one-minute show for a camera. It draws patches after a known number of short pulses, what repeated updates leave behind, fine details and the time each update takes. Use the video to tune the simulator to a real panel. Any button stops it. |
+| Settings → Screen & sound → Test screen → Real screens | A show for a camera, a little over a minute long. The badge goes through its menu, a list and the status by itself, always with the same content and pauses and nothing from your calendar. [Compare two videos](web/README.md#compare-two-videos) to see what a new version changed. Any button stops it. |
+| Settings → Screen & sound → Test screen → Ink | Another show, with patches after a known number of short pulses, what repeated updates leave behind, fine details and the time each update takes. Use it to tune the simulator to a real panel. |
 | Settings → Weather | Enable weather, see the city, correct it by QR code, locate by IP, refresh the forecast or view sources |
 | Updates → Automatic | Allow a daily automatic installation after a background sync. Battery and meeting conditions apply. |
 | Updates → Check now | Look for a newer firmware right away and offer to install it |

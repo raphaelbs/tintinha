@@ -1,3 +1,5 @@
+1.17.0
+Display per Video testen
 1.16.0
 Text verblasst nicht mehr
 Schnellere Menü-Animationen

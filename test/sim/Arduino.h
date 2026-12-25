@@ -96,6 +96,7 @@ struct Device {
   int inks = 0;  // whole-panel black passes, kept out of `frames`
   Frame panel{};
   std::vector<Frame> frames;
+  std::vector<uint32_t> shownAt;  // when each frame was complete
   std::vector<Frame> scans;  // individual drives, before the final HOLD
   std::array<int16_t, 40000> netDrive{};
   Frame drivenBlack{}, drivenWhite{};  // every pixel pushed each way in the last burst

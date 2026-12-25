@@ -1,3 +1,5 @@
+1.17.0
+Teste l'écran en vidéo
 1.16.0
 Le texte ne pâlit plus
 Menu animé plus rapide

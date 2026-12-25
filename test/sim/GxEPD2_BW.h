@@ -79,6 +79,7 @@ struct GxEPD2_154_D67 {
     rawInk = true;
     for (size_t i = 0; i < panel.size(); i++) panel[i] = (panel[i] & ~black[i]) | white[i];
     ++sim::board.rawScans;
+    show();
     sim::board.levels.assign(level, level + sizeof level);
 #ifdef __EMSCRIPTEN__
     sim::web::frame((motion ? 2 : 1) | (loose ? sim::web::FADED : 0), panel.data(), level);
@@ -138,6 +139,7 @@ struct GxEPD2_154_D67 {
       sim::board.scans.clear();
       sim::board.holds.clear();
       sim::board.frames.clear();
+      sim::board.shownAt.clear();
     }
 #endif
     if (motion && any) {
@@ -151,7 +153,11 @@ struct GxEPD2_154_D67 {
       sim::board.holds.push_back(sim::board.scans.size());
     }
     if (std::all_of(panel.begin(), panel.end(), [](uint8_t b) { return !b; })) sim::board.inks++;
-    else sim::board.frames.push_back(panel);
+    else show();
+  }
+  static void show() {
+    sim::board.frames.push_back(sim::board.panel);
+    sim::board.shownAt.push_back(sim::board.ms);
   }
 };
 
@@ -181,7 +187,7 @@ struct GxEPD2_BW : Adafruit_GFX {
 #endif
     epd2.waitMs(sim::board.fullRefreshMs);
     memcpy(sim::board.panel.data(), _buffer, sizeof _buffer);
-    sim::board.frames.push_back(sim::board.panel);
+    epd2.show();
   }
   void drawPixel(int16_t x, int16_t y, uint16_t c) override {
     if (x < 0 || y < 0 || x >= 200 || y >= H) return;

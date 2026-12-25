@@ -417,14 +417,22 @@ static bool toneSettings() {
   }, [](int c) { return pickTone(c == 0 ? Chime::Reminder : Chime::Meeting); });
 }
 
-static bool screenTest() {
+static bool filmTest(bool (*show)(bool (*)())) {
   const char *lines[] = {tr(S_FILM_1), tr(S_FILM_2), tr(S_FILM_3), "", tr(S_FILM_KEYS)};
   drawLines(tr(S_TEST_SCREEN), lines, 5, false);
   const Key k = waitKey();
   if (k != Key::Select) return k == Key::None;
-  const bool done = testPanel([] { return digitalRead(PIN_PLIC) == LOW || digitalRead(PIN_PLOC) == LOW; });
+  const bool done = show(pollMenuPress);  // also a tap that ended while the panel was busy
   waitRelease();
   return done && waitKey() == Key::None;
+}
+
+static bool screenTest() {
+  return settingsGroup(S_TEST_SCREEN, [](Row *rows) {
+    setRow(rows[0], tr(S_TEST_TOUR));
+    setRow(rows[1], tr(S_TEST_INK));
+    return 2;
+  }, [](int c) { return filmTest(c ? testPanel : tourPanel); });
 }
 
 static bool screenSettings() {

@@ -64,6 +64,8 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(SILENT,        "Silent", "Silencioso", "Silencio", "Silencieux", "Lautlos", "静音") \
   X(ANIMATIONS,    "Animations", "Animações", "Animaciones", "Animations", "Animationen", "动画") \
   X(TEST_SCREEN,   "Test screen", "Testar tela", "Probar pantalla", "Tester l'écran", "Display testen", "测试屏幕") \
+  X(TEST_TOUR,     "Real screens", "Telas reais", "Pantallas reales", "Vrais écrans", "Echte Ansichten", "实际界面") \
+  X(TEST_INK,      "Ink", "Tinta", "Tinta", "Encre", "Tinte", "墨水") \
   X(FILM_1,        "Film the screen up close.", "Filme a tela bem de perto.", "Graba la pantalla de cerca.", "Filme l'écran de très près.", "Display nah filmen.", "近距离拍摄屏幕。") \
   X(FILM_2,        "Hold still, no flash.", "Sem mexer e sem flash.", "Sin moverte y sin flash.", "Sans bouger, sans flash.", "Ruhig halten, kein Blitz.", "保持不动，关闭闪光灯。") \
   X(FILM_3,        "It takes a minute.", "Leva um minuto.", "Tarda un minuto.", "Cela dure une minute.", "Dauert eine Minute.", "约需一分钟。") \

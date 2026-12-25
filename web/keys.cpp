@@ -130,3 +130,9 @@ WRAP_BOOL("_Z9testPanelPFbvE", panel, (bool (*cancelled)()), (cancelled)) {
   any("Back");
   return done;
 }
+WRAP_BOOL("_Z9tourPanelPFbvE", tour, (bool (*cancelled)()), (cancelled)) {
+  any("Cancel");
+  const bool done = real_tour(cancelled);
+  any("Back");
+  return done;
+}

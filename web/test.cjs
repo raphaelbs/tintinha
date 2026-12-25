@@ -470,14 +470,21 @@ async function visit(browser, url) {
 
   await preset('morning');
   await press('bbbpbbbbpbbbbbb', 'Next', 'Select');  // Settings > Screen & sound > Test screen
-  await press('p', 'Back', 'Start');
+  await press('p', 'Next', 'Select');      // real screens or ink
+  await press('bp', 'Back', 'Start');
   await press('p', 'Cancel', 'Cancel');
   const pulses = await p.evaluate(() => log.frames.length);
   await p.waitForFunction(n => log.frames.length >= n + 13, pulses);
   await press('b', 'Next', 'Select');      // any button stops it
-  await press('PPP', 'Menu', 'Sync');
+  await press('B', 'Next', 'Select');
+  await press('p', 'Back', 'Start');
+  await press('p', 'Cancel', 'Cancel');
+  const screens = await p.evaluate(() => log.frames.length);
+  await p.waitForFunction(n => log.frames.length >= n + 2, screens);  // as far as the second part
+  await press('p', 'Next', 'Select');
+  await press('PPPP', 'Menu', 'Sync');
   await check();
-  console.log('PASS screen test starts, draws its first patches and stops on a button');
+  console.log('PASS both screen tests start, draw and stop on a button');
 
   await preset('offline');
   await press('p', 'Menu', 'Wi-Fi');       // the sync fails and Ploc becomes the shortcut

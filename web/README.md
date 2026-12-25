@@ -82,7 +82,7 @@ The inspector checks the mask-derived target against the firmware drawing. For a
 
 ### Where the ink comes from
 
-**Settings → Screen & sound → Test screen** draws patches after a known number of short pulses. We filmed it on one badge, at room temperature, and measured each patch against the paper around it.
+**Settings → Screen & sound → Test screen → Ink** draws patches after a known number of short pulses. We filmed it on one badge, at room temperature, and measured each patch against the paper around it.
 
 | Short pulses in a row | White to black | Black to white |
 | ---: | ---: | ---: |
@@ -95,6 +95,18 @@ The inspector checks the mask-derived target against the firmware drawing. For a
 - The first power-up after a full refresh took 30% of the ink from black pixels at the left edge and 60% at the right, if nothing drove them. The firmware now drives them again, and the simulated panel fails if it doesn't.
 
 This is one panel, one temperature and a phone camera. Cold slows the ink down. Film another badge before trusting small differences.
+### Compare two videos
+
+**Test screen → Real screens** shows the same content with the same pauses on every badge and in every version, so two videos of it can be measured against each other.
+
+```bash
+bash test/simulate.sh /tmp/screens pt   # in the language of the badge
+python3 tools/panel_video.py video.mp4 /tmp/screens --frame 4 --out /tmp/new   # read the four corner marks from the picture
+python3 tools/panel_video.py video.mp4 /tmp/screens --corners 172,350 583,326 606,759 147,744 --out /tmp/new --against /tmp/old
+```
+
+It finds each screen in the video, evens out the light and prints how dark the ink is and how much trace is left. `sheet.png` puts the simulator, the old video and the new one side by side. Part 1 fades on purpose, the way it did before v1.16.0, so every video has its own reference. Keep the phone still, close and without flash. Two simulated videos with different noise agreed within one point. Real cameras have not been compared yet.
+
 ## Build and test locally
 
 Use Bash, Python 3, PlatformIO, GCC, G++, Node.js 22 and an activated [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) at version 7.0.5. Run from a clone with its release tags. The commands below use the same version for both simulations and keep dependencies and outputs under `.pio`.

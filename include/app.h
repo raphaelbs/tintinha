@@ -271,6 +271,7 @@ extern bool uiSyncing;   // sync takes priority in the speech bubble
 extern bool uiKnown;     // the frame buffer is what the panel shows, until deep sleep
 extern bool uiTapped;    // this sync answers a tap, so show what the buttons do
 bool testPanel(bool (*cancelled)());  // patches for a camera, paneltest.h
+bool tourPanel(bool (*cancelled)());  // the real screens for a camera, paneltour.h
 void hideMenuKeys();     // slide the button icons off a menu screen
 
 // ---------------------------------------------------------------- menu (menu.cpp)
