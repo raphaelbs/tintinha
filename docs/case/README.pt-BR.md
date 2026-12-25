@@ -29,7 +29,18 @@ Uma capinha em forma de gota para substituir a caixa branca da **Waveshare ESP32
 
 ## O que você imprime
 
-**Comece pelo [gotinha.3mf](gotinha.3mf).** Ele traz todas as peças na posição certa, em uma mesa de 180 mm. O filamento 1 é laranja, o 2 é preto e o 3 é TPU preto. Imprima cada filamento em uma mesa separada, com os dois botões junto do laranja. Senão a impressora troca de cor em todas as camadas. O TPU também precisa de ajustes próprios.
+**Comece pelo [gotinha.3mf](gotinha.3mf),** um projeto do Bambu Studio para a A1 mini. As três primeiras mesas são a capinha, uma para cada material:
+
+| Mesa | O que tem |
+| --- | --- |
+| 1. Black | Frente, tampa e clipe em preto |
+| 2. Orange | Bandana e os dois botões, com a gota preta |
+| 3. Black TPU | As duas tampinhas |
+| 4. Other backs | Tampas 02B e 02C e o clipe liso |
+| 5. Snug buttons | Os mesmos botões com menos folga |
+| 6. Fit tests | As três amostras |
+
+Escolha os seus filamentos e a sua impressora antes de fatiar. Os arquivos STL abaixo servem em qualquer fatiador.
 
 Os arquivos STL trazem as mesmas peças, uma de cada e em uma cor só. Abra em milímetros, com escala de 100%, e mantenha a orientação. O projeto usa bico de 0,4 mm.
 
@@ -48,11 +59,11 @@ Na prévia do fatiador, confira se as letras, o passarinho e as quatro fendas da
 
 **Peças de uma capinha antiga não encaixam nesta.** Imprima 01, 02 e 03 juntas.
 
-**Os botões com desenho são novos.** O encaixe deles só foi conferido no modelo CAD, com a frente R3.3 das fotos.
+**Os botões com desenho e a parede atrás do alto-falante são novos.** Eles só foram conferidos no modelo CAD. As fotos mostram a R3.3, em que dois clipes finos seguravam o alto-falante. Eles quebraram, então a frente agora tem uma parede inteira ali. As outras peças servem nas duas frentes.
 
-**O desenho é uma segunda cor.** No 3MF, cada botão é uma peça só, com uma parte laranja e outra preta. Só as três primeiras camadas têm as duas cores, e o desenho fica rente ao botão. Para trocar só os botões, imprima o [buttons.3mf](buttons.3mf). Nos arquivos STL, o desenho fica gravado com 0,6 mm de fundo, para uma cor só.
+**O desenho é uma segunda cor.** No 3MF, cada botão é uma peça só, com uma parte laranja e outra preta. Só as três primeiras camadas têm as duas cores, e o desenho fica rente ao botão. Nos arquivos STL, o desenho fica gravado com 0,6 mm de fundo, para uma cor só.
 
-**Imprima os botões com o desenho virado para a mesa**, sem suporte e com camadas de 0,2 mm. Se algum soltar, use uma aba (brim). A folga vertical na abertura é de 0,28 mm. Se ainda balançarem, teste o [par justo](optional/buttons-snug.3mf), com 0,16 mm. Ele também vem em STL, [Plic](optional/05-Plic-snug.stl) e [Ploc](optional/06-Ploc-snug.stl). Os dois pares cabem na frente R3.3 que você já imprimiu.
+**Imprima os botões com o desenho virado para a mesa**, sem suporte e com camadas de 0,2 mm. Se algum soltar, use uma aba (brim). A folga vertical na abertura é de 0,28 mm. Se ainda balançarem, teste o par justo da mesa 5, com 0,16 mm. Ele também vem em STL, [Plic](optional/05-Plic-snug.stl) e [Ploc](optional/06-Ploc-snug.stl). Os dois pares cabem na frente R3.3 que você já imprimiu.
 
 **Prefere as costas lisas?** Troque 02 e 03 pela [02B, presa pelos dois parafusos curtos](optional/02B-screw-on-cover.stl), ou pela [02C, de encaixe e sem parafusos](optional/02C-snap-fit-cover.stl). As duas têm o passarinho e servem na mesma frente. Há também um [clipe liso](optional/03-plain-clip.stl), sem o desenho.
 
@@ -82,7 +93,7 @@ Desligue, tire o cabo USB-C e o cartão microSD. Desconecte a bateria pelo conec
 2. **Coloque os botões por dentro.** As abas largas ficam do lado de dentro. Segure Plic e Ploc para fora enquanto abaixa a placa.
 3. **Assente a placa pelas bordas.** Tela para a janela, USB-C embaixo. Olhando por trás, o GPIO fica à direita. Os quatro furos devem encostar nos apoios. Confira se os botões voltam sozinhos. Não aperte o vidro.
 4. **Prenda a placa.** Espaçadores de latão em cima, parafusos pontudos embaixo. Alterne os lados e aperte com a mão, só até encostar. A placa precisa estar no lugar antes das roscas de 4 mm, ou elas podem bater no fundo.
-5. **Encaixe o alto-falante.** A face de som, de 15 × 11 mm, aponta para a ponta da gota e os fios ficam para o lado do SPK. Deslize o corpo pelas guias. Duas molas o seguram contra a saída de som. Não toque na membrana.
+5. **Encaixe o alto-falante.** A face de som, de 15 × 11 mm, aponta para a ponta da gota e os fios ficam para o lado do SPK. Deslize o corpo por trás, entre as guias e a parede. Dois frisos pequenos na parede se amassam um pouco e o seguram contra a saída de som. Os fios saem pelo rebaixo da parede. Não toque na membrana.
 
 <p>
   <img src="images/hardware.jpg" width="56%" alt="Placa dentro da frente, vista por trás, com espaçadores de latão em cima, alto-falante entre eles e parafusos pontudos embaixo">

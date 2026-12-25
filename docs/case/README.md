@@ -29,7 +29,18 @@ Print a drop-shaped replacement for the white case on the **Waveshare ESP32-S3-e
 
 ## What you print
 
-**Start with [gotinha.3mf](gotinha.3mf).** It has every part the right way up, on a 180 mm bed. Filament 1 is orange, 2 is black and 3 is black TPU. Print each filament on its own plate, with both buttons on the orange one. Otherwise the printer changes color on every layer. TPU also needs its own settings.
+**Start with [gotinha.3mf](gotinha.3mf),** a Bambu Studio project for the A1 mini. The first three plates are the case, one for each material:
+
+| Plate | What is on it |
+| --- | --- |
+| 1. Black | Front shell, back cover and pocket clip |
+| 2. Orange | Scarf and both buttons, with their black drops |
+| 3. Black TPU | Both plugs |
+| 4. Other backs | Covers 02B and 02C and the plain clip |
+| 5. Snug buttons | The same buttons with less play |
+| 6. Fit tests | The three samples |
+
+Pick your own filaments and printer before slicing. The STL files below work in any slicer.
 
 The STL files have the same parts, one of each and in a single color. Open them in millimeters at 100% scale and keep their orientation. The design assumes a 0.4 mm nozzle.
 
@@ -48,11 +59,11 @@ In the slicer preview, check that the letters, the bird and the four slots besid
 
 **Parts from an older case do not fit.** Print 01, 02 and 03 together.
 
-**The buttons with symbols are new.** Their fit has only been checked in the CAD model, against the R3.3 shell in the photos.
+**The buttons with symbols and the wall behind the speaker are new.** They have only been checked in the CAD model. The photos show R3.3, where two thin clips held the speaker. They broke, so the front shell now has a full wall there. Every other part fits both front shells.
 
-**The symbols are a second color.** In the 3MF, each button is one piece with an orange and a black part. Only the first three layers have both colors, and the symbol ends up level with the button. To replace just the buttons, print [buttons.3mf](buttons.3mf). In the STL files the symbol is engraved 0.6 mm deep, for a single color.
+**The symbols are a second color.** In the 3MF, each button is one piece with an orange and a black part. Only the first three layers have both colors, and the symbol ends up level with the button. In the STL files the symbol is engraved 0.6 mm deep, for a single color.
 
-**Print the buttons with their symbols on the bed**, without supports, at 0.2 mm layers. If a button comes loose, add a brim. They have 0.28 mm of vertical play in the opening. If they still rattle, try the [snug pair](optional/buttons-snug.3mf), with 0.16 mm. It also comes as STL files for [Plic](optional/05-Plic-snug.stl) and [Ploc](optional/06-Ploc-snug.stl). Both pairs fit an R3.3 front shell you already printed.
+**Print the buttons with their symbols on the bed**, without supports, at 0.2 mm layers. If a button comes loose, add a brim. They have 0.28 mm of vertical play in the opening. If they still rattle, try the snug pair on plate 5, with 0.16 mm. It also comes as STL files for [Plic](optional/05-Plic-snug.stl) and [Ploc](optional/06-Ploc-snug.stl). Both pairs fit an R3.3 front shell you already printed.
 
 **Prefer a smooth back?** Replace 02 and 03 with [02B, held by the two short screws](optional/02B-screw-on-cover.stl), or [02C, a snap-fit cover without screws](optional/02C-snap-fit-cover.stl). Both have the bird and fit the same front shell. There is also a [plain clip](optional/03-plain-clip.stl) without the drawing.
 
@@ -82,7 +93,7 @@ Power off, unplug USB-C and remove the microSD card. Disconnect the battery by i
 2. **Insert the buttons from inside.** Leave the wide flanges inside. Hold Plic and Ploc outward as you lower the board.
 3. **Seat the board by its edges.** Face the display toward the window with USB-C at the bottom. Looking from the back, GPIO is on the right. All four board holes should sit flat on the posts. Check that the buttons spring back. Keep pressure off the glass.
 4. **Fasten the board.** Put the brass standoffs at the top and the pointed screws at the bottom. Alternate sides and tighten by hand just until seated. The board must be in place before the 4 mm threads go in, or they may bottom out.
-5. **Seat the speaker.** Point the 15 × 11 mm sound face toward the tip of the drop and the wires toward SPK. Slide the frame into the guides from behind. Two spring fingers hold the frame against the sound port. Leave the diaphragm clear.
+5. **Seat the speaker.** Point the 15 × 11 mm sound face toward the tip of the drop and the wires toward SPK. Slide the frame from behind, between the guides and the wall. Two small ribs on the wall crush a little and hold it against the sound port. The wires leave through the dip in the wall. Leave the diaphragm clear.
 
 <p>
   <img src="images/hardware.jpg" width="56%" alt="Rear view of the board in the shell with brass standoffs above, the speaker between them and pointed screws by USB-C below">
