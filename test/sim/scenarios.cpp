@@ -1487,7 +1487,7 @@ static void reminderBalloon() {
 static void tones() {
   init("[" + meeting(0) + "]");
   static_assert(offsetof(Settings, reminderTone) == 20);
-  static_assert((int)Ringtone::Drops == 0 && (int)Ringtone::Short == 3 && (int)Ringtone::Chirp == 4);
+  static_assert((int)Ringtone::Drops == 0 && (int)Ringtone::Plink == 3 && (int)Ringtone::Chirp == 4);
   cfg.chime = cfg.reminders.sound = false;
   saveSettings();
   board.flash["cfg"].resize(20);  // v1.3.0
@@ -1497,36 +1497,53 @@ static void tones() {
   assert(cfg.meetingTone == Ringtone::Call && cfg.reminderTone == Ringtone::Drops);
   wake(start - 599);
   assert(board.tones.empty());
-  for (auto kind : {Chime::Reminder, Chime::Meeting}) {
-    for (int i = 0; i < (int)Ringtone::Count; i++) {
-      const auto tone = (Ringtone)i;
+  // One name, one sound, whichever alert plays it.
+  for (int i = 0; i < (int)Ringtone::Count; i++) {
+    const auto tone = (Ringtone)i;
+    std::vector<int16_t> first;
+    for (auto kind : {Chime::Reminder, Chime::Meeting}) {
       cfg.meetingTone = cfg.reminderTone = tone;
       playChime(kind);
-      assert(board.samples.size() == (chimeDurationMs(kind, tone) + 60) * 32);
+      assert(board.samples.size() == (chimeDurationMs(tone) + 60) * 32);
       int peak = 0;
       for (int sample : board.samples) peak = max(peak, abs(sample));
       assert(peak > 8000 && peak < 20000);
       assert(board.samples.front() == 0 && board.samples.back() == 0);
-      captureSound(std::string(kind == Chime::Reminder ? "reminder-" : "start-") + std::to_string(i));
+      if (first.empty()) first.assign(board.samples.begin(), board.samples.end());
+      else assert(std::equal(first.begin(), first.end(), board.samples.begin(), board.samples.end()));
     }
+    captureSound("tone-" + std::to_string(i));
+  }
+  // The three sounds that v1.18 used for a start under a shared name keep playing.
+  for (int saved = 0; saved < (int)Ringtone::Count; saved++) {
+    init("[" + meeting(0) + "]");
+    board.flash["cfg"][20] = board.flash["cfg"][21] = saved;
+    wake(start - 1100);
+    assert((int)cfg.reminderTone == saved && savedStart(cfg.meetingTone) == (Ringtone)saved);
+    if (saved == 3) assert(cfg.meetingTone == Ringtone::PlicPloc);
+    if (saved == 4) assert(cfg.meetingTone == Ringtone::Hello);
+    if (saved == 5) assert(cfg.meetingTone == Ringtone::Serenade);
+    saveSettings();
+    assert(board.flash["cfg"][20] == saved && board.flash["cfg"][21] == saved);
   }
 
   init("[" + meeting(0) + "]");
   Buttons b;
   b.tones();
-  b.select(); b.down(2); b.select();   // Lembretes > Pulso
-  b.t += 5600;
-  b.back(); b.down(); b.select();      // Início
-  b.down(2); b.select(); b.t += 1400;  // Curto
-  b.back(); b.back(); b.back(); b.back();
+  b.select(); b.down(2); b.select();       // Lembretes > Clássicos
+  b.down(); b.select(); b.t += 5600;       // Pulso
+  b.back(2); b.down(); b.select();         // Início, na linha dos Clássicos
+  b.up(); b.up(); b.select();              // Tintinha
+  b.down(2); b.select(); b.t += 1400;      // Plic-ploc
+  b.back(5);
   wake(start - 1070, plic, b.presses);
   assert((board.tones == std::vector<int>{5460 * 32, 1210 * 32}));
   capture("ringtones", board.frames.at(7));
   capture("reminder-picker", board.frames.at(8));
-  capture("pulse", board.frames.at(11));
-  capture("start-picker", board.frames.at(14));
+  capture("pulse", board.frames.at(13));
+  capture("start-picker", board.frames.at(17));
   wake(start - 599);
-  assert(cfg.reminderTone == Ringtone::Pulse && cfg.meetingTone == Ringtone::Short);
+  assert(cfg.reminderTone == Ringtone::Pulse && cfg.meetingTone == Ringtone::PlicPloc);
   assert(board.tones == std::vector<int>{5460 * 32});
   wake(start - 59, alarm, {{plic, 600}});
   assert(board.tones.size() == 1 && board.tones[0] > 0 && board.tones[0] < 32000);
@@ -1538,7 +1555,7 @@ static void tones() {
   wake(start + 2);
   assert(cfg.reminderTone == Ringtone::Drops && cfg.meetingTone == Ringtone::Call);
   assert(board.flash["cfg"][20] == newer && board.flash["cfg"][21] == newer);
-  // The six names, each next to its check box and duration.
+  // Every name, next to its check box and duration, and beside its group.
   for (int lang = 0; lang < LANG_COUNT; ++lang) {
     init("[" + meeting(0) + "]");
     cfg.lang = lang;
@@ -1549,49 +1566,71 @@ static void tones() {
     font.setFont(langIsCjk() ? u8g2_font_wqy14_t_gb2312 : u8g2_font_helvR12_tf);
     for (int i = 0; i < (int)Ringtone::Count; ++i)
       assert(font.getUTF8Width(tr((Str)(S_TONE_DROPS + i))) + font.getUTF8Width("5,4 s") < 194 - 24 - 6);
+    const char *groups[] = {"Tintinha", "Rabisco", tr(S_TONES_CLASSIC)};
+    for (int i = 0; i < (int)Ringtone::Count; ++i)
+      for (const char *group : groups)
+        assert(font.getUTF8Width(group) + font.getUTF8Width(tr((Str)(S_TONE_DROPS + i))) < 194 - 12);
     Buttons bird;
     bird.tones();
-    bird.select(); bird.down((int)Ringtone::Birdsong);
-    bird.back(4);
+    bird.select(); bird.down(); bird.select();  // Rabisco
+    bird.down(3); bird.select(); bird.t += 4800;
+    bird.back(5);
     wake(start - 1080, plic, bird.presses);
-    capture("tones-" + std::to_string(lang), board.frames.at(8 + (int)Ringtone::Birdsong));
+    assert(cfg.reminderTone == Ringtone::Serenade);
+    capture("tones-" + std::to_string(lang), board.frames.at(14));
+    capture("tone-groups-" + std::to_string(lang), board.frames.at(15));
   }
   puts("PASS  v1.3.0 mute migration, tone picker, audible PCM, interruption and independent saved sounds");
 }
 
 static void previewControls(Chime kind) {
   const bool reminder = kind == Chime::Reminder;
-  const int initial = (int)(reminder ? Ringtone::Drops : Ringtone::Call);
-  for (int i = 0; i <= (int)Ringtone::Count; i++) {
-    init("[" + meeting(0) + "]");
-    Buttons b;
-    b.tones();
-    if (!reminder) b.down();
-    b.select();
-    if (i < initial) b.up();
-    else b.down(i - initial);
-    b.select();
-    // Stop each preview with Plic or Ploc. Its button must not also move
-    // the cursor or replay the just-selected tone.
-    const bool silent = i == (int)Ringtone::Count;
-    if (!silent) b.presses.push_back({i % 2 ? plic : ploc, b.t - 100});
-    b.back(); b.back(); b.back(); b.back();
-    wake(start - 1080, plic, b.presses);
-    // Replaying the tone already checked by default needs no panel refresh.
-    const size_t selected = (reminder ? 8 : 9) + abs(i - initial) + (i != initial);
-    assert(board.frames.size() == selected + 4 + EXIT_FRAMES);
-    if (reminder) assert(cfg.chime && cfg.meetingTone == Ringtone::Call);
-    else assert(cfg.reminders.sound && cfg.reminderTone == Ringtone::Drops);
-    assert(silent ? board.tones.empty() : board.tones.size() == 1 && board.tones[0] < 16000);
-    capture(std::string(reminder ? "choice-" : "start-choice-") + std::to_string(i), board.frames.at(selected));
-    wake(reminder ? start - 599 : start + 1);
-    assert((reminder ? cfg.reminders.sound : cfg.chime) == !silent);
-    if (silent) assert(board.tones.empty());
-    else {
-      assert((reminder ? cfg.reminderTone : cfg.meetingTone) == (Ringtone)i);
-      assert(board.tones.size() == 1 && board.tones[0] == (int)(chimeDurationMs(kind, (Ringtone)i) + 60) * 32);
+  const std::vector<std::vector<Ringtone>> groups{
+      {Ringtone::Drops, Ringtone::Plink, Ringtone::PlicPloc},
+      {Ringtone::Chirp, Ringtone::Hello, Ringtone::Birdsong, Ringtone::Serenade},
+      {Ringtone::Call, Ringtone::Pulse}};
+  const int home = reminder ? 0 : 2, silent = groups.size();  // the defaults come first in their group
+  int heard = 0;
+  for (int g = 0; g <= silent; g++) {
+    for (int i = 0; i < (g == silent ? 1 : (int)groups[g].size()); i++) {
+      init("[" + meeting(0) + "]");
+      Buttons b;
+      b.tones();
+      if (!reminder) b.down();
+      b.select();
+      for (int n = g; n < home; n++) b.up();
+      b.down(max(0, g - home));
+      b.select();
+      if (g < silent) {
+        b.down(i);
+        b.select();
+        // Stop each preview with Plic or Ploc. Its button must not also move
+        // the cursor or replay the just-selected tone.
+        b.presses.push_back({i % 2 ? plic : ploc, b.t - 100});
+        b.back();
+      }
+      b.back(4);
+      wake(start - 1080, plic, b.presses);
+      // Replaying the tone already checked by default needs no panel refresh.
+      const size_t opened = (reminder ? 8 : 9) + abs(g - home) + 1;
+      const size_t selected = opened + (g == silent ? 0 : i + (g != home || i));
+      assert(board.frames.size() == selected + (g == silent ? 4 : 5) + EXIT_FRAMES);
+      if (reminder) assert(cfg.chime && cfg.meetingTone == Ringtone::Call);
+      else assert(cfg.reminders.sound && cfg.reminderTone == Ringtone::Drops);
+      assert(g == silent ? board.tones.empty() : board.tones.size() == 1 && board.tones[0] < 16000);
+      capture(std::string(reminder ? "choice-" : "start-choice-") + std::to_string(g) + "-" + std::to_string(i), board.frames.at(selected));
+      wake(reminder ? start - 599 : start + 1);
+      assert((reminder ? cfg.reminders.sound : cfg.chime) == (g != silent));
+      if (g == silent) assert(board.tones.empty());
+      else {
+        const Ringtone tone = groups[g][i];
+        assert((reminder ? cfg.reminderTone : cfg.meetingTone) == tone);
+        assert(board.tones.size() == 1 && board.tones[0] == (int)(chimeDurationMs(tone) + 60) * 32);
+        heard |= 1 << (int)tone;
+      }
     }
   }
+  assert(heard == (1 << (int)Ringtone::Count) - 1);  // no sound is missing from the menu
 }
 
 static void earlyFinish() {

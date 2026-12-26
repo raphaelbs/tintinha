@@ -1,3 +1,6 @@
+1.19.0
+Cada toque com seu próprio nome
+Tintinha, Rabisco e Clássicos
 1.18.0
 Toques novos do passarinho Rabisco
 Nova página de Wi-Fi no celular

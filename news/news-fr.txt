@@ -1,3 +1,6 @@
+1.19.0
+Chaque sonnerie a son nom
+Tintinha, Rabisco et Classiques
 1.18.0
 Deux sonneries de l'oiseau Rabisco
 Nouvelle page Wi-Fi sur mobile

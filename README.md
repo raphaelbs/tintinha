@@ -88,7 +88,7 @@ This only ends the current occurrence on your badge. Your calendar, guests and f
 
 **Rabisco** is the little bird who follows Tintinha around. He sits on a branch in her backyard, naps beside her at night and hangs from the [pocket clip](docs/case/) of the printed case. His name means *scribble* in Portuguese.
 
-He can also sing your alerts. Open **Settings → Ringtones**, choose **Reminders** or **Start**, then pick **Chirp** for a few quick peeps or **Birdsong** for whistles and a trill. To hear him first, [spend a day with Tintinha](https://raphaelbs.github.io/tintinha/) in your browser.
+He can also sing your alerts. Open **Settings → Ringtones**, choose **Reminders** or **Start**, then **Rabisco**. Pick **Chirp** for a few quick peeps or **Serenade** for the whole song. To hear him first, [spend a day with Tintinha](https://raphaelbs.github.io/tintinha/) in your browser.
 
 ## Rain in the morning, clear skies by lunch
 
@@ -141,17 +141,21 @@ Under **Settings → Screen & sound → Battery**, choose **Both**, **Percentage
 <details>
 <summary><strong>Pick a sound for each alert</strong></summary>
 
-Open **Settings → Ringtones** and choose **Reminders** or **Start**. Browse the [sound list](docs/pulso.png) silently with **Plic**. Tap **Ploc** to select and preview a sound. Either button stops playback.
+Open **Settings → Ringtones**, choose **Reminders** or **Start**, then pick who plays it. Any sound works for either alert. Browse the [sound list](docs/pulso.png) silently with **Plic**. Tap **Ploc** to select and preview a sound. Either button stops playback.
 
-| Sound | What you'll hear |
-| --- | --- |
-| Drops | Three rising notes, twice. The default reminder lasts about 2.3 seconds. |
-| Call | Two falling notes, three times. The default start alert lasts about 3.5 seconds. |
-| Pulse | Four groups of two short notes and a long note, about 5.4 seconds in all. |
-| Short | One note for a reminder or two for a meeting start. |
-| Chirp | Rabisco calls: two falling peeps, three times. For a meeting start, a rising one follows each pair. |
-| Birdsong | Rabisco sings: whistles, a trill and a falling peep, twice. The start song is longer, about 4.7 seconds. |
-| Silent | The screen changes without sound for that alert. |
+| Group | Sound | What you'll hear |
+| --- | --- | --- |
+| Tintinha | Drops | Three rising notes, twice. The default for reminders, about 2.3 seconds. |
+| | Plink | A single note. |
+| | Plic-ploc | Two falling notes. |
+| Rabisco | Chirp | Two falling peeps, three times. |
+| | Hello | Two falling peeps and a rising one, three times. |
+| | Birdsong | Whistles, a trill and a falling peep, twice. |
+| | Serenade | A longer song, about 4.7 seconds. |
+| Classics | Call | Two falling notes, three times. The default for a meeting start, about 3.5 seconds. |
+| | Pulse | Four groups of two short notes and a long note, about 5.4 seconds in all. |
+
+**Silent** changes the screen without sound for that alert.
 
 </details>
 

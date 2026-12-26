@@ -217,15 +217,30 @@ Reminders use the meetings already on the badge, even with manual sync or no Wi-
 
 ### Choosing a sound
 
-Open **Settings → Ringtones**, then **Reminders** or **Start**. Browse silently with **Plic** and tap **Ploc** to check and hear a sound. Tap **Ploc** again to replay it. Either button stops playback early. The badge saves the checked choice when the menu closes.
+Open **Settings → Ringtones**, then **Reminders** or **Start**. The sounds are in three groups, and the name of the chosen one appears beside its group. Open a group, browse silently with **Plic** and tap **Ploc** to check and hear a sound. Tap **Ploc** again to replay it. Either button stops playback early. The badge saves the checked choice when the menu closes. Each sound is the same for both alerts.
+
+**Tintinha**
 
 - **Drops** plays three rising notes twice (2.3 s). This is the default reminder.
+- **Plink** is a single note (0.5 s).
+- **Plic-ploc** is two falling notes (1.2 s).
+
+**Rabisco**, the little bird
+
+- **Chirp** is two falling peeps, three times (1.8 s).
+- **Hello** adds a rising peep to each pair (2.6 s).
+- **Birdsong** has two whistles, a trill and a falling peep, twice (3 s).
+- **Serenade** is longer, with rising notes before the trill and two peeps at the end (4.7 s).
+
+**Classics**
+
 - **Call** plays two falling notes three times (about 3.5 s). This is the default at the start of a meeting.
 - **Pulse** plays four groups of two short notes and one long note (5.4 s).
-- **Short** restores the original single reminder note or two-note start sound.
-- **Chirp** is Rabisco, the little bird, calling. The reminder is two falling peeps, three times (1.8 s). The start adds a rising one to each pair (2.6 s).
-- **Birdsong** is Rabisco singing, twice. The reminder has two whistles, a trill and a falling peep (3 s). The start is longer, with rising notes before the trill and two peeps at the end (4.7 s).
+
+**Other choices**
+
 - **Silent** turns off sound for just that alert type. The original chime switches control the same mute settings, and an update keeps your existing mute choices.
+- Up to v1.18, **Short**, **Chirp** and **Birdsong** played a different sound at the start of a meeting. If you had one of them there, it keeps playing as **Plic-ploc**, **Hello** or **Serenade**.
 
 ### Finishing a meeting early
 

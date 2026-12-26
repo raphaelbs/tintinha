@@ -1,3 +1,6 @@
+1.19.0
+Cada tono con su propio nombre
+Tintinha, Rabisco y Clásicos
 1.18.0
 Tonos nuevos del pajarito Rabisco
 Nueva página de Wi-Fi en el móvil

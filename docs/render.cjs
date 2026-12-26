@@ -94,7 +94,7 @@ const stills = {
   lembrete: 'ten-minutes', reuniao: 'busy', cansada: 'tired',
   morning: 'weather-0-6', afternoon: 'weather-1-1', night: 'weather-2-3',
   fome: 'hungry', sexta: 'friday', natal: 'christmas',
-  animations: 'animations-on', 'meeting-over': 'confirm', pulso: 'pulse', 'weather-settings': 'clima-on',
+  animations: 'animations-on', 'meeting-over': 'confirm', pulso: 'tones-0', 'weather-settings': 'clima-on',
 };
 for (const [name, key] of Object.entries(stills)) {
   const image = new PNG({ width: size, height: size });

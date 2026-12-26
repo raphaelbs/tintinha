@@ -1,3 +1,6 @@
+1.19.0
+Each ringtone has its own name
+Tintinha, Rabisco and Classics
 1.18.0
 New ringtones from Rabisco the bird
 New Wi-Fi page on your phone

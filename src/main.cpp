@@ -59,6 +59,7 @@ static void loadSettings() {
   if (cfg.reminders.count > MAX_REMINDERS) cfg.reminders = ReminderSettings{};
   if (cfg.reminderTone >= Ringtone::Count) cfg.reminderTone = Ringtone::Drops;
   if (cfg.meetingTone >= Ringtone::Count) cfg.meetingTone = Ringtone::Call;
+  cfg.meetingTone = savedStart(cfg.meetingTone);
   // Door sign hid titles independently of the switch. Keep them private
   // until the user turns them on. Save the normalized bytes on the next edit.
   if (cfg.legacyTheme == 2) cfg.showTitles = false;
@@ -85,7 +86,9 @@ static void loadSettings() {
 
 void saveSettings() {
   prefs.begin("badge", false);
-  prefs.putBytes("cfg", &cfg, sizeof cfg);
+  Settings s = cfg;
+  s.meetingTone = savedStart(cfg.meetingTone);
+  prefs.putBytes("cfg", &s, sizeof s);
   prefs.putBytes("inactive", &inactive, sizeof inactive);
   prefs.putBytes("choices", choices, nChoices * sizeof(Choice));
   prefs.end();

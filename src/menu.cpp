@@ -370,41 +370,82 @@ static const char *toneName(Ringtone tone, bool enabled) {
   return tr(enabled ? (Str)(S_TONE_DROPS + (int)tone) : S_SILENT);
 }
 
+// The sounds by who makes them.
+struct ToneGroup {
+  Ringtone tones[4];
+  int count;
+  int find(Ringtone tone) const {
+    for (int i = 0; i < count; i++) if (tones[i] == tone) return i;
+    return -1;
+  }
+};
+static constexpr ToneGroup toneGroups[] = {
+    {{Ringtone::Drops, Ringtone::Plink, Ringtone::PlicPloc}, 3},
+    {{Ringtone::Chirp, Ringtone::Hello, Ringtone::Birdsong, Ringtone::Serenade}, 4},
+    {{Ringtone::Call, Ringtone::Pulse}, 2},
+};
+static const char *toneGroupName(int group) {
+  return group == 0 ? "Tintinha" : group == 1 ? "Rabisco" : tr(S_TONES_CLASSIC);
+}
+
 // Scrolling is silent. Select checks the new tone and plays it once, even
-// when it was already selected. Silent shares the existing on/off switches.
-static bool pickTone(Chime kind) {
-  constexpr int silent = (int)Ringtone::Count, back = silent + 1;
-  static Row rows[back + 1];
+// when it was already selected.
+static bool pickTone(Chime kind, int group) {
+  static Row rows[5];
+  const ToneGroup &g = toneGroups[group];
   const bool reminder = kind == Chime::Reminder;
   Ringtone &tone = reminder ? cfg.reminderTone : cfg.meetingTone;
   bool &enabled = reminder ? cfg.reminders.sound : cfg.chime;
-  int cursor = enabled ? (int)tone : silent;
+  int cursor = max(0, g.find(tone));
   bool preview = false;
   for (;;) {
-    for (int i = 0; i < silent; i++) {
-      const auto option = (Ringtone)i;
-      const unsigned tenths = (chimeDurationMs(kind, option) + 50) / 100;
+    for (int i = 0; i < g.count; i++) {
+      const unsigned tenths = (chimeDurationMs(g.tones[i]) + 50) / 100;
       char duration[16];
       const char decimal = cfg.lang == LANG_EN || cfg.lang == LANG_ZH ? '.' : ',';
       snprintf(duration, sizeof duration, "%u%c%u s", tenths / 10, decimal, tenths % 10);
-      setRow(rows[i], toneName(option, true), duration, enabled && tone == option);
+      setRow(rows[i], toneName(g.tones[i], true), duration, enabled && tone == g.tones[i]);
     }
-    setRow(rows[silent], tr(S_SILENT), "", !enabled);
-    setRow(rows[back], tr(S_BACK));
-    drawList(tr(reminder ? S_REMINDERS : S_MEETING_START), rows, back + 1, cursor, false);
+    setRow(rows[g.count], tr(S_BACK));
+    drawList(toneGroupName(group), rows, g.count + 1, cursor, false);
     if (preview) {
       playChime(kind);
       preview = false;
     }
     const Key k = waitKey();
     if (k == Key::None) return true;
-    if (k == Key::Back || (k == Key::Select && cursor == back)) return false;
+    if (k == Key::Back || (k == Key::Select && cursor == g.count)) return false;
     if (k == Key::Select) {
-      enabled = cursor != silent;
-      if (enabled) tone = (Ringtone)cursor;
-      preview = enabled;
-      dirty = true;
+      tone = g.tones[cursor];
+      enabled = preview = dirty = true;
     }
+    move(cursor, k, g.count + 1);
+  }
+}
+
+// Opens on the group of the chosen sound, with its name beside it. Silent
+// shares the existing on/off switches.
+static bool pickToneGroup(Chime kind) {
+  constexpr int silent = sizeof toneGroups / sizeof toneGroups[0], back = silent + 1;
+  static Row rows[back + 1];
+  const bool reminder = kind == Chime::Reminder;
+  const Ringtone &tone = reminder ? cfg.reminderTone : cfg.meetingTone;
+  bool &enabled = reminder ? cfg.reminders.sound : cfg.chime;
+  int cursor = silent;
+  if (enabled) for (cursor = 0; toneGroups[cursor].find(tone) < 0;) cursor++;
+  for (;;) {
+    for (int i = 0; i < silent; i++)
+      setRow(rows[i], toneGroupName(i), enabled && toneGroups[i].find(tone) >= 0 ? toneName(tone, true) : "");
+    setRow(rows[silent], tr(S_SILENT), "", !enabled);
+    setRow(rows[back], tr(S_BACK));
+    drawList(tr(reminder ? S_REMINDERS : S_MEETING_START), rows, back + 1, cursor, false);
+    const Key k = waitKey();
+    if (k == Key::None) return true;
+    if (k == Key::Back || (k == Key::Select && cursor == back)) return false;
+    if (k == Key::Select && cursor == silent) {
+      enabled = false;
+      dirty = true;
+    } else if (k == Key::Select && pickTone(kind, cursor)) return true;
     move(cursor, k, back + 1);
   }
 }
@@ -414,7 +455,7 @@ static bool toneSettings() {
     setRow(rows[0], tr(S_REMINDERS), toneName(cfg.reminderTone, cfg.reminders.sound));
     setRow(rows[1], tr(S_MEETING_START), toneName(cfg.meetingTone, cfg.chime));
     return 2;
-  }, [](int c) { return pickTone(c == 0 ? Chime::Reminder : Chime::Meeting); });
+  }, [](int c) { return pickToneGroup(c == 0 ? Chime::Reminder : Chime::Meeting); });
 }
 
 static bool filmTest(bool (*show)(bool (*)())) {

@@ -63,33 +63,34 @@ static void codecStop() {
 struct Note { float hz; unsigned ms; float top = 0, end = 0; unsigned rest = 0, times = 1; };
 struct Phrase { const Note *notes; unsigned count, repeats, gap; };
 
-static Phrase phrase(Chime kind, Ringtone tone) {
+static Phrase phrase(Ringtone tone) {
   static constexpr Note drops[] = {{1046.5f, 230}, {1318.5f, 190}, {1568, 590}};
+  static constexpr Note plink[] = {{1568, 450}};
+  static constexpr Note plicPloc[] = {{1318.5f, 450}, {1046.5f, 700}};
   static constexpr Note call[] = {{1318.5f, 380}, {1046.5f, 600}};
   static constexpr Note pulse[] = {{1318.5f, 200}, {0, 65}, {1318.5f, 200}, {0, 65}, {1760, 520}};
-  static constexpr Note reminder[] = {{1568, 450}};
-  static constexpr Note meeting[] = {{1318.5f, 450}, {1046.5f, 700}};
-  // Both alerts of a bird share its voice and its "piu". Reminders end on the
-  // falling call. A start is longer, and its Chirp ends on a rise.
-  static constexpr Note chirpReminder[] = {{3000, 130, 4700, 2300, 70, 2}};
-  static constexpr Note chirpStart[] = {{3000, 130, 4700, 2300, 70, 2}, {2500, 200, 2700, 4600}};
-  static constexpr Note songReminder[] = {{2600, 140, 3100, 3000, 60}, {3700, 110, 3900, 3300, 60},
-                                          {3200, 42, 4700, 3300, 23, 12}, {3000, 130, 4700, 2300}};
-  static constexpr Note songStart[] = {{2600, 140, 3100, 3000, 60, 2}, {2900, 60, 3200, 4600, 40, 5},
-                                       {3900, 38, 5000, 3900, 20, 14}, {3000, 130, 4700, 2300, 70, 2}};
-  const bool start = kind == Chime::Meeting;
+  // Everything Rabisco sings shares his voice and his falling "piu". Hello ends on a rise.
+  static constexpr Note chirp[] = {{3000, 130, 4700, 2300, 70, 2}};
+  static constexpr Note hello[] = {{3000, 130, 4700, 2300, 70, 2}, {2500, 200, 2700, 4600}};
+  static constexpr Note birdsong[] = {{2600, 140, 3100, 3000, 60}, {3700, 110, 3900, 3300, 60},
+                                      {3200, 42, 4700, 3300, 23, 12}, {3000, 130, 4700, 2300}};
+  static constexpr Note serenade[] = {{2600, 140, 3100, 3000, 60, 2}, {2900, 60, 3200, 4600, 40, 5},
+                                      {3900, 38, 5000, 3900, 20, 14}, {3000, 130, 4700, 2300, 70, 2}};
   switch (tone) {
-    case Ringtone::Drops: return {drops, 3, 2, 280};
-    case Ringtone::Call:  return {call, 2, 3, 260};
+    case Ringtone::Call: return {call, 2, 3, 260};
     case Ringtone::Pulse: return {pulse, 5, 4, 400};
-    case Ringtone::Chirp: return start ? Phrase{chirpStart, 2, 3, 400} : Phrase{chirpReminder, 1, 3, 300};
-    case Ringtone::Birdsong: return start ? Phrase{songStart, 4, 2, 450} : Phrase{songReminder, 4, 2, 400};
-    default: return kind == Chime::Reminder ? Phrase{reminder, 1, 1, 0} : Phrase{meeting, 2, 1, 0};
+    case Ringtone::Plink: return {plink, 1, 1, 0};
+    case Ringtone::PlicPloc: return {plicPloc, 2, 1, 0};
+    case Ringtone::Chirp: return {chirp, 1, 3, 300};
+    case Ringtone::Hello: return {hello, 2, 3, 400};
+    case Ringtone::Birdsong: return {birdsong, 4, 2, 400};
+    case Ringtone::Serenade: return {serenade, 4, 2, 450};
+    default: return {drops, 3, 2, 280};
   }
 }
 
-unsigned chimeDurationMs(Chime kind, Ringtone tone) {
-  const Phrase p = phrase(kind, tone);
+unsigned chimeDurationMs(Ringtone tone) {
+  const Phrase p = phrase(tone);
   unsigned ms = 0;
   for (unsigned i = 0; i < p.count; i++) ms += (p.notes[i].ms + p.notes[i].rest) * p.notes[i].times;
   return ms * p.repeats + p.gap * (p.repeats - 1);
@@ -142,10 +143,9 @@ static bool playNote(I2SClass &i2s, const Note &note, float amp) {
 
 static void playPhrase(I2SClass &i2s, Chime kind) {
   const Ringtone tone = kind == Chime::Reminder ? cfg.reminderTone : cfg.meetingTone;
-  const Phrase p = phrase(kind, tone);
+  const Phrase p = phrase(tone);
   // A small speaker and the ear both favor the bird's 2 to 5 kHz.
-  const float amp = tone == Ringtone::Chirp || tone == Ringtone::Birdsong ? 0.45f
-                    : tone == Ringtone::Short && kind == Chime::Reminder ? 0.5f : 0.6f;
+  const float amp = p.notes[0].top ? 0.45f : tone == Ringtone::Plink ? 0.5f : 0.6f;
   for (unsigned repeat = 0; repeat < p.repeats; repeat++) {
     if (repeat && !playNote(i2s, {0, p.gap}, 0)) return;
     for (unsigned i = 0; i < p.count; i++) {

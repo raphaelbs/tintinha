@@ -283,7 +283,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
       board.flash["cfg"][offsetof(Settings, weatherEnabled)] = scene["weather"].as<bool>();
     if (scene["birdsong"] | false) {
       board.flash["cfg"][offsetof(Settings, reminderTone)] = static_cast<uint8_t>(Ringtone::Chirp);
-      board.flash["cfg"][offsetof(Settings, meetingTone)] = static_cast<uint8_t>(Ringtone::Birdsong);
+      board.flash["cfg"][offsetof(Settings, meetingTone)] = static_cast<uint8_t>(savedStart(Ringtone::Serenade));
     }
     board.events.clear();
     serializeJson(scene["events"], static_cast<std::string &>(board.events));

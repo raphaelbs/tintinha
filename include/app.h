@@ -100,8 +100,16 @@ SetupResult runWifiSetup(SetupStart start);
 SetupResult runCitySetup(String &query);
 
 enum class Chime { Meeting, Reminder };
-// Saved as a byte: append new sounds. Older firmware plays its default instead.
-enum class Ringtone : uint8_t { Drops, Call, Pulse, Short, Chirp, Birdsong, Count };
+// Every sound is the same for both alerts. Saved as a byte: append new sounds.
+// Older firmware plays its default instead.
+enum class Ringtone : uint8_t { Drops, Call, Pulse, Plink, Chirp, Birdsong, PlicPloc, Hello, Serenade, Count };
+// Up to v1.18, Short, Chirp and Birdsong hid a second sound for a meeting start.
+// The byte saved for that alert keeps its meaning, so it trades places with the
+// sound's new entry on the way in and out of flash.
+constexpr Ringtone savedStart(Ringtone tone) {
+  const int i = (int)tone, plink = (int)Ringtone::Plink, plicPloc = (int)Ringtone::PlicPloc;
+  return i < plink || i >= (int)Ringtone::Count ? tone : (Ringtone)(i < plicPloc ? i + 3 : i - 3);
+}
 // Retain the saved byte values for devices upgrading or rolling back.
 enum class Motion : uint8_t { Off = 2, On = 3 };
 enum class BatteryDisplay : uint8_t { Both, Percent, Icon, Count };
@@ -141,7 +149,7 @@ struct InactiveHours {
 extern InactiveHours inactive;
 
 void playChime(Chime kind = Chime::Meeting);
-unsigned chimeDurationMs(Chime kind, Ringtone tone);
+unsigned chimeDurationMs(Ringtone tone);
 
 // ota.cpp: firmware updates from GitHub Releases
 const char *fwVersion();
