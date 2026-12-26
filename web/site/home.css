@@ -98,8 +98,12 @@ h1, .clock { transition: opacity .3s; }
 [data-sky=night] .go:not(.quiet) { color: #1f2d42; }
 .out { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px 0 0; }
 .out svg, .play svg { display: block; width: 24px; height: 24px; }
-.mute { width: 48px; min-height: 48px; padding: 12px; margin-left: auto; border-radius: 12px; }
+.mute { position: relative; width: 48px; min-height: 48px; padding: 12px; margin-left: auto; border-radius: 12px; }
 .mute svg { display: block; width: 24px; height: 24px; }
+.go svg { flex: none; width: 22px; height: 22px; margin-right: 8px; }
+/* Says that the day has sound, before the first chime. */
+.tip { position: absolute; left: 50%; bottom: calc(100% + 11px); translate: -50%; padding: 5px 11px 6px; border-radius: 8px; font-size: .94rem; font-weight: 650; white-space: nowrap; color: var(--surface); background: var(--ink); }
+.tip::after { content: ""; position: absolute; left: 50%; top: 100%; translate: -50%; border: 7px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
 .out { order: -2; }
 .mute { order: -1; }
 .play { display: flex; gap: 2px; margin-left: auto; }
@@ -160,7 +164,8 @@ h1, .clock { transition: opacity .3s; }
   .foot { left: 16px; right: 12px; bottom: 20px; gap: 8px; }
   .menu .foot { right: 16px; }
   .flat { height: 49%; }
-  .menu .go { flex: 1 1 auto; padding: 0 12px; }
+  .menu .go { flex: 1 1 auto; padding: 0 9px; }
+  .go svg { width: 20px; height: 20px; margin-right: 6px; }
   .bubble { max-width: calc(100% - 32px); padding: 13px 17px 15px; font-size: 24px; }
   .pin { padding: 0 5px; font-size: .94rem; }
   .key { min-width: 84px; height: 46px; }

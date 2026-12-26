@@ -294,6 +294,7 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
   return {
     touch() { stir(); },
     sing(beats) { room.sing(beats); },
+    greet() { room.greet(); stir(); },
     repaint() { picture.needsUpdate = true; stir(); },
     look([theta, phi, room, y], rate) { Object.assign(goal, { theta, phi, room, y }); speed = rate; stir(); },
     // Her desk at some time of the day, or nothing around her.

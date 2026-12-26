@@ -5,7 +5,7 @@ The site has two pages. [The start page](https://raphaelbs.github.io/tintinha/) 
 ## The start page
 
 - **The names around her** open a closer look at the screen, the buttons, the back and the inside.
-- **Spend a day with her** plays six scenes, from morning to bedtime. The strip along the bottom fills until the next scene. Turning or zooming the badge pauses it.
+- **Spend a day with her** plays six scenes, from morning to bedtime, with sound. In the first one Tintinha introduces Rabisco, the little bird. The strip along the bottom fills until the next scene. Turning or zooming the badge pauses it.
 - **Play with her** connects Plic and Ploc to the firmware. Use their labels, the buttons on the model or the **↑** and **↓** keys.
 - Scroll, pinch, double-click or press **+**, **-** and **0** to zoom. **Back**, **Esc** and the name at the top return to the start.
 

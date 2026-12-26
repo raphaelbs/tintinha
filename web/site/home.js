@@ -13,9 +13,10 @@ const lerp = (from, to, k) => from + (to - from) * k;
 
 // view: camera angles in degrees, millimeters that fit the height, camera height.
 // Each scene opens wide enough to see her desk, then moves in to her display.
-// place: what the desk looks like by then.
+// place: what the desk looks like by then. meet: Rabisco introduces himself in the
+// middle of the scene.
 const day = [
-  { time: 585, shot: 'morning', say: 'Hi! I’m Tintinha. I help you never miss a meeting.', view: [16, 80, 98, 6], sky: 'dawn', sun: [.68, .06], place: 'morning', wide: [14, 70, 400, 50] },
+  { time: 585, shot: 'morning', say: 'Hi! I’m Tintinha. I help you never miss a meeting.', meet: 'And this is Rabisco! He sings to remind you.', seconds: 12, view: [16, 80, 98, 6], sky: 'dawn', sun: [.68, .06], place: 'morning', wide: [14, 70, 400, 50] },
   { time: 590, shot: 'reminder', ring: 'Tweet-tweet!', say: 'Psst! Your meeting starts in 10 minutes.', view: [-6, 80, 100, 4], sky: 'dawn', sun: [.7, .05], place: 'reminder', wide: [-14, 72, 210, 18] },
   { time: 600, shot: 'start', ring: 'Tweedle-dee!', say: 'Your meeting has started. Anyone passing by can see that you’re busy.', view: [-4, 82, 104, 4], sky: 'noon', sun: [.76, .04], place: 'call', wide: [18, 72, 330, 40] },
   { time: 608, shot: 'meeting', then: 'over', say: 'Did the meeting end early? Press Ploc and I’ll show that you’re free.', view: [40, 78, 80, -2], sky: 'noon', sun: [.8, .04], place: 'done', wide: [34, 70, 230, 26] },
@@ -71,10 +72,12 @@ function silence() {
   ringing = [];
   $('rings').replaceChildren();
 }
-function ring(name, word) {
-  const mono = chime(name);
+// `short` keeps only the first group.
+function ring(name, word, short) {
+  let mono = chime(name);
   if (!mono?.length) return;
   silence();
+  if (short) mono = mono.slice(0, Math.ceil(sound.beats(mono)[0][1] * 32000));
   sound.play(mono);
   const beats = sound.beats(mono);
   body.sing(beats);
@@ -87,10 +90,11 @@ function ring(name, word) {
   }, at * 1000));
 }
 function speaker() {
-  const on = sound.audible();
+  const on = sound.audible(), sign = 'icons.svg#' + (on ? 'sound' : 'mute');
+  $('tip').textContent = t(on ? 'Sound on' : 'Sound off');
   $('sound').setAttribute('aria-pressed', on);
   $('sound').title = t(on ? 'Mute' : 'Turn sound on');
-  $('sound').querySelector('use').setAttribute('href', 'icons.svg#' + (on ? 'sound' : 'mute'));
+  for (const id of ['sound', 'go']) $(id).querySelector('use').setAttribute('href', sign);
 }
 
 /* Balloon, clock and sky */
@@ -263,13 +267,14 @@ function unbox() {
 }
 
 function story(play) {
-  const scene = day[step], end = step === day.length - 1;
+  const scene = day[step], end = step === day.length - 1, last = scene.seconds || seconds;
   leave('day');
   running = play && !end;
   elapsed = 0;
   controls('out', 'sound', end ? 'live' : 'play');
   if (end) $('live').className = 'go end';
   $('back').disabled = !step;
+  $('tip').hidden = step > 0;
   icon(running);
   progress(day.length, step, end ? 1 : 0);
   const now = step;
@@ -288,11 +293,17 @@ function story(play) {
     show(scene.then);
     timer = setTimeout(() => body.press('power', false), 420);
   }, reduce.matches ? 0 : 3400);
+  if (scene.meet) timer = setTimeout(async () => {
+    speak(scene.meet);
+    body.greet();
+    await shot('reminder').catch(() => {});  // his song comes from that scene
+    if (mode === 'day' && step === now) ring('reminder', 'Tweet-tweet!', true);
+  }, 5600);
   if (!end) playing = dt => {
     if (!running) return;
     elapsed += dt;
-    progress(day.length, step, elapsed / seconds);
-    if (elapsed >= seconds) { step++; story(true); }
+    progress(day.length, step, elapsed / last);
+    if (elapsed >= last) { step++; story(true); }
   };
 }
 

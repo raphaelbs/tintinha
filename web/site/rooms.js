@@ -398,6 +398,11 @@ export function furnish(scene, at) {
       if (!root.visible) Object.assign(now, { lid: look.lid, lamp: look.lamp, steam: look.steam, phones: look.phones });
       root.visible = true;
     },
+    // Rabisco hops where he stands.
+    greet() {
+      from = { ...spot };
+      jump = 0;
+    },
     // The top of his head, where his song shows up in writing.
     beak: () => [spot.x, 53, spot.z],
     // Pairs of start and end, in seconds from now.
