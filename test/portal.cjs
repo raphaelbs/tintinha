@@ -6,9 +6,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const folder = process.argv[2];
-const badge = 'http://4.3.2.1/';
+// Chrome moves the badge's own address, 4.3.2.1, to HTTPS. It leaves this one alone.
+const badge = 'http://localhost/';
 
-// Serves one of the pages at the badge's address and keeps what the form sends.
+// Serves one of the pages at that address and keeps what the form sends.
 async function open(browser, file, options = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 420 }, hasTouch: true, isMobile: true, ...options });
   const page = await context.newPage();
