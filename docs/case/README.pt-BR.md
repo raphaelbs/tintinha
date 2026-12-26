@@ -40,6 +40,8 @@ Uma capinha em forma de gota para substituir a caixa branca da **Waveshare ESP32
 | 5. Snug buttons | Os mesmos botões com menos folga |
 | 6. Fit tests | As três amostras |
 
+**Vai imprimir o TPU com bico de 0,6 mm?** Use o [gotinha-tpu-0.6.3mf](gotinha-tpu-0.6.3mf) no lugar da mesa 3. Ele traz duas cópias de cada tampinha, uma tirinha da USB-C que cabe em duas linhas e ajustes lentos. Ainda não foi impresso. Confira na prévia se essa tirinha aparece com duas linhas lado a lado.
+
 Escolha os seus filamentos e a sua impressora antes de fatiar. Os arquivos STL abaixo servem em qualquer fatiador.
 
 Os arquivos STL trazem as mesmas peças, uma de cada e em uma cor só. Abra em milímetros, com escala de 100%, e mantenha a orientação. O projeto usa bico de 0,4 mm.

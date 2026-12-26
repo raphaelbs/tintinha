@@ -40,6 +40,8 @@ Print a drop-shaped replacement for the white case on the **Waveshare ESP32-S3-e
 | 5. Snug buttons | The same buttons with less play |
 | 6. Fit tests | The three samples |
 
+**Printing TPU with a 0.6 mm nozzle?** Use [gotinha-tpu-0.6.3mf](gotinha-tpu-0.6.3mf) instead of plate 3. It has both plugs twice, a USB-C strap thick enough for two lines and slow settings. Nobody has printed it yet. Check in the preview that this strap shows two lines side by side.
+
 Pick your own filaments and printer before slicing. The STL files below work in any slicer.
 
 The STL files have the same parts, one of each and in a single color. Open them in millimeters at 100% scale and keep their orientation. The design assumes a 0.4 mm nozzle.

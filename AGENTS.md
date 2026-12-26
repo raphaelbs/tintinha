@@ -42,7 +42,7 @@ Before you finish a firmware change, ask of each screen it adds or changes: can 
 
 The STL files in `docs/case` are the source for everything else about the case. After changing, adding or removing one, in the same commit:
 
-1. Run `python3 docs/case/make_3mf.py`. It rebuilds `gotinha.3mf`, the project people print from, with one plate per material and the variations on plates of their own. A new part needs a place in its `PLATES`. `--check` fails while the project is out of date or a part is on no plate.
+1. Run `python3 docs/case/make_3mf.py`. It rebuilds `gotinha-tpu-0.6.3mf` and `gotinha.3mf`, the project people print from, with one plate per material and the variations on plates of their own. A new part needs a place in its `PLATES`. It stops if the front shell lost the slots for the plug straps, so give any other feature that is easy to lose a check there too. `--check` fails while the project is out of date or a part is on no plate.
 2. Update `web/site/case.glb`, which the start page and the simulator turn in 3D, and the pictures in `docs/case/images` that show the part. If the outside changed, also redo `web/site/gotinha.webp`, `web/site/gotinha-keys.webp` and `docs/badge-3d.gif`.
 3. Describe it in both guides, `docs/case/README.md` and `README.pt-BR.md`. Say so if nobody has printed it yet.
 4. Tell the user to update the files on MakerWorld and the 3D Builds page. Neither follows the repository.

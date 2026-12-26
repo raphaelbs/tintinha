@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Rebuild gotinha.3mf, the Bambu Studio project with every printed part.
+"""Rebuild the Bambu Studio projects: gotinha.3mf, with every printed part, and
+gotinha-tpu-0.6.3mf, with the TPU plugs for a 0.6 mm nozzle.
 
     python3 docs/case/make_3mf.py            # after changing any STL file here
-    python3 docs/case/make_3mf.py --check    # fails if the project is out of date
+    python3 docs/case/make_3mf.py --check    # fails if a project is out of date
 
 The STL files are the source. The black drops of the buttons are the grooves in
-their STL, filled up to the face. a1-mini.json has the settings, named after the
-official presets, so Bambu Studio applies its own values. Rebuilding needs
+their STL, filled up to the face. The JSON files have the settings, named after the
+official presets, so Bambu Studio applies its own values except where the file says
+it differs. Rebuilding needs
 NumPy, trimesh, shapely and manifold3d. Checking needs only Python.
 """
 import hashlib
@@ -16,8 +18,7 @@ import sys
 import zipfile
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "gotinha.3mf"
-ORANGE, BLACK, TPU = 1, 2, 3  # the filaments in a1-mini.json
+ORANGE, BLACK, TPU = 1, 2, 3  # the filaments in a1-mini.json, and the other project has only TPU
 BED, STEP, GAP = 180, 216, 10  # Bambu Studio leaves a fifth of the bed between plates
 DATE = (2026, 1, 1, 0, 0, 0)  # the same input gives the same file
 
@@ -37,12 +38,20 @@ PLATES = [
                             ("fit-test/back-cover-sample.stl", "Back cover sample", BLACK)],
                            [("fit-test/USB-C-port-sample.stl", "USB-C port sample", BLACK)]]),
 ]
+# A nozzle belongs to the whole project, so this one is on its own. The strap of the
+# USB-C plug is thicker here: 0.9 mm would be a single line. Printing two copies of
+# each gives every layer of a strap time to cool.
+SOFT = [("Black TPU, 0.6 nozzle", [[("optional/07-USB-C-plug-TPU-0.6-nozzle.stl", "07 USB-C plug, 0.6 nozzle", 1),
+                                    ("stl/08-microSD-plug-TPU.stl", "08 microSD plug", 1)]] * 2)]
+PROJECTS = {"gotinha.3mf": ("a1-mini.json", PLATES), "gotinha-tpu-0.6.3mf": ("a1-mini-0.6-tpu.json", SOFT)}
 GROOVE = .6
+SLOTS = {"USB-C": (31.0, -5.86, 3.68), "microSD": (-11.4, -18.34, 8.5)}  # in the front shell's STL, mm
 
 
-def sources():
-    """What the project was made from, stored inside it."""
-    used = {file for _, rows in PLATES for row in rows for file, *_ in row} | {"a1-mini.json", Path(__file__).name}
+def sources(project):
+    """What a project was made from, stored inside it."""
+    settings, plates = PROJECTS[project]
+    used = {file for _, rows in plates for row in rows for file, *_ in row} | {settings, Path(__file__).name}
     lines = []
     for name in sorted(used):
         data = (HERE / name).read_bytes()
@@ -66,7 +75,8 @@ def drop(body):
     return trimesh.Trimesh(solid.vert_properties[:, :3], solid.tri_verts)
 
 
-def build():
+def build(project):
+    settings_file, plates = PROJECTS[project]
     import numpy as np
     import trimesh
 
@@ -87,10 +97,10 @@ def build():
     def meta(key, value):
         return f'<metadata key="{key}" value="{value}"/>'
 
-    columns = int(round(len(PLATES) ** .5))
-    columns += len(PLATES) ** .5 > columns  # as Bambu Studio lays out its plates
+    columns = int(round(len(plates) ** .5))
+    columns += len(plates) ** .5 > columns  # as Bambu Studio lays out its plates
     objects, items, parts_config, plates_config, last = [], [], [], [], 0
-    for index, (plate, rows) in enumerate(PLATES):
+    for index, (plate, rows) in enumerate(plates):
         origin = np.array([index % columns * STEP, -(index // columns) * STEP, 0.])
         rows = [[load(*part) for part in row] for row in rows]
         deep = [max(hi[1] - lo[1] for _, _, (lo, hi) in row) for row in rows]
@@ -123,9 +133,9 @@ def build():
         plates_config.append("<plate>" + meta("plater_id", index + 1) + meta("plater_name", plate) + meta("locked", "false") + "".join(
             "<model_instance>" + meta("object_id", i) + meta("instance_id", 0) + meta("identify_id", 100 + i) + "</model_instance>" for i in here) + "</plate>")
 
-    settings = json.loads((HERE / "a1-mini.json").read_text())
+    settings = json.loads((HERE / settings_file).read_text())
     for key in ("wipe_tower_x", "wipe_tower_y"):
-        settings[key] = settings[key][:1] * len(PLATES)
+        settings[key] = settings[key][:1] * len(plates)
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
     package = "http://schemas.openxmlformats.org/package/2006/"
     model = "http://schemas.microsoft.com/3dmanufacturing/"
@@ -138,27 +148,40 @@ def build():
                             f'<resources>{"".join(objects)}</resources><build>{"".join(items)}</build></model>',
         "Metadata/model_settings.config": f'{xml}<config>{"".join(parts_config)}{"".join(plates_config)}</config>',
         "Metadata/project_settings.config": json.dumps(settings, indent=4, sort_keys=True),
-        "Metadata/sources.txt": sources(),
+        "Metadata/sources.txt": sources(project),
     }
-    with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+    with zipfile.ZipFile(HERE / project, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, text in files.items():
             info = zipfile.ZipInfo(name, DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, text)
-    print(f"{OUT.name}: {len(items)} parts on {len(PLATES)} plates, {OUT.stat().st_size / 1e6:.1f} MB")
+    print(f"{project}: {len(items)} parts on {len(plates)} plates, {(HERE / project).stat().st_size / 1e6:.1f} MB")
 
 
 def check():
-    listed = {file for _, rows in PLATES for row in rows for file, *_ in row}
+    listed = {file for _, plates in PROJECTS.values() for _, rows in plates for row in rows for file, *_ in row}
     missing = [str(p.relative_to(HERE)) for p in sorted(HERE.glob("*/*.stl")) if p.relative_to(HERE).as_posix() not in listed]
     if missing:
         raise SystemExit("Not on any plate: " + ", ".join(missing))
-    with zipfile.ZipFile(OUT) as archive:
-        made = archive.read("Metadata/sources.txt").decode() if "Metadata/sources.txt" in archive.namelist() else ""
-    old = set(sources().splitlines()) - set(made.splitlines())
-    if old:
-        raise SystemExit("gotinha.3mf is out of date. Run make_3mf.py. Changed: " + ", ".join(sorted(line.split()[1] for line in old)))
-    print("gotinha.3mf matches its parts")
+    for project in PROJECTS:
+        with zipfile.ZipFile(HERE / project) as archive:
+            made = archive.read("Metadata/sources.txt").decode() if "Metadata/sources.txt" in archive.namelist() else ""
+        old = set(sources(project).splitlines()) - set(made.splitlines())
+        if old:
+            raise SystemExit(f"{project} is out of date. Run make_3mf.py. Changed: " + ", ".join(sorted(line.split()[1] for line in old)))
+        print(project, "matches its parts")
+
+
+def straps():
+    """The straps of both plugs leave through slots in the front shell. They went
+    missing once, and nothing else notices: the case still closes."""
+    import manifold3d
+    import trimesh
+    mesh = trimesh.load_mesh(HERE / "stl/01-front-shell.stl")
+    shell = manifold3d.Manifold(manifold3d.Mesh(mesh.vertices.astype("f4"), mesh.faces.astype("u4")))
+    for plug, middle in SLOTS.items():
+        probe = manifold3d.Manifold.cube([1, 1, 1], center=True).translate(middle)
+        assert (shell ^ probe).volume() < .02, f"the front shell has no slot for the {plug} strap"
 
 
 if __name__ == "__main__":
@@ -167,5 +190,7 @@ if __name__ == "__main__":
     elif sys.argv[1:]:
         raise SystemExit(__doc__)
     else:
-        build()
+        straps()
+        for project in PROJECTS:
+            build(project)
         check()
