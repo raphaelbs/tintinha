@@ -1487,6 +1487,7 @@ static void reminderBalloon() {
 static void tones() {
   init("[" + meeting(0) + "]");
   static_assert(offsetof(Settings, reminderTone) == 20);
+  static_assert((int)Ringtone::Drops == 0 && (int)Ringtone::Short == 3 && (int)Ringtone::Chirp == 4);
   cfg.chime = cfg.reminders.sound = false;
   saveSettings();
   board.flash["cfg"].resize(20);  // v1.3.0
@@ -1532,6 +1533,29 @@ static void tones() {
   assert(board.ms >= 680 && board.ms < 1000 && board.connections == 1);
   wake(start + 1);
   assert(board.tones == std::vector<int>{1210 * 32});
+  // A sound saved by newer firmware plays the default, and stays saved for its return.
+  const auto newer = board.flash["cfg"][20] = board.flash["cfg"][21] = (uint8_t)Ringtone::Count;
+  wake(start + 2);
+  assert(cfg.reminderTone == Ringtone::Drops && cfg.meetingTone == Ringtone::Call);
+  assert(board.flash["cfg"][20] == newer && board.flash["cfg"][21] == newer);
+  // The six names, each next to its check box and duration.
+  for (int lang = 0; lang < LANG_COUNT; ++lang) {
+    init("[" + meeting(0) + "]");
+    cfg.lang = lang;
+    saveSettings();
+    GFXcanvas1 canvas(1, 1);
+    U8G2_FOR_ADAFRUIT_GFX font;
+    font.begin(canvas);
+    font.setFont(langIsCjk() ? u8g2_font_wqy14_t_gb2312 : u8g2_font_helvR12_tf);
+    for (int i = 0; i < (int)Ringtone::Count; ++i)
+      assert(font.getUTF8Width(tr((Str)(S_TONE_DROPS + i))) + font.getUTF8Width("5,4 s") < 194 - 24 - 6);
+    Buttons bird;
+    bird.tones();
+    bird.select(); bird.down((int)Ringtone::Birdsong);
+    bird.back(4);
+    wake(start - 1080, plic, bird.presses);
+    capture("tones-" + std::to_string(lang), board.frames.at(8 + (int)Ringtone::Birdsong));
+  }
   puts("PASS  v1.3.0 mute migration, tone picker, audible PCM, interruption and independent saved sounds");
 }
 

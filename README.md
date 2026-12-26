@@ -136,9 +136,11 @@ Open **Settings → Ringtones** and choose **Reminders** or **Start**. Browse th
 | Sound | What you'll hear |
 | --- | --- |
 | Drops | Three rising notes, twice. The default reminder lasts about 2.3 seconds. |
-| Call | Three falling notes, three times. The default start alert lasts about 3.5 seconds. |
-| Pulse | Four groups of three short notes and a long note, about 5.4 seconds in all. |
+| Call | Two falling notes, three times. The default start alert lasts about 3.5 seconds. |
+| Pulse | Four groups of two short notes and a long note, about 5.4 seconds in all. |
 | Short | One note for a reminder or two for a meeting start. |
+| Chirp | Rabisco, the little bird, calls: two falling peeps, three times. For a meeting start, a rising one follows each pair. |
+| Birdsong | Rabisco sings: whistles, a trill and a falling peep, twice. The start song is longer, about 4.7 seconds. |
 | Silent | The screen changes without sound for that alert. |
 
 </details>

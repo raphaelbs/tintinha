@@ -61,6 +61,8 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(TONE_CALL,     "Call", "Chamada", "Llamada", "Appel", "Anruf", "呼叫") \
   X(TONE_PULSE,    "Pulse", "Pulso", "Pulso", "Pulsation", "Puls", "脉冲") \
   X(TONE_SHORT,    "Short", "Curto", "Corto", "Bref", "Kurz", "短音") \
+  X(TONE_CHIRP,    "Chirp", "Piu-piu", "Pío pío", "Cui-cui", "Piep", "啾啾") \
+  X(TONE_BIRDSONG, "Birdsong", "Trinado", "Trino", "Gazouillis", "Zwitschern", "鸟鸣") \
   X(SILENT,        "Silent", "Silencioso", "Silencio", "Silencieux", "Lautlos", "静音") \
   X(ANIMATIONS,    "Animations", "Animações", "Animaciones", "Animations", "Animationen", "动画") \
   X(TEST_SCREEN,   "Test screen", "Testar tela", "Probar pantalla", "Tester l'écran", "Display testen", "测试屏幕") \

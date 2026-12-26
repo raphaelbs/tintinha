@@ -57,8 +57,10 @@ static void codecStop() {
   codecWrite(0x00, 0x00);
 }
 
-// Use distinct rhythms at the same codec gain. Zero Hz is a rest.
-struct Note { float hz; unsigned ms; };
+// Use distinct rhythms at the same codec gain. Zero Hz is a rest. A note with a
+// top is one syllable of Rabisco, the bird: it glides from hz to top and on to end, like a
+// real one. Trills repeat it, with a rest after each.
+struct Note { float hz; unsigned ms; float top = 0, end = 0; unsigned rest = 0, times = 1; };
 struct Phrase { const Note *notes; unsigned count, repeats, gap; };
 
 static Phrase phrase(Chime kind, Ringtone tone) {
@@ -67,10 +69,21 @@ static Phrase phrase(Chime kind, Ringtone tone) {
   static constexpr Note pulse[] = {{1318.5f, 200}, {0, 65}, {1318.5f, 200}, {0, 65}, {1760, 520}};
   static constexpr Note reminder[] = {{1568, 450}};
   static constexpr Note meeting[] = {{1318.5f, 450}, {1046.5f, 700}};
+  // Both alerts of a bird share its voice and its "piu". Reminders end on the
+  // falling call. A start is longer, and its Chirp ends on a rise.
+  static constexpr Note chirpReminder[] = {{3000, 130, 4700, 2300, 70, 2}};
+  static constexpr Note chirpStart[] = {{3000, 130, 4700, 2300, 70, 2}, {2500, 200, 2700, 4600}};
+  static constexpr Note songReminder[] = {{2600, 140, 3100, 3000, 60}, {3700, 110, 3900, 3300, 60},
+                                          {3200, 42, 4700, 3300, 23, 12}, {3000, 130, 4700, 2300}};
+  static constexpr Note songStart[] = {{2600, 140, 3100, 3000, 60, 2}, {2900, 60, 3200, 4600, 40, 5},
+                                       {3900, 38, 5000, 3900, 20, 14}, {3000, 130, 4700, 2300, 70, 2}};
+  const bool start = kind == Chime::Meeting;
   switch (tone) {
     case Ringtone::Drops: return {drops, 3, 2, 280};
     case Ringtone::Call:  return {call, 2, 3, 260};
     case Ringtone::Pulse: return {pulse, 5, 4, 400};
+    case Ringtone::Chirp: return start ? Phrase{chirpStart, 2, 3, 400} : Phrase{chirpReminder, 1, 3, 300};
+    case Ringtone::Birdsong: return start ? Phrase{songStart, 4, 2, 450} : Phrase{songReminder, 4, 2, 400};
     default: return kind == Chime::Reminder ? Phrase{reminder, 1, 1, 0} : Phrase{meeting, 2, 1, 0};
   }
 }
@@ -78,20 +91,40 @@ static Phrase phrase(Chime kind, Ringtone tone) {
 unsigned chimeDurationMs(Chime kind, Ringtone tone) {
   const Phrase p = phrase(kind, tone);
   unsigned ms = 0;
-  for (unsigned i = 0; i < p.count; i++) ms += p.notes[i].ms;
+  for (unsigned i = 0; i < p.count; i++) ms += (p.notes[i].ms + p.notes[i].rest) * p.notes[i].times;
   return ms * p.repeats + p.gap * (p.repeats - 1);
 }
 
-// One bell-like note. Check buttons between 8 ms audio blocks so a long
+static float ease(float x) { return x >= 1 ? 1 : x * x * (3 - 2 * x); }
+
+// A bird sweeps its pitch and swells instead of ringing. Keep the phase running
+// through the glide, and fade over the last 40% so no syllable ends abruptly.
+static float birdSample(const Note &n, int i, int total, float &phase) {
+  constexpr float turn = 0.3f;  // where the pitch reaches its top
+  const float x = i / (float)total;
+  const float hz = x < turn ? n.hz + (n.top - n.hz) * ease(x / turn)
+                            : n.top + (n.end - n.top) * ease((x - turn) / (1 - turn));
+  phase += hz / RATE;
+  phase -= (int)phase;
+  const float env = ease(i / (0.006f * RATE)) * ease((total - i - 1) / (0.4f * total));
+  return env * (sinf(2 * PI * phase) + 0.15f * sinf(4 * PI * phase)) / 1.15f;
+}
+
+// One bell-like note or bird syllable. Check buttons between 8 ms audio blocks so a long
 // preview or alert can be silenced without waiting out all the repeats.
-static bool playNote(I2SClass &i2s, float hz, unsigned ms, float amp) {
+static bool playNote(I2SClass &i2s, const Note &note, float amp) {
   static int16_t buf[256 * 2];
-  const int total = RATE * ms / 1000;
-  const float tau = ms / 1000.0f / 4.0f;
+  const float hz = note.hz;
+  const int total = RATE * note.ms / 1000;
+  const float tau = note.ms / 1000.0f / 4.0f;
+  float phase = 0;
   for (int done = 0; done < total;) {
     if (digitalRead(PIN_BTN_BOOT) == LOW || digitalRead(PIN_BTN_PWR) == LOW) return false;
     const int n = min(256, total - done);
     if (!hz) memset(buf, 0, n * 4);
+    else if (note.top) for (int i = 0; i < n; i++) {
+      buf[2 * i] = buf[2 * i + 1] = (int16_t)(amp * birdSample(note, done + i, total, phase) * 32767);
+    }
     else for (int i = 0; i < n; i++) {
       const float t = (done + i) / (float)RATE;
       const float attack = min(1.0f, t / 0.004f);  // 4 ms fade-in: no click
@@ -110,13 +143,18 @@ static bool playNote(I2SClass &i2s, float hz, unsigned ms, float amp) {
 static void playPhrase(I2SClass &i2s, Chime kind) {
   const Ringtone tone = kind == Chime::Reminder ? cfg.reminderTone : cfg.meetingTone;
   const Phrase p = phrase(kind, tone);
-  const float amp = tone == Ringtone::Short && kind == Chime::Reminder ? 0.5f : 0.6f;
+  // A small speaker and the ear both favor the bird's 2 to 5 kHz.
+  const float amp = tone == Ringtone::Chirp || tone == Ringtone::Birdsong ? 0.45f
+                    : tone == Ringtone::Short && kind == Chime::Reminder ? 0.5f : 0.6f;
   for (unsigned repeat = 0; repeat < p.repeats; repeat++) {
-    if (repeat && !playNote(i2s, 0, p.gap, 0)) return;
-    for (unsigned i = 0; i < p.count; i++)
-      if (!playNote(i2s, p.notes[i].hz, p.notes[i].ms, amp)) return;
+    if (repeat && !playNote(i2s, {0, p.gap}, 0)) return;
+    for (unsigned i = 0; i < p.count; i++) {
+      const Note &note = p.notes[i];
+      for (unsigned n = 0; n < note.times; n++)
+        if (!playNote(i2s, note, amp) || !playNote(i2s, {0, note.rest}, 0)) return;
+    }
   }
-  playNote(i2s, 0, 60, 0);  // drain the DMA before muting
+  playNote(i2s, {0, 60}, 0);  // drain the DMA before muting
 }
 
 void playChime(Chime kind) {

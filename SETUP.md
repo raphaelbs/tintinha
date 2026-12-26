@@ -223,6 +223,8 @@ Open **Settings → Ringtones**, then **Reminders** or **Start**. Browse silentl
 - **Call** plays two falling notes three times (about 3.5 s). This is the default at the start of a meeting.
 - **Pulse** plays four groups of two short notes and one long note (5.4 s).
 - **Short** restores the original single reminder note or two-note start sound.
+- **Chirp** is Rabisco, the little bird, calling. The reminder is two falling peeps, three times (1.8 s). The start adds a rising one to each pair (2.6 s).
+- **Birdsong** is Rabisco singing, twice. The reminder has two whistles, a trill and a falling peep (3 s). The start is longer, with rising notes before the trill and two peeps at the end (4.7 s).
 - **Silent** turns off sound for just that alert type. The original chime switches control the same mute settings, and an update keeps your existing mute choices.
 
 ### Finishing a meeting early

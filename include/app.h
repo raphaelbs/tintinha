@@ -100,7 +100,8 @@ SetupResult runWifiSetup(SetupStart start);
 SetupResult runCitySetup(String &query);
 
 enum class Chime { Meeting, Reminder };
-enum class Ringtone : uint8_t { Drops, Call, Pulse, Short, Count };
+// Saved as a byte: append new sounds. Older firmware plays its default instead.
+enum class Ringtone : uint8_t { Drops, Call, Pulse, Short, Chirp, Birdsong, Count };
 // Retain the saved byte values for devices upgrading or rolling back.
 enum class Motion : uint8_t { Off = 2, On = 3 };
 enum class BatteryDisplay : uint8_t { Both, Percent, Icon, Count };
