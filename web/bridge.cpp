@@ -281,6 +281,10 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wakeBadge(const char *json, int pin) {
     sim::web::forgetKeys();
     if (scene["weather"].is<bool>())
       board.flash["cfg"][offsetof(Settings, weatherEnabled)] = scene["weather"].as<bool>();
+    if (scene["birdsong"] | false) {
+      board.flash["cfg"][offsetof(Settings, reminderTone)] = static_cast<uint8_t>(Ringtone::Chirp);
+      board.flash["cfg"][offsetof(Settings, meetingTone)] = static_cast<uint8_t>(Ringtone::Birdsong);
+    }
     board.events.clear();
     serializeJson(scene["events"], static_cast<std::string &>(board.events));
     memcpy(&cfg, board.flash["cfg"].data(), sizeof cfg);

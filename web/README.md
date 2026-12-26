@@ -9,7 +9,7 @@ The site has two pages. [The start page](https://raphaelbs.github.io/tintinha/) 
 - **Play with her** connects Plic and Ploc to the firmware. Use their labels, the buttons on the model or the **↑** and **↓** keys.
 - Scroll, pinch, double-click or press **+**, **-** and **0** to zoom. **Back**, **Esc** and the name at the top return to the start.
 
-The firmware draws every screen in the visitor's language when the page opens, so the scenes follow each release. [takes.js](site/takes.js) keeps one badge awake to play with and wakes others in turn to pose for the scenes. [home.js](site/home.js) holds the scenes and the text, and [figure.js](site/figure.js) the camera, light and labels. Without WebGL the page shows a picture and **Play with her** opens the simulator.
+The firmware draws every screen in the visitor's language when the page opens, so the scenes follow each release. [takes.js](site/takes.js) keeps one badge awake to play with and wakes others in turn to pose for the scenes. [home.js](site/home.js) holds the scenes and the text, [figure.js](site/figure.js) the camera, light and labels, and [rooms.js](site/rooms.js) the desk around her at each time of day. Rabisco, the little bird, sings the alerts there: `birdsong` in a scene picks his ringtones. [rabisco.py](rabisco.py) generates the shape of his body. Without WebGL the page shows a picture and **Play with her** opens the simulator.
 
 ## The simulator
 

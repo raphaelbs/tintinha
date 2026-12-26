@@ -12,15 +12,17 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const lerp = (from, to, k) => from + (to - from) * k;
 
 // view: camera angles in degrees, millimeters that fit the height, camera height.
+// Each scene opens wide enough to see her desk, then moves in to her display.
+// place: what the desk looks like by then.
 const day = [
-  { time: 585, shot: 'morning', say: 'Hi! I’m Tintinha. I help you never miss a meeting.', view: [18, 82, 75, 0], sky: 'dawn', sun: [.1, .56] },
-  { time: 590, shot: 'reminder', ring: 'Ding-ding-ding!', say: 'Psst! Your meeting starts in 10 minutes.', view: [6, 88, 48, -5], sky: 'dawn', sun: [.17, .5] },
-  { time: 600, shot: 'start', ring: 'Ding-dang-dong!', say: 'Your meeting has started. Anyone passing by can see that you’re busy.', view: [-16, 84, 49, -5], sky: 'noon', sun: [.26, .4] },
-  { time: 608, shot: 'meeting', then: 'over', say: 'Did the meeting end early? Press Ploc and I’ll show that you’re free.', view: [48, 80, 47, -12], sky: 'noon', sun: [.3, .36] },
-  { time: 870, shot: 'free', say: 'You have no more meetings this afternoon. Enjoy it!', view: [14, 86, 49, -5], sky: 'dusk', sun: [.78, .5] },
-  { time: 1395, shot: 'night', say: 'It’s late, so I’m going to sleep too. See you tomorrow!', view: [20, 82, 75, 0], sky: 'night' },
+  { time: 585, shot: 'morning', say: 'Hi! I’m Tintinha. I help you never miss a meeting.', view: [16, 80, 98, 6], sky: 'dawn', sun: [.68, .06], place: 'morning', wide: [14, 70, 400, 50] },
+  { time: 590, shot: 'reminder', ring: 'Tweet-tweet!', say: 'Psst! Your meeting starts in 10 minutes.', view: [-6, 80, 100, 4], sky: 'dawn', sun: [.7, .05], place: 'reminder', wide: [-14, 72, 210, 18] },
+  { time: 600, shot: 'start', ring: 'Tweedle-dee!', say: 'Your meeting has started. Anyone passing by can see that you’re busy.', view: [-4, 82, 104, 4], sky: 'noon', sun: [.76, .04], place: 'call', wide: [18, 72, 330, 40] },
+  { time: 608, shot: 'meeting', then: 'over', say: 'Did the meeting end early? Press Ploc and I’ll show that you’re free.', view: [40, 78, 80, -2], sky: 'noon', sun: [.8, .04], place: 'done', wide: [34, 70, 230, 26] },
+  { time: 870, shot: 'free', say: 'You have no more meetings this afternoon. Enjoy it!', view: [10, 82, 98, 4], sky: 'dusk', sun: [.9, .1], place: 'free', wide: [-16, 70, 340, 40] },
+  { time: 1395, shot: 'night', say: 'It’s late, so I’m going to sleep too. See you tomorrow!', view: [4, 80, 112, 8], sky: 'night', place: 'night', wide: [10, 72, 390, 56] },
 ];
-const seconds = 6.5;  // time to read the longest balloon
+const seconds = 8;  // time to read the longest balloon
 // at: the point each name is tied to, in the axes of the case CAD.
 const spots = [
   { name: 'The screen', at: [-13.5, 34, 4.6], side: -1, lift: -.05, view: [6, 87, 46, -4], shot: 'morning', say: 'No glare, always in sight.' },
@@ -32,7 +34,7 @@ const swap = [
   [.16, 'I come in a white case.'], [.43, 'Take it off, keep the rest.'], [.6, 'You reuse all of this!'],
   [.97, 'Print the drop and move me in.'], [2, 'Ta-da! New outfit.'],
 ];
-let mode, playing, elapsed = 0, step = 0, running = false, timer, typing, ticking, minutes = 585;
+let mode, zooming, playing, elapsed = 0, step = 0, running = false, timer, typing, ticking, minutes = 585;
 let body;  // the 3D model, once it is ready
 let sky = { x: .06, y: .08, sun: true };
 
@@ -74,7 +76,9 @@ function ring(name, word) {
   if (!mono?.length) return;
   silence();
   sound.play(mono);
-  ringing = sound.beats(mono).map((at, i) => setTimeout(() => {
+  const beats = sound.beats(mono);
+  body.sing(beats);
+  ringing = beats.map(([at], i) => setTimeout(() => {
     const note = document.createElement('b');
     note.textContent = t(word);
     note.className = 'ring-' + i % 3;
@@ -201,6 +205,7 @@ function leave(next) {
   stage.dataset.mode = next;
   stage.classList.toggle('menu', next === 'menu');
   clearTimeout(timer);
+  clearTimeout(zooming);
   silence();
   playing = undefined;
   running = false;
@@ -272,12 +277,17 @@ function story(play) {
   speak(scene.say);
   clockTo(scene.time);
   setSky(scene.sky, scene.sun);
-  body.look(scene.view, 2.4);
+  body.place(scene.place);
+  if (reduce.matches || !scene.wide) body.look(scene.view, 2.4);
+  else {
+    body.look(scene.wide, 3.2);
+    zooming = setTimeout(() => body.look(scene.view, 1.9), 1900);
+  }
   if (scene.then) timer = setTimeout(() => {
     body.press('power', true);
     show(scene.then);
     timer = setTimeout(() => body.press('power', false), 420);
-  }, reduce.matches ? 0 : 1500);
+  }, reduce.matches ? 0 : 3400);
   if (!end) playing = dt => {
     if (!running) return;
     elapsed += dt;

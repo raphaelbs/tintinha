@@ -109,7 +109,7 @@ h1, .clock { transition: opacity .3s; }
 
 /* What a chime sounds like, one word for each group of notes. */
 .rings { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.rings b { position: absolute; left: 0; top: 0; font: 400 clamp(34px, 4vw, 54px)/1 Tiny5, Figtree, sans-serif; color: #fff; -webkit-text-stroke: 7px #b8420c; paint-order: stroke fill; white-space: nowrap; translate: calc(var(--x, 250px) - var(--w, 100%)) calc(var(--y, 220px) - 50%); rotate: var(--tilt); animation: ring 1.24s steps(16) both; }
+.rings b { position: absolute; left: 0; top: 0; font: 400 clamp(34px, 4vw, 54px)/1 Tiny5, Figtree, sans-serif; color: #fff; -webkit-text-stroke: 7px #b8420c; paint-order: stroke fill; white-space: nowrap; translate: calc(var(--x, 250px) - 50%) calc(var(--y, 220px) - 50%); rotate: var(--tilt); animation: ring 1.24s steps(16) both; }
 .ring-0 { --tilt: -9deg; }
 .ring-1 { --tilt: 6deg; }
 .ring-2 { --tilt: -4deg; }
@@ -118,6 +118,11 @@ h1, .clock { transition: opacity .3s; }
 .time { position: absolute; inset: auto 0 0; height: 6px; display: flex; gap: 6px; }
 .time i { flex: 1; position: relative; background: color-mix(in srgb, currentColor 16%, transparent); }
 .time i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--full, 0px); background: currentColor; }
+
+/* In a room, things stand behind the clock and the controls. */
+.room .clock { z-index: 1; padding: .06em .16em .1em; margin: -.06em -.12em; }
+.room :is(.clock, .out, .play, .mute) { color: var(--ink); background: var(--surface); border-radius: 11px; box-shadow: 0 2px 6px #0e1b2a40; }
+.room .out { padding: 0 16px 0 12px; }
 
 /* Up close the title and the clock step aside, and the controls get a backdrop. */
 .near :is(h1, .clock, .bubble) { opacity: 0; }
@@ -131,12 +136,12 @@ h1, .clock { transition: opacity .3s; }
 /* Below this width the clock, the balloon and the badge stack. home.js uses the same limit. */
 @media (max-width: 1000px) {
   .stage { height: clamp(560px, 100dvh - 88px, 760px); }
+  .room .orb { z-index: 1; }
   .clock { left: 24px; top: 20px; font-size: 76px; }
   .orb { width: 72px; height: 72px; }
   h1 { left: 24px; top: 24px; bottom: auto; width: calc(100% - 160px); font-size: 2.1rem; }
   .foot { left: 24px; right: 24px; bottom: 24px; }
   .menu .foot { justify-content: center; }
-  .rings { --w: 50%; }
   .bubble svg { left: calc(50% - 12px); top: auto; bottom: -22px; transform: rotate(-90deg); }
   .flat { left: 50%; top: 53%; height: 56%; }
 }

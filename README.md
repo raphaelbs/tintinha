@@ -80,6 +80,16 @@ To save battery, turn off **Settings → Reminders → Countdown**. You'll see t
 
 This only ends the current occurrence on your badge. Your calendar, guests and future meetings stay unchanged. If another meeting is already in progress, Tintinha keeps her headphones on.
 
+## Rabisco sings the alerts
+
+<p align="center">
+  <a href="https://raphaelbs.github.io/tintinha/"><img src="docs/rabisco.gif" width="560" alt="Rabisco, a round white bird with an ink outline, hops and sings beside the black badge on a desk. The display says In a meeting until 10:15"></a>
+</p>
+
+**Rabisco** is the little bird who follows Tintinha around. He sits on a branch in her backyard, naps beside her at night and hangs from the [pocket clip](docs/case/) of the printed case. His name means *scribble* in Portuguese.
+
+He can also sing your alerts. Open **Settings → Ringtones**, choose **Reminders** or **Start**, then pick **Chirp** for a few quick peeps or **Birdsong** for whistles and a trill. To hear him first, [spend a day with Tintinha](https://raphaelbs.github.io/tintinha/) in your browser.
+
 ## Rain in the morning, clear skies by lunch
 
 <p align="center">
@@ -88,7 +98,7 @@ This only ends the current occurrence on your badge. Your calendar, guests and f
   <img src="docs/night.png" width="30%" alt="Tintinha and Rabisco, the little bird, sleep in a hammock under the clouds">
 </p>
 
-Meet **Quintal**, the backyard where Tintinha and Rabisco, the little bird, spend the day. Turn on **Settings → Weather** and watch her shelter a cup of coffee under a leaf, play on a swing during a long break or tuck herself into a hammock at night.
+Meet **Quintal**, the backyard where Tintinha and Rabisco spend the day. Turn on **Settings → Weather** and watch her shelter a cup of coffee under a leaf, play on a swing during a long break or tuck herself into a hammock at night.
 
 Three times of day, nine kinds of weather and three moods make 81 scenes. If the forecast expires, the [illustrations](art/quintal) still follow the time of day. Meetings, holidays and battery warnings take priority.
 
@@ -139,7 +149,7 @@ Open **Settings → Ringtones** and choose **Reminders** or **Start**. Browse th
 | Call | Two falling notes, three times. The default start alert lasts about 3.5 seconds. |
 | Pulse | Four groups of two short notes and a long note, about 5.4 seconds in all. |
 | Short | One note for a reminder or two for a meeting start. |
-| Chirp | Rabisco, the little bird, calls: two falling peeps, three times. For a meeting start, a rising one follows each pair. |
+| Chirp | Rabisco calls: two falling peeps, three times. For a meeting start, a rising one follows each pair. |
 | Birdsong | Rabisco sings: whistles, a trill and a falling peep, twice. The start song is longer, about 4.7 seconds. |
 | Silent | The screen changes without sound for that alert. |
 

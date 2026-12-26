@@ -1,6 +1,7 @@
 // The badge on the start page: camera, light, names around it, zoom and shadow.
 import * as T from './three.js';
 import { apart, assemble, middle, printed, studio } from './model.js';
+import { furnish } from './rooms.js';
 
 const { smoothstep: smooth, lerp, clamp, degToRad } = T.MathUtils;
 const right = new T.Vector3(1, 0, 0);
@@ -13,6 +14,9 @@ const moods = {
   dawn: [.8, 1.6, .4, 1, '#fff4e6'], noon: [.95, 1.8, .4, 1, '#fffaf2'], dusk: [.75, 1.9, .5, .97, '#ffd3a6'],
   night: [.42, .8, 2.6, .76, '#a9c0ff'], back: [1.7, 3.2, 3, 1, '#fff4e6'],
 };
+
+// Where the light of the room comes from: higher at noon, low from the right at dusk.
+const sunlight = { dawn: [-260, 360, 300], noon: [-150, 480, 260], dusk: [380, 230, 260], night: [-200, 420, 200] };
 
 export async function create({ stage, box, paper, reduce, stacked, press, release, wait, tick, waiting, mode }) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
@@ -27,12 +31,26 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
   const graze = new T.DirectionalLight('#eaf1ff', .4);
   graze.position.set(140, 70, 30);
   camera.add(lamp, graze);
+  // In a room the light stays where it is and throws shadows.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const day = new T.DirectionalLight('#fff4e6', 0);
+  day.position.set(-210, 420, 300);
+  day.castShadow = true;
+  day.shadow.mapSize.set(2048, 2048);
+  day.shadow.radius = 5;
+  day.shadow.bias = -.0006;
+  day.shadow.normalBias = .6;
+  Object.assign(day.shadow.camera, { left: -420, right: 420, top: 380, bottom: -380, near: 60, far: 1300 });
+  scene.add(day, day.target);
   const root = new T.Group();
   scene.add(camera, root);
   const { groups, picture, display } = await assemble(root, paper);
+  const room = furnish(scene, middle);
+  root.traverse(part => { if (part.isMesh) part.castShadow = part.receiveShadow = true; });
   box.prepend(canvas);
 
-  const now = { theta: 17.7, phi: 90, room: 76, y: 0, t: 1, boot: 0, power: 0, side: 0, ambient: .8, main: 1.6, low: .4, paper: 1 };
+  const now = { theta: 17.7, phi: 90, room: 76, y: 0, t: 1, boot: 0, power: 0, side: 0, ambient: .8, main: 1.6, low: .4, paper: 1, inside: 0 };
   const goal = { ...now };
   const lens = { z: 1, x: 0, y: 0 }, aim = { z: 1, x: 0, y: 0 };
   const color = new T.Color('#fff4e6');
@@ -85,8 +103,8 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
         if (!near) moving = true;
       }
     };
-    // Room for the title on the menu, or for the two labels on a phone.
-    goal.side = stacked() ? (mode() === 'live' ? .1 : 0) : { menu: -.05, day: -.02 }[mode()] || 0;
+    // Room for the title on the menu, or on a phone for the two labels or for Rabisco.
+    goal.side = stacked() ? { live: .1, day: -.175 }[mode()] || 0 : { menu: -.05, day: -.02 }[mode()] || 0;
     follow(now, goal, k);
     follow(lens, aim, quick);
     if (Math.abs(lamp.color.r - color.r) + Math.abs(lamp.color.b - color.b) > .004) { lamp.color.lerp(color, k); moving = true; }
@@ -109,7 +127,7 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
     }
     tick(real);
     const sway = idle && !reduce.matches;
-    const moving = settle(dt);
+    const moving = room.step(real, reduce.matches) | settle(dt);
     if (!moving && !dirty && !sway) { stage.dataset.settled = !waiting(); return; }
     dirty = false;
     stage.dataset.settled = false;
@@ -119,9 +137,11 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
 
   function draw(sway) {
     const stack = stacked(), menu = mode() === 'menu', { z } = lens;
-    lamp.intensity = now.main;
-    graze.intensity = now.low;
-    scene.environmentIntensity = now.ambient;
+    lamp.intensity = now.main * (1 - .72 * now.inside);
+    graze.intensity = now.low * (1 - .5 * now.inside);
+    day.intensity = now.main * .95 * now.inside;
+    day.color.copy(lamp.color);
+    scene.environmentIntensity = now.ambient * (1 - .22 * now.inside);
     display.material.color.setScalar(now.paper);
     const flat = pose(now.t);
     // Stacked, the badge moves down below the clock and the balloon.
@@ -144,7 +164,7 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
   function ground(flat, scale) {
     const feet = [-15, 15].flatMap(x => [-9, 6].map(z => project(x, -4.6, z).y));
     $('shade').style.transform = `translate(${project(0, -5, -2).x - 50}px, ${Math.max(...feet) - 13}px) scaleX(${scale * .5})`;
-    $('shade').style.opacity = (1 - flat) ** 3;
+    $('shade').style.opacity = (1 - flat) ** 3 * (1 - now.inside);
   }
 
   function place(pin, stack, z) {
@@ -175,11 +195,11 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
     pin.dot.setAttribute('cy', at.y);
   }
 
-  // A chime pops up at the tip of the drop: left of her, or across her forehead when stacked.
+  // Rabisco sings the chimes, so the words pop up over his head.
   function rings(stack) {
-    const edge = Math.min(project(-20, 44, 0).x, project(-20, 44, -9).x), { y } = project(-12, stack ? 53 : 50, 0);
-    $('rings').style.setProperty('--x', `${Math.round(stack ? w / 2 : Math.max(edge - 6, 250))}px`);
-    $('rings').style.setProperty('--y', `${Math.round(clamp(y, stack ? 150 : 205, h * .6))}px`);
+    const at = project(...room.beak()), edge = stack ? 90 : 170;
+    $('rings').style.setProperty('--x', `${Math.round(clamp(at.x, edge, w - edge))}px`);
+    $('rings').style.setProperty('--y', `${Math.round(clamp(at.y - 14, stack ? 190 : 150, h * .7))}px`);
   }
 
   // Beside her display, or above her when stacked.
@@ -273,11 +293,15 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
 
   return {
     touch() { stir(); },
+    sing(beats) { room.sing(beats); },
     repaint() { picture.needsUpdate = true; stir(); },
     look([theta, phi, room, y], rate) { Object.assign(goal, { theta, phi, room, y }); speed = rate; stir(); },
+    // Her desk at some time of the day, or nothing around her.
+    place(name) { room.go(name); stage.classList.toggle('room', !!name); goal.inside = Number(!!name); stir(); },
     light(name) {
       const [ambient, main, low, white, tint] = moods[name];
       Object.assign(goal, { ambient, main, low, paper: white });
+      day.position.set(...sunlight[name] || sunlight.dawn);
       color.set(tint);
       stir();
     },
@@ -292,6 +316,7 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
       scrub = false;
       idle = mode() === 'menu';
       Object.assign(goal, { t: 1, boot: 0, power: 0 });
+      if (mode() !== 'day') this.place('');
       for (const pin of pins.splice(0)) { pin.button.remove(); pin.group.remove(); }
       stir();
     },

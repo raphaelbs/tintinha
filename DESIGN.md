@@ -168,7 +168,7 @@ One-bit ink on a daylight sky
 
 The black [Gotinha Direta](docs/case/) shell has the name engraved above the live screen, an orange scarf below it and two orange keys along its right edge. A faint dot grid sits behind it. The firmware draws the character, lettering and timeline inside the screen.
 
-Rabisco, the little bird, keeps Tintinha company in most of the drawings and on the pocket clip. He is a round white outline with a dot eye, a short beak and an upturned tail. Three short dashes beside his head mean that he is singing.
+Rabisco, the little bird, keeps Tintinha company in most of the drawings and on the pocket clip. He is a round white outline with a dot eye, a short beak and an upturned tail. Three short dashes beside his head mean that he is singing. In 3D he keeps the ink outline and stands a little over half as tall as the badge. Show him from the side, where the tail and the beak make him readable, and never let him or his song cover her display.
 
 The white editor puts the time, playback controls and meeting list together. The clock uses the largest numerals on the page so people can compare it with the next event on the badge.
 

@@ -52,17 +52,19 @@ export function play(mono) {
   next += buffer.duration;
 }
 
-// When each group of notes begins, in seconds: after a fifth of a second of silence.
+// When each group of notes begins and ends, in seconds. A fifth of a second of
+// silence parts two groups.
 export function beats(mono) {
-  const window = 320, starts = [];
+  const window = 320, groups = [];
   let loudest = 1, quiet = 20;
   for (const value of mono) loudest = Math.max(loudest, Math.abs(value));
   for (let i = 0; i < mono.length; i += window) {
     let peak = 0;
     for (let j = i; j < Math.min(i + window, mono.length); j++) peak = Math.max(peak, Math.abs(mono[j]));
     if (peak < loudest * .06) { quiet++; continue; }
-    if (quiet >= 20) starts.push(i / 32000);
+    if (quiet >= 20) groups.push([i / 32000]);
+    groups.at(-1)[1] = (i + window) / 32000;
     quiet = 0;
   }
-  return starts;
+  return groups;
 }
