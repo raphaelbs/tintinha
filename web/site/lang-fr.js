@@ -127,7 +127,7 @@ export default {
   'Back cover': 'Couvercle',
   'Black PETG. Four side springs take up the play in your print.': 'PETG noir. Quatre ressorts latéraux rattrapent le jeu de l’impression.',
   'Pocket clip': 'Clip',
-  'Black PETG, with a little bird on its branch.': 'PETG noir, avec un petit oiseau sur sa branche.',
+  'Black PETG, with Rabisco, the little bird, on his branch.': 'PETG noir, avec Rabisco, le petit oiseau, sur sa branche.',
   'Scarf': 'Foulard',
   'Orange PETG or PLA. It presses into two holes below the display.': 'PETG ou PLA orange. Il s’enfonce dans deux trous sous l’écran.',
   'Plic and Ploc': 'Plic et Ploc',

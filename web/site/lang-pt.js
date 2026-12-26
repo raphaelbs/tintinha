@@ -127,7 +127,7 @@ export default {
   'Back cover': 'Tampa',
   'Black PETG. Four side springs take up the play in your print.': 'PETG preto. Quatro molas laterais tiram a folga da impressão.',
   'Pocket clip': 'Clipe',
-  'Black PETG, with a little bird on its branch.': 'PETG preto, com um passarinho no galho.',
+  'Black PETG, with Rabisco, the little bird, on his branch.': 'PETG preto, com Rabisco, o passarinho, no galho.',
   'Scarf': 'Bandana',
   'Orange PETG or PLA. It presses into two holes below the display.': 'PETG ou PLA laranja. Encaixa em dois furos embaixo da tela.',
   'Plic and Ploc': 'Plic e Ploc',

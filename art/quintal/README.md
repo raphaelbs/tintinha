@@ -1,6 +1,6 @@
 # Quintal
 
-Tintinha uses these 216 monochrome illustrations: 108 scenes, each with a second drawing where she looks at a calendar. The badge draws the speech bubble, battery, meeting details, weather reading and country flag separately, so they can follow the user's settings.
+Tintinha uses these 216 monochrome illustrations: 108 scenes, each with a second drawing where she looks at a calendar. The badge draws the speech bubble, battery, meeting details, weather reading and country flag separately, so they can follow the user's settings. Rabisco, the little bird, keeps her company in most scenes. Draw him as a round white outline with a dot eye, a short beak and an upturned tail.
 
 | Files | Use |
 | --- | --- |

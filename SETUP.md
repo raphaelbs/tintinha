@@ -326,7 +326,7 @@ Each partial refresh must drive exactly the pixels that changed. A motion burst 
 
 ## Tintinha
 
-Tintinha lives in **Quintal**, a little backyard shared by an ink drop and a bird. Her mood follows your calendar, battery and Wi-Fi. Each of the 27 [weather and time combinations](#weather-and-time-of-day) has a separate drawing for a short break, a long break and sleep. When the forecast expires, nine time-of-day drawings leave out the weather symbols and reading.
+Tintinha lives in **Quintal**, a little backyard shared by an ink drop and Rabisco, the little bird. Her mood follows your calendar, battery and Wi-Fi. Each of the 27 [weather and time combinations](#weather-and-time-of-day) has a separate drawing for a short break, a long break and sleep. When the forecast expires, nine time-of-day drawings leave out the weather symbols and reading.
 
 | Mood | When |
 | --- | --- |

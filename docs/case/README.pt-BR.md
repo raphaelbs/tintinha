@@ -4,11 +4,11 @@ Uma capinha em forma de gota para substituir a caixa branca da **Waveshare ESP32
 
 [Girar, abrir e desmontar em 3D](https://raphaelbs.github.io/tintinha/simulator.html#3d) · [Pronta para imprimir no MakerWorld](https://makerworld.com/pt/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) · [Todas as peças em um 3MF](gotinha.3mf) · [Arquivos STL](stl/) · [Outras tampas](optional/) · [Testes de encaixe](fit-test/) · [Guide in English](README.md)
 
-![Frente e costas da gota preta, com o nome tintinha gravado acima da tela e um passarinho pendurado no galho do clipe](images/case.jpg)
+![Frente e costas da gota preta, com o nome tintinha gravado acima da tela e Rabisco, o passarinho, pendurado no galho do clipe](images/case.jpg)
 
 <p align="center">
   <img src="../badge-photo.jpg" width="38%" alt="Frente do crachá impresso em cima da mesa, com a tela ligada">
-  <img src="images/photo-back.jpg" width="38%" alt="Costas do crachá impresso, com o passarinho no clipe e o GPIO rente à tampa">
+  <img src="images/photo-back.jpg" width="38%" alt="Costas do crachá impresso, com o Rabisco no clipe e o GPIO rente à tampa">
 </p>
 
 **Impressa e montada (R3.3).** As fotos mostram a versão com clipe. O projeto segue o [desenho mecânico da Waveshare](https://docs.waveshare.com/ESP32-S3-ePaper-1.54/Resources-And-Documents). Cada impressora é diferente, então teste antes de sair com ela. A versão com toque tem outra pilha de tela.
@@ -50,7 +50,7 @@ Os arquivos STL trazem as mesmas peças, uma de cada e em uma cor só. Abra em m
 | --- | --- | --- |
 | [01 Frente](stl/01-front-shell.stl) | PETG preto | O nome tem 0,40 mm de fundo, na face apoiada na mesa |
 | [02 Tampa](stl/02-back-cover.stl) | PETG preto | Quatro molas laterais tiram a folga entre as duas peças |
-| [03 Clipe](stl/03-pocket-clip.stl) | PETG preto | A barra dos parafusos é o galho do passarinho. Ele aparece em pé quando você vira o aparelho |
+| [03 Clipe](stl/03-pocket-clip.stl) | PETG preto | A barra dos parafusos é o galho do Rabisco. Ele aparece em pé quando você vira o aparelho |
 | [04 Bandana](stl/04-scarf.stl) | PETG laranja ou PLA colorido | Face lisa para baixo, pinos para cima |
 | [05 Plic (BOOT)](stl/05-Plic.stl) | PETG laranja e preto | Gota caindo, mais perto do cartão |
 | [06 Ploc (PWR)](stl/06-Ploc.stl) | PETG laranja e preto | Gota batendo na água, mais perto da USB-C |

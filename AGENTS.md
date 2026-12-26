@@ -12,6 +12,7 @@ These rules apply to every change to the firmware. The skills go deeper: [animat
 | In the menu | Tap: bring the next item down. Hold: previous item | Tap: open or select. Hold: go back |
 
 - Say Plic and Ploc everywhere people read, and use `PIN_PLIC` and `PIN_PLOC` in the code. BOOT and PWR are only for the board and for flashing. Bip and Pop are the old names.
+- The round white bird with a dot eye is Rabisco everywhere people read. Introduce him as "Rabisco, the little bird". Menu names for his sounds stay neutral.
 - The screen, the site (`web/site/icons.svg`) and the printed buttons (`docs/case/stl`) share the two symbols. Change one and you change all three.
 - Give a tap the same meaning on every screen. Plic moves and Ploc acts. A new shortcut on the sleeping screen belongs to Ploc, and never takes the place of finishing a meeting.
 

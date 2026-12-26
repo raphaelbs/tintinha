@@ -85,10 +85,10 @@ This only ends the current occurrence on your badge. Your calendar, guests and f
 <p align="center">
   <img src="docs/morning.png" width="30%" alt="On a rainy morning, Tintinha shelters her coffee under a leaf">
   <img src="docs/afternoon.png" width="30%" alt="A sunny afternoon at 28 degrees Celsius, with sunglasses and a flower">
-  <img src="docs/night.png" width="30%" alt="Tintinha and her bird sleep in a hammock under the clouds">
+  <img src="docs/night.png" width="30%" alt="Tintinha and Rabisco, the little bird, sleep in a hammock under the clouds">
 </p>
 
-Meet **Quintal**, the backyard where Tintinha and her bird spend the day. Turn on **Settings → Weather** and watch her shelter a cup of coffee under a leaf, play on a swing during a long break or tuck herself into a hammock at night.
+Meet **Quintal**, the backyard where Tintinha and Rabisco, the little bird, spend the day. Turn on **Settings → Weather** and watch her shelter a cup of coffee under a leaf, play on a swing during a long break or tuck herself into a hammock at night.
 
 Three times of day, nine kinds of weather and three moods make 81 scenes. If the forecast expires, the [illustrations](art/quintal) still follow the time of day. Meetings, holidays and battery warnings take priority.
 
@@ -159,7 +159,7 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
 ## Print the case
 
 <p align="center">
-  <a href="docs/case/"><img src="docs/case/images/photo-back.jpg" width="38%" alt="Back of the printed case, with a little bird on the pocket clip, the GPIO header flush with the cover and two orange buttons on the side"></a>
+  <a href="docs/case/"><img src="docs/case/images/photo-back.jpg" width="38%" alt="Back of the printed case, with Rabisco, the little bird, on the pocket clip, the GPIO header flush with the cover and two orange buttons on the side"></a>
   <a href="docs/case/#move-the-board-and-speaker"><img src="docs/case/images/photo-inside.jpg" width="38%" alt="The open case with the Waveshare board, speaker and brass standoffs in place and the battery beside it"></a>
 </p>
 

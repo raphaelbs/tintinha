@@ -4,11 +4,11 @@ Print a drop-shaped replacement for the white case on the **Waveshare ESP32-S3-e
 
 [Turn it, open it and take it apart in 3D](https://raphaelbs.github.io/tintinha/simulator.html#3d) · [Ready to print on MakerWorld](https://makerworld.com/en/models/3900538-gotinha-case-for-waveshare-esp32-s3-epaper-1-54#profileId-4525606) · [All parts in one 3MF](gotinha.3mf) · [STL files](stl/) · [Other backs](optional/) · [Fit tests](fit-test/) · [Guia em português](README.pt-BR.md)
 
-![Front and back of the black drop. The name tintinha is engraved above the display and a little bird hangs from its branch on the pocket clip](images/case.jpg)
+![Front and back of the black drop. The name tintinha is engraved above the display and Rabisco, the little bird, hangs from his branch on the pocket clip](images/case.jpg)
 
 <p align="center">
   <img src="../badge-photo.jpg" width="38%" alt="Front of the printed badge on a wooden desk, with its display on">
-  <img src="images/photo-back.jpg" width="38%" alt="Back of the printed badge, with the bird on the pocket clip and the GPIO header flush with the cover">
+  <img src="images/photo-back.jpg" width="38%" alt="Back of the printed badge, with Rabisco on the pocket clip and the GPIO header flush with the cover">
 </p>
 
 **Printed and assembled (R3.3).** The photos show the version with the pocket clip. It was designed against the [Waveshare mechanical drawing](https://docs.waveshare.com/ESP32-S3-ePaper-1.54/Resources-And-Documents). Printers differ, so test your print before carrying the badge. The touch model has a different display stack.
@@ -50,7 +50,7 @@ The STL files have the same parts, one of each and in a single color. Open them 
 | --- | --- | --- |
 | [01 Front shell](stl/01-front-shell.stl) | Black PETG | The name is engraved 0.40 mm deep in the face on the bed |
 | [02 Back cover](stl/02-back-cover.stl) | Black PETG | Four side springs take up the play between your two prints |
-| [03 Pocket clip](stl/03-pocket-clip.stl) | Black PETG | The screw bar is the bird's branch. It hangs upside down until you turn the badge over |
+| [03 Pocket clip](stl/03-pocket-clip.stl) | Black PETG | The screw bar is Rabisco's branch. He hangs upside down until you turn the badge over |
 | [04 Scarf](stl/04-scarf.stl) | Orange PETG or colored PLA | Smooth face down, both pins up |
 | [05 Plic (BOOT)](stl/05-Plic.stl) | Orange and black PETG | A falling drop, closer to the card slot |
 | [06 Ploc (PWR)](stl/06-Ploc.stl) | Orange and black PETG | The drop landing in water, closer to USB-C |

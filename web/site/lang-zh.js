@@ -127,7 +127,7 @@ export default {
   'Back cover': '后盖',
   'Black PETG. Four side springs take up the play in your print.': '黑色 PETG，四个侧面弹片可消除打印间隙。',
   'Pocket clip': '口袋夹',
-  'Black PETG, with a little bird on its branch.': '黑色 PETG，刻着枝头小鸟。',
+  'Black PETG, with Rabisco, the little bird, on his branch.': '黑色 PETG，刻着枝头的小鸟 Rabisco。',
   'Scarf': '围巾',
   'Orange PETG or PLA. It presses into two holes below the display.': '橙色 PETG 或 PLA，压入屏幕下方的两个孔。',
   'Plic and Ploc': 'Plic 和 Ploc',
