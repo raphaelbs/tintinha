@@ -64,14 +64,18 @@ static String htmlEscape(const String &s) {
 // pixel corners are shadows on four sides, so a focus ring is never cut off.
 static const char PAGE_HEAD[] PROGMEM = R"HTML(><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Tintinha</title>
-<style>:root{--i:#1c2733;--m:#576776;--p:#fff;--s:#e3effa;--g:#bfd3e6;--l:#dfe5ea;--b:#275fa7}
+<style>:root{--e:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges' fill='%23718eaa' fill-rule='evenodd'%3E%3Cpath d='M4 0h1v2h1v2h1v1h1v1h1v3H8v1H7v1H2v-1H1V9H0V6h1V5h1V4h1V2h1zM4 3h1v1h1v1h1v1h1v3H7v1H2V9H1V6h1V5h1V4h1z'/%3E%3C/svg%3E");
+--f:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges' fill='%23ff783b'%3E%3Cpath d='M4 0h1v2h1v2h1v1h1v1h1v3H8v1H7v1H2v-1H1V9H0V6h1V5h1V4h1V2h1z'/%3E%3C/svg%3E");
+--i:#1c2733;--m:#576776;--p:#fff;--s:#e3effa;--g:#bfd3e6;--l:#dfe5ea;--b:#275fa7}
 body{margin:0;font:17px/1.4 system-ui,sans-serif;color:var(--i);background:var(--p)}
 header{background:var(--s) radial-gradient(var(--g) 1px,transparent 1.3px) 0 0/18px 18px}
-header>div,main{display:flex;max-width:460px;margin:auto;padding:20px 16px 0;box-sizing:border-box}
+header>div,main{display:flex;max-width:460px;margin:auto;padding:6px 16px 0;box-sizing:border-box}
 header>div{gap:20px;align-items:flex-end;justify-content:space-between}main{display:block;padding:8px 16px 32px}
 .a{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column}
-.w{width:104px;height:24px;stroke:var(--i);margin-bottom:auto}
-.b{position:relative;margin:24px 4px;padding:10px 12px;color:#1c2733;background:#fff;box-shadow:0 -4px #1c2733,0 4px #1c2733,-4px 0 #1c2733,4px 0 #1c2733;overflow-wrap:anywhere}
+[hidden]{display:none!important}.h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-bottom:auto}
+.w{width:78px;height:18px;stroke:var(--i)}#y{margin:0;padding:10px 0;font:650 17px/24px system-ui,sans-serif;color:inherit;background:none;border:0}#y svg{width:14px;height:14px;margin-right:6px;fill:currentColor}
+.s{display:flex;gap:5px}.s i{width:14px;height:17px;background:var(--e) 0 0/100% 100%}.s .f{background-image:var(--f)}
+.b{position:relative;margin:10px 4px 13px;padding:10px 12px;color:#1c2733;background:#fff;box-shadow:0 -4px #1c2733,0 4px #1c2733,-4px 0 #1c2733,4px 0 #1c2733;overflow-wrap:anywhere}
 .b svg{position:absolute;right:-24px;bottom:16px;width:24px;height:28px;fill:#fff}
 h1{margin:0;font-size:21px;line-height:1.2;text-wrap:balance;-webkit-hyphens:auto;hyphens:auto}h1 b{color:#b8420c;-webkit-hyphens:none;hyphens:none}.e{margin:4px 0 0;font-size:16px;line-height:1.3}
 img{display:block;width:46%;max-width:177px;height:auto;image-rendering:pixelated;mix-blend-mode:multiply}
@@ -80,20 +84,24 @@ img{display:block;width:46%;max-width:177px;height:auto;image-rendering:pixelate
 label,summary{display:block;margin:20px 0 8px;font-weight:650}
 input{font:inherit;color:inherit;background:var(--p);width:calc(100% - 6px);box-sizing:border-box;margin:3px;padding:12px;border:0;border-radius:0;box-shadow:0 -3px var(--m),0 3px var(--m),-3px 0 var(--m),3px 0 var(--m);-webkit-appearance:none;appearance:none}
 ::placeholder{color:var(--m);opacity:1}:focus-visible{outline:3px solid var(--b);outline-offset:5px}
-button,.r{display:block;box-sizing:border-box;width:calc(100% - 8px);margin:28px 4px 20px;padding:14px;font:650 18px/1.3 system-ui,sans-serif;text-align:center;text-decoration:none;color:#1c2733;background:#ff783b;border:0;border-radius:0;box-shadow:0 -4px #ff783b,0 4px #ff783b,-4px 0 #ff783b,4px 0 #ff783b}
+#g,.r{display:block;box-sizing:border-box;width:calc(100% - 8px);margin:13px 4px 20px;padding:14px;font:650 18px/1.3 system-ui,sans-serif;text-align:center;text-decoration:none;color:#1c2733;background:#ff783b;border:0;border-radius:0;box-shadow:0 -4px #ff783b,0 4px #ff783b,-4px 0 #ff783b,4px 0 #ff783b}
 .n input[type=radio]{position:absolute;opacity:0;width:0;padding:0}
-.n label{margin:0;padding:14px 12px 14px 48px;border-bottom:2px solid var(--l);font-weight:500;overflow-wrap:anywhere;background:no-repeat 16px 14px/18px 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges' fill='%23718eaa' fill-rule='evenodd'%3E%3Cpath d='M4 0h1v2h1v2h1v1h1v1h1v3H8v1H7v1H2v-1H1V9H0V6h1V5h1V4h1V2h1zM4 3h1v1h1v1h1v1h1v3H7v1H2V9H1V6h1V5h1V4h1z'/%3E%3C/svg%3E")}
-.n :checked+label{font-weight:650;background-color:var(--s);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges' fill='%23ff783b'%3E%3Cpath d='M4 0h1v2h1v2h1v1h1v1h1v3H8v1H7v1H2v-1H1V9H0V6h1V5h1V4h1V2h1z'/%3E%3C/svg%3E")}
+#k{display:block;width:100%;padding:12px;margin:0 0 12px;font:650 17px/24px system-ui,sans-serif;color:inherit;background:none;border:0;text-decoration:underline 2px #ff783b;text-underline-offset:5px}
+.n label{margin:0;padding:14px 12px 14px 48px;border-bottom:2px solid var(--l);font-weight:500;overflow-wrap:anywhere;background:var(--e) no-repeat 16px 14px/18px 22px}
+.n :checked+label{font-weight:650;background-color:var(--s);background-image:var(--f)}
+#m.m{margin:8px 0 6px;padding:4px 0 4px 28px;background:var(--f) no-repeat 0 5px/18px 22px;overflow-wrap:anywhere}
 .n :focus-visible+label{outline:3px solid var(--b);outline-offset:-3px}
-#t{display:none;margin:14px 3px 6px}#o:checked~#t{display:block}
-.c{display:flex;align-items:center;gap:12px;margin:8px 0 0;padding:10px 0;font-weight:500}.c input{width:22px;height:22px;margin:0;padding:0;box-shadow:none;-webkit-appearance:auto;appearance:auto;accent-color:var(--b)}
-summary{display:list-item;margin:8px 0 0;padding:10px 0;cursor:pointer}small{color:var(--m);font-size:15px;font-weight:400}input+small{display:block;margin-top:10px}
+#t{display:none;margin:14px 3px 6px;scroll-margin-bottom:110px}#o:checked~#t{display:block}
+.c{display:flex;align-items:center;gap:12px;margin:6px 0 0;padding:9px 0;font-weight:500}.c input{width:22px;height:22px;margin:0;padding:0;box-shadow:none;-webkit-appearance:auto;appearance:auto;accent-color:var(--b)}
+summary{display:list-item;margin:0;padding:10px 0;cursor:pointer}small{color:var(--m);font-size:15px;font-weight:400}input+small{display:block;margin-top:10px}#z{display:block;margin-top:14px}
+.j{display:flex;flex-direction:column}.j #c{order:1}.j #c[open]{order:0}
 @media(prefers-color-scheme:dark){:root{--i:#e8eef3;--m:#a5b4c1;--p:#131a21;--s:#2f4357;--g:#4b667f;--l:#283540;--b:#8bb8f2}img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
 @media(max-width:359px){header>div{gap:18px}.b{padding:10px}h1{font-size:18px}header:not(.k) img{width:42%}}</style></head><body>)HTML";
 
 // Her drawing goes in the page as a one-bit BMP, the badge's own format plus a
 // header. Phones read it and it costs no flash. Rows run upward, in 4-byte steps.
-static void addDrawing(String &p, const Drawing &art) {
+static void addDrawing(String &p, PhoneScene scene, bool shown) {
+  const Drawing art = phoneDrawing(scene);
   const int bytes = (art.width + 7) / 8, row = (bytes + 3) & ~3;
   const uint16_t size = 62 + row * art.height;
   const uint8_t header[62] = {'B', 'M', uint8_t(size), uint8_t(size >> 8), 0, 0, 0, 0, 0, 0, 62, 0, 0, 0,
@@ -106,7 +114,7 @@ static void addDrawing(String &p, const Drawing &art) {
     const int x = (i - 62) % row, y = art.height - 1 - (i - 62) / row;
     return x < bytes ? art.bits[y * bytes + x] : 0;
   };
-  p += "<img alt=\"\" src=\"data:image/bmp;base64,";
+  p += String("<img id=i") + int(scene) + (shown ? "" : " hidden") + " alt=\"\" src=\"data:image/bmp;base64,";
   static const char digits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   for (int i = 0; i < size; i += 3) {
     const uint32_t group = at(i) << 16 | at(i + 1) << 8 | at(i + 2);
@@ -115,77 +123,139 @@ static void addDrawing(String &p, const Drawing &art) {
   p += "\">";
 }
 
-// She says the first words of every page. A page with nothing to fill in shows her larger.
-static String pageTop(PhoneScene scene, const String &words, bool large) {
+// She says the first words of every page. A page with nothing to fill in shows her
+// larger. The script swaps in the other drawings and words, `trouble` being the step
+// these ones belong to.
+static String pageTop(std::initializer_list<PhoneScene> scenes, const String &words, bool large, int trouble = -1) {
   static const char *const codes[] = {"en", "pt-BR", "es", "fr", "de", "zh-CN"};
   static_assert(sizeof codes / sizeof codes[0] == LANG_COUNT);
   String p;
-  p.reserve(10000);
+  p.reserve(8000 + 2600 * scenes.size());
   p += "<!doctype html><html lang=";
   p += codes[cfg.lang < LANG_COUNT ? cfg.lang : 0];
   p += FPSTR(PAGE_HEAD);
   p += large ? "<header class=k>" : "<header>";
-  p += "<div><div class=a><svg class=w viewBox=\"0 0 26 6\" shape-rendering=crispEdges role=img aria-label=Tintinha>"
+  p += "<div><div class=a><div class=h><svg id=u class=w viewBox=\"0 0 26 6\" shape-rendering=crispEdges role=img aria-label=Tintinha>"
        "<path d=\"M0 1.5h3M1.5 2v4M4.5 0v1m0 1v4M6.5 6V2m.5.5h1m.5.5v3M10.5 1v4m.5-2.5h1m-1 3h1M13.5 0v1m0 1v4M15.5 6V2"
-       "m.5.5h1m.5.5v3M19.5 1v5m.5-3.5h1m.5.5v3M23.5 3v2m.5-2.5h1m0 3h-1m1.5.5V2\"/></svg><div class=b>";
+       "m.5.5h1m.5.5v3M19.5 1v5m.5-3.5h1m.5.5v3M23.5 3v2m.5-2.5h1m0 3h-1m1.5.5V2\"/></svg><button type=button id=y hidden><svg viewBox=\"0 0 7 7\" shape-rendering=crispEdges aria-hidden=true>"
+       "<path d=\"M3 0h1v2h3v3H4v2H3V6H2V5H1V4H0V3h1V2h1V1h1z\"/></svg>" + String(tr(S_W_BACK)) +
+       "</button><span id=s class=s role=img></span></div><div class=b><div id=w aria-live=polite data-p=" + (String("") + trouble) + ">";
   p += words;
-  p += "<svg viewBox=\"0 0 6 7\" shape-rendering=crispEdges aria-hidden=true><path fill=#1c2733 d=\"M6 3H5V2H3V1H1V0H0v7h1V6h2"
+  p += "</div><svg viewBox=\"0 0 6 7\" shape-rendering=crispEdges aria-hidden=true><path fill=#1c2733 d=\"M6 3H5V2H3V1H1V0H0v7h1V6h2"
        "V5h2V4h1z\"/><path d=\"M5 3H3V2H1V1H0v5h1V5h2V4h2z\"/></svg></div></div>";
-  addDrawing(p, phoneDrawing(scene));
+  bool shown = true;
+  for (PhoneScene scene : scenes) addDrawing(p, scene, shown), shown = false;
   p += "</div></header><main>";
   return p;
 }
 
 static String heading(const char *words) { return "<h1>" + String(words) + "</h1>"; }
 
-// No script is needed to pick a network: phones may block it on a login sheet.
+static int savedNet(const String &ssid) {
+  for (int i = 0; i < netCount(); i++)
+    if (ssid == netAt(i).ssid) return i;
+  return -1;
+}
+
+// Turns the form into steps: the network, its password and, on a badge without
+// one, the calendar link. Nothing loads in between, so the hotspot may drop, and
+// the form goes out whole at the end. Written for old browsers. Without scripts
+// every step shows at once, on one page that works the same.
+// a, b, d: steps   w: her words   y: back   g: button   k: skip   s: drops
+// m: label with the network's name   o, t: another network   l: calendar link
+static const char STEPS[] PROGMEM = R"HTML(<script>(function(){var D=document,f=D.forms[0],n,i,arrow,typed,X=function(e){return D.getElementById(e)},
+a=X('a'),b=X('b'),d=X('d'),w=X('w'),g=X('g'),k=X('k'),o=X('o'),t=X('t'),c=X('c'),p=X('p'),l=X('l'),q=d?[a,b,d]:[a,b],end=g.innerHTML,said=w.innerHTML,trouble=w.getAttribute('data-p')
+function kind(){var r=a.querySelector(':checked');return r&&r.getAttribute('data-k')}
+function net(){var r=a.querySelector(':checked');return r?r.value||t.value:''}
+var failed=net()
+function show(to,still){n=to;var free=kind()=='o',sorry=trouble==n&&net()==failed,e,m=D.images
+for(i=0;i<q.length;i++){q[i].hidden=i!=n;X('s').children[i].className=i>n?'':'f'}
+X('s').setAttribute('aria-label',n+1+'/'+q.length)
+w.innerHTML=sorry?said:'<h1>'+q[n].getAttribute(n==1&&free?'data-o':'data-w')+'</h1>'
+e=sorry&&X('i4')||X('i'+n)||X('i0')||X('i1')
+for(i=0;i<m.length;i++)m[i].hidden=m[i]!=e
+X('u').style.display=n?'none':'';X('y').hidden=!n;if(c)c.hidden=!n;X('z').hidden=n>0;k.hidden=q[n]!=d
+g.hidden=!n&&!o.checked;g.innerHTML=n<q.length-1?g.getAttribute('data-n'):end;t.required=o.checked
+if(n){if(typed!=net()){typed=net();p.value=''}
+X('m').textContent=typed;X('m').className='m';X('x').hidden=free;p.required=kind()=='p'
+p.placeholder=p.getAttribute('data-'+kind())||''}
+if(d)l.required=true
+scrollTo(0,0);if(!still)(n?n>1?l:free?g:p:a.querySelector(':checked')).focus()}
+function go(by){show(n+by+(d&&n+by==1&&kind()=='o'?by:0))}
+for(i=0;i<q.length;i++)X('s').appendChild(D.createElement('i'))
+a.onkeydown=function(e){arrow=/Arrow/.test(e.key)};a.onkeyup=function(){arrow=0}
+a.onclick=function(e){if(e.target.type!='radio')return;t.required=o.checked;g.hidden=!arrow&&!o.checked;if(!arrow)o.checked?t.focus():go(1)}
+X('y').onclick=function(){go(-1)}
+k.onclick=function(){l.value='';l.required=false}
+f.noValidate=true;f.className='j';f.onsubmit=function(){var e=(n<q.length-1?q[n]:f).querySelectorAll('input');if(c&&l.value)c.open=true
+for(i=0;i<e.length;i++)if(e[i].reportValidity&&!e[i].reportValidity())return false
+if(n<q.length-1){go(1);return false}}
+show(trouble>0?1:0,trouble<1)})()</script>)HTML";
+
 static String formPage(const std::vector<Nearby> &nearby, const String &chosen, const String &problem) {
-  String p = problem.length()
-                 ? pageTop(PhoneScene::Trouble, heading(tr(S_NO_JOIN)) + "<p class=e>" + htmlEscape(problem) + "</p>", false)
-                 : pageTop(PhoneScene::Wifi, heading(tr(S_W_TITLE)), false);
-  p += "<form method=post action=/save><div class=n>";
+  const bool link = calendarUrl(), failed = problem.length();
+  const bool missing = problem == tr(S_E_NOT_FOUND);  // the name may be wrong, not the password
+  const PhoneScene first = failed ? PhoneScene::Trouble : PhoneScene::Wifi;
+  const PhoneScene second = failed && !missing ? PhoneScene::Wifi : PhoneScene::Password;
+  const String words = failed ? heading(tr(S_NO_JOIN)) + "<p class=e>" + htmlEscape(problem) + "</p>" : heading(tr(S_W_TITLE));
+  const int trouble = !failed ? -1 : missing ? 0 : 1;
+  String p = link ? pageTop({first, second}, words, false, trouble)
+                  : pageTop({first, second, PhoneScene::Calendar}, words, false, trouble);
+  p += "<form method=post action=/save><div class=n id=a data-w=\"" + String(tr(S_W_TITLE)) + "\">";
   int listed = 0;
   bool checked = false;
   for (const Nearby &ap : nearby) {
     if (!ap.ssid.length() || listed == 15) continue;
     const String id = String("r") + listed++, name = htmlEscape(ap.ssid);
-    p += "<input type=radio name=s required id=" + id + " value=\"" + name + "\"";
-    if (ap.ssid == chosen) p += " checked", checked = true;
+    const bool again = ap.ssid == chosen;
+    // o: open. s: its password is saved, and worked as far as we know. p: needs one.
+    p += "<input type=radio name=s required id=" + id + " value=\"" + name + "\" data-k=" +
+         (ap.open ? "o" : !again && savedNet(ap.ssid) >= 0 ? "s" : "p");
+    if (again) p += " checked", checked = true;
     p += "><label for=" + id + ">" + name + "</label>";
   }
   const bool other = !listed || (chosen.length() && !checked);
-  p += "<input type=radio name=s required id=o value=\"\"" + String(other ? " checked" : "") + "><label for=o>" +
+  p += "<input type=radio name=s required id=o value=\"\" data-k=t" + String(other ? " checked" : "") + "><label for=o>" +
        tr(S_W_OTHER) + "</label><input id=t name=t maxlength=32 autocomplete=off autocapitalize=off aria-label=\"" +
        tr(S_W_NAME) + "\" placeholder=\"" + tr(S_W_NAME) + "\" value=\"" + (other ? htmlEscape(chosen) : String()) +
-       "\"></div><label for=p>" + tr(S_W_PASSWORD) + "</label><input id=p name=p type=password maxlength=63 "
-       "autocomplete=off autocapitalize=off placeholder=\"" + tr(S_W_OPEN_NET) + "\"><label class=c><input type=checkbox "
+       "\"></div><div id=b data-w=\"" + tr(S_W_ASK_PASS) + "\" data-o=\"" + tr(S_W_NO_PASS) + "\"><label id=m for=p>" +
+       tr(S_W_PASSWORD) + "</label><div id=x><input id=p name=p type=password minlength=8 maxlength=63 autocomplete=off "
+       "autocapitalize=off aria-label=\"" + tr(S_W_PASSWORD) + "\" placeholder=\"" + tr(S_W_OPEN_NET) + "\" data-t=\"" +
+       tr(S_W_OPEN_NET) + "\" data-s=\"" + tr(S_W_KEEP_PASS) + "\"><label class=c><input type=checkbox "
        "onclick=\"document.getElementById('p').type=this.checked?'text':'password'\">" + tr(S_W_SHOW) +
-       "</label><noscript><style>.c{display:none}</style></noscript><details" + (calendarUrl() ? "" : " open") +
-       "><summary>" + tr(S_W_CAL_LINK) + " <small>" + tr(S_W_OPTIONAL) + "</small></summary><input name=c type=url aria-label=\"" +
-       tr(S_W_CAL_LINK) + "\" placeholder=\"" + tr(S_W_KEEP_LINK) + "\"><small>" + tr(S_W_LINK_HINT) +
-       "</small></details><button>" + tr(S_W_CONNECT) + "</button></form><small>" + tr(S_W_FOOTER) +
-       "</small></main></body></html>";
+       "</label><noscript><style>.c{display:none}</style></noscript></div>";
+  // The badge can't show a meeting without the link, so it gets a step of its own
+  // until there is one. After that it stays folded, under the button until it is opened.
+  p += link ? "</div><details id=c><summary>" : "</div><div id=d data-w=\"" + String(tr(S_W_ASK_LINK)) + "\"><label for=l>";
+  p += String(tr(S_W_CAL_LINK)) + " <small>" + tr(S_W_OPTIONAL) + "</small>" + (link ? "</summary>" : "</label>");
+  p += "<input id=l name=c type=url pattern=\"https://script\\.google.*\" title=\"" + String(tr(S_W_LINK_START)) +
+       "\" aria-label=\"" + tr(S_W_CAL_LINK) + "\" placeholder=\"" + (link ? tr(S_W_KEEP_LINK) : "https://script.google.com/…") +
+       "\"><small>" + tr(S_W_LINK_HINT) + (link ? "</small></details>" : "</small></div>");
+  p += "<button id=g data-n=\"" + String(tr(S_W_NEXT)) + "\">" + tr(S_W_CONNECT) + "</button><button id=k hidden>" +
+       tr(S_W_SKIP) + "</button></form><small id=z>" + tr(S_W_FOOTER) + "</small></main>";
+  p += FPSTR(STEPS);
+  p += "</body></html>";
   return p;
 }
 
 static String cityPage() {
-  String p = pageTop(PhoneScene::City, heading(tr(S_CITY_ASK)), false);
+  String p = pageTop({PhoneScene::City}, heading(tr(S_CITY_ASK)), false);
   p += "<form method=post action=/save><label for=q>" + String(tr(S_CITY)) +
        "</label><input id=q name=q required minlength=2 maxlength=80 autocomplete=address-level2 aria-describedby=h>"
-       "<small id=h>" + tr(S_CITY_HINT) + "</small><button>" + tr(S_SEARCH) +
+       "<small id=h>" + tr(S_CITY_HINT) + "</small><button id=g>" + tr(S_SEARCH) +
        "</button></form><small>Open-Meteo · GeoNames</small></main></body></html>";
   return p;
 }
 
 static String checkPage(PhoneScene scene, Str title, Str text) {
-  String p = pageTop(scene, heading(tr(title)) + "<p class=e>" + tr(text) + "</p>", true);
+  String p = pageTop({scene}, heading(tr(title)) + "<p class=e>" + tr(text) + "</p>", true);
   p += "<a class=r href=/>" + String(tr(S_W_BACK)) + "</a></main></body></html>";
   return p;
 }
 
 // The hotspot closes after this one. The result appears on the badge.
 static String sentPage(const char *words) {
-  String p = pageTop(PhoneScene::Thanks, heading(words), true);
+  String p = pageTop({PhoneScene::Thanks}, heading(words), true);
   p += "<p>" + String(tr(S_W_RECONNECT)) + "</p></main></body></html>";
   return p;
 }
@@ -214,12 +284,6 @@ static std::vector<Nearby> scanNearby() {
   }
   WiFi.scanDelete();
   return nearby;
-}
-
-static int savedNet(const String &ssid) {
-  for (int i = 0; i < netCount(); i++)
-    if (ssid == netAt(i).ssid) return i;
-  return -1;
 }
 
 static void progressLine(Str text, const char *ssid) {
@@ -412,7 +476,7 @@ static SetupResult setupFromPhone(String *cityQuery, SetupStart start) {
   wifiOff();
   if (!ok) {
     chosen = newSsid;
-    problem = newSsid + ": " + st.lastErr;
+    problem = st.lastErr;
     return SetupResult::NotJoined;
   }
   chosen = problem = "";

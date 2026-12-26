@@ -124,6 +124,7 @@ npm install --prefix .pio/browser --no-save --ignore-scripts playwright@1.64.1
 export NODE_PATH="$PWD/.pio/browser/node_modules"
 .pio/browser/node_modules/.bin/playwright install chromium
 node web/test.cjs .pio/pages .pio/screens-en
+node test/portal.cjs .pio/screens-en
 python3 -m http.server 8000 --bind 127.0.0.1 --directory .pio/pages
 ```
 

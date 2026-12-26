@@ -18,7 +18,7 @@ static void lose(uint32_t at = start - 1150) {
 // A page has no internet, so it brings its own picture and asks for nothing else.
 static void savePage(const std::string &name, const String &html) {
   assert(html.find("<html lang=") != String::npos && html.find("src=\"data:image/bmp;base64,Qk") != String::npos);
-  assert(html.find("src=http") == String::npos && html.find("<link") == String::npos && html.length() < 16000);
+  assert(html.find("src=http") == String::npos && html.find("<link") == String::npos && html.length() < 20000);
   if (output) std::ofstream(std::string(output) + "/" + name + ".html") << html;
 }
 
@@ -73,8 +73,9 @@ static void phone() {
   assert(joining == "Neighbor <2>/wrong password Neighbor <2>/right & proper ");
   assert(board.submitStatus == 200 && board.connections == 1 && !st.fails && !wifiDown());
   const auto &form = board.form;
-  assert(form.find("<p class=e>Neighbor &lt;2&gt;: ") != String::npos);
-  assert(form.find("value=\"Neighbor &lt;2&gt;\" checked") != String::npos && form.find("id=o value=\"\">") != String::npos);
+  assert(form.find("data-p=1><h1>" + String(tr(S_NO_JOIN)) + "</h1><p class=e>" + tr(S_E_PASS)) != String::npos);
+  assert(form.find("value=\"Neighbor &lt;2&gt;\" data-k=p") != String::npos);  // saved with a password that failed
+  assert(form.find("value=\"Neighbor &lt;2&gt;\" data-k=p checked") != String::npos && form.find("id=o value=\"\" data-k=t>") != String::npos);
   assert(form.find("id=r1") != String::npos && form.find("id=r3") == String::npos);  // no duplicates or blanks
   assert(form.find("wrong password") == String::npos);
   assert(board.answer.find("<b>Neighbor &lt;2&gt;</b>") != String::npos);
@@ -122,10 +123,17 @@ static void menu() {
   joining = "";
   board.connections = 0;
   board.replies = {{{"s", "Cafe"}}};
+  board.nearby = {"Cafe", "Neighbor <2>", "Office-test"};
   b = {};
   b.down(); b.select(); b.down(3); b.select(); b.t += 14000; b.back(); b.back();
   wake(start - 1000, plic, b.presses);
   assert(board.frames.at(0) != carousel && joining == "Cafe/ " && !board.connections);
+  // The page knows which ones need a password, and keeps the calendar link folded.
+  const auto &form = board.form;
+  assert(form.find("value=\"Cafe\" data-k=o>") != String::npos && form.find("value=\"Neighbor &lt;2&gt;\" data-k=p>") != String::npos);
+  assert(form.find("value=\"Office-test\" data-k=s>") != String::npos && form.find("data-p=-1>") != String::npos);
+  assert(form.find("<details id=c>") != String::npos && form.find("id=d") == String::npos);
+  savePage("wifi-pick", form);
   puts("PASS  offline menu starts on Wi-Fi, then syncs. Online it starts on Meetings and stays open");
 }
 
@@ -147,7 +155,8 @@ static void firstSetup() {
   assert(board.submitStatus == 400 && joining.empty() && board.panel == empty);
   assert(board.answer.find("href=/>") != String::npos);  // the way back to the form
   savePage("wifi-check", board.answer);
-  assert(board.form.find("<details open>") != String::npos);
+  assert(board.form.find("<div id=d ") != String::npos && board.form.find("<details") == String::npos);  // a step of its own
+  savePage("wifi-first", board.form);
   board.replies = {{{"s", "Home"}, {"p", "password"}, {"c", "https://script.google.com/x?t=1"}}};
   wake(start - 1050, ploc, {{ploc, 0}});
   assert(joining == "Home/password " && !wifiDown() && st.lastSyncOk && st.n == 1);
@@ -199,6 +208,15 @@ static void languages() {
     board.online = false;
     wake(start - 900, -1);
     capture("wifi-none" + suffix, board.panel);
+    lose();
+    board.nearby = {"Neighbor"};
+    board.phoneJoins = 4000;
+    board.phoneOpens = 1000;
+    board.online = true;
+    board.replies = {{{"s", "Neighbor"}, {"p", "wrong password"}}, {{"s", "Neighbor"}, {"p", "password"}}};
+    wake(start - 1000, ploc, {{ploc, 0}, {ploc, 14000}});
+    assert(joining == "Neighbor/wrong password Neighbor/password ");
+    savePage("wifi-wrong" + suffix, board.form);
   }
   sampleLanguage = language;
   noNetworks = noCalendar = false;

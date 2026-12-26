@@ -266,7 +266,7 @@ void drawLines(const char *title, const char *const *lines, int n, bool full);
 void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full);
 
 // Tintinha on the phone setup page: one of her drawings, 1 = ink, rows padded to a byte.
-enum class PhoneScene : uint8_t { Wifi, City, Trouble, Thanks };
+enum class PhoneScene : uint8_t { Wifi, Password, Calendar, City, Trouble, Thanks };
 struct Drawing {
   const uint8_t *bits;
   int width, height;

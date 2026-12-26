@@ -63,8 +63,8 @@ The badge keeps up to 6 networks in flash. When you move somewhere new, it scans
 1. If the badge has no Wi-Fi, the top of the screen shows the Ploc symbol beside **Wi-Fi**. Tap **Ploc** (the bottom button, PWR on the board) to start. If a saved network is back in range, the badge joins it and you're done. To add a network at any other time, press **Plic** (the top button, BOOT on the board) and go to **Wi-Fi → + Add network**.
 2. The badge shows a QR code. Scan it with your phone's camera to join the badge's own small Wi-Fi (`Badge-XXXX`, with a new random password each time).
 3. When your phone joins, the badge says **Phone connected!** and the setup page should open by itself. If it doesn't, scan the second QR code or go to `http://4.3.2.1`. If your phone still can't reach the page, turn off mobile data and try again. Phones often prefer it over a Wi-Fi without internet.
-4. Tap your network, type its password and tap **Connect**. You can also paste a new **calendar link** there. To change only the link, pick a saved network and leave the password empty.
-5. The badge tests the connection. If it was offline, it then syncs your calendar. If the password was wrong, choose **Try again** to go back to the QR code, with your network still selected on the page.
+4. Tap your network, type its password and tap **Connect**. If the badge has no calendar link yet, the page asks for it next, and you can skip it. To change the link later, tap a saved network, leave the password empty and open **Calendar link**.
+5. The badge tests the connection. If it was offline, it then syncs your calendar. If the password was wrong, choose **Try again** to go back to the QR code. The page opens on the password of the same network.
 
 To delete a network: **Menu → Wi-Fi**, select it, then choose **Forget**. Setup gives up after 2 minutes without a phone, or 5 with one, and any button cancels it.
 
@@ -313,7 +313,7 @@ pio run
 bash test/simulate.sh .pio/screens
 ```
 
-Use `bash test/simulate.sh .pio/screens-en en` for English captures like the ones in the README. The simulator runs the wake, menu, drawing, weather and audio code with simulated peripherals, a fictional calendar and local HTTP fixtures. The optional output directory receives 200 × 200 PBM screens, intermediate poses and mono WAV recordings from the firmware's 32 kHz audio output. `wifi-*.html` and `city-page.html` are the pages the badge serves to a phone.
+Use `bash test/simulate.sh .pio/screens-en en` for English captures like the ones in the README. The simulator runs the wake, menu, drawing, weather and audio code with simulated peripherals, a fictional calendar and local HTTP fixtures. The optional output directory receives 200 × 200 PBM screens, intermediate poses and mono WAV recordings from the firmware's 32 kHz audio output. `wifi-*.html` and `city-page.html` are the pages the badge serves to a phone. With Playwright installed as in [web/README.md](web/README.md#build-and-test-locally), `node test/portal.cjs .pio/screens` taps through them in a browser.
 
 The [agenda tests](test/sim/agenda_cases.h) check the four-hour boundary, 15-minute blocks, local midnight, sync history and inactive hours. To recreate the README time lapses and screenshots, use Node.js 18 or newer and the English captures. The image packages are optional and stay under `.pio`. The renderer decodes each GIF and compares every frame with the capture. It writes to `.pio/preview` below. Omit that last argument to refresh `docs/` in place.
 

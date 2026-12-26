@@ -91,6 +91,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/tools/node_modules"
           export BROWSER="$(command -v google-chrome)"
           node web/test.cjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/screens"
+          node test/portal.cjs "$RUNNER_TEMP/screens"
 
       - uses: actions/upload-pages-artifact@v4
         if: steps.source.outputs.ready == 'true'
