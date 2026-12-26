@@ -3,7 +3,7 @@
 <p align="center">A tiny ink drop that wears headphones when you're in a meeting.</p>
 
 <p align="center">
-  <img src="docs/badge-photo.jpg" width="38%" alt="The printed badge on a wooden desk. Tintinha walks with a lantern on the e-paper display, above the word Free">
+  <img src="docs/badge-photo.jpg" width="38%" alt="The printed badge on a wooden desk on Christmas Day. Tintinha wears a Santa hat and hugs a present with Rabisco, the little bird, on top">
   <a href="https://raphaelbs.github.io/tintinha/"><img src="docs/badge-3d.gif" width="38%" alt="The 3D model of the badge turns once, then comes apart to show the board, speaker, battery and printed parts"></a>
 </p>
 
@@ -175,8 +175,8 @@ Below 20% battery she gets hungry. On Fridays after 4 PM she celebrates. On holi
 ## Print the case
 
 <p align="center">
-  <a href="docs/case/"><img src="docs/case/images/photo-back.jpg" width="38%" alt="Back of the printed case, with Rabisco, the little bird, on the pocket clip, the GPIO header flush with the cover and two orange buttons on the side"></a>
-  <a href="docs/case/#move-the-board-and-speaker"><img src="docs/case/images/photo-inside.jpg" width="38%" alt="The open case with the Waveshare board, speaker and brass standoffs in place and the battery beside it"></a>
+  <a href="docs/case/"><img src="docs/case/images/photo-back.jpg" width="38%" alt="Back of the printed case, with Rabisco, the little bird, on the pocket clip, and the GPIO header flush with the cover"></a>
+  <a href="docs/case/#close-the-case"><img src="docs/case/images/photo-battery.jpg" width="38%" alt="The open case with the battery between the GPIO header and the buttons, beside the cover and Rabisco's clip"></a>
 </p>
 
 The black drop in the [simulator](https://raphaelbs.github.io/tintinha/simulator.html) is **Gotinha Direta**, a printable replacement for the white case on the non-touch Waveshare V2. **You reuse everything that came inside the white case**, down to the screws: board and display, speaker, battery, insulating sheet, standoffs and fasteners.

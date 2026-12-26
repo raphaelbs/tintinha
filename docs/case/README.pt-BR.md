@@ -111,8 +111,12 @@ Desligue, tire o cabo USB-C e o cartão microSD. Desconecte a bateria pelo conec
 5. **Termine a frente.** Encaixe os dois pinos da bandana nos furos embaixo da tela, com o nó à esquerda. Passe a tirinha do microSD pelo rasgo e feche as duas tampinhas.
 
 <p>
-  <img src="images/inside.jpg" width="49%" alt="Capinha aberta, com a bateria entre o GPIO e os botões e o cabo por fora do GPIO">
-  <img src="images/lid.jpg" width="49%" alt="Tampa, clipe e dois parafusos curtos acima da capinha aberta">
+  <img src="images/inside.jpg" width="56%" alt="Capinha aberta, com a bateria entre o GPIO e os botões e o cabo por fora do GPIO">
+  <img src="images/photo-battery.jpg" width="33%" alt="A mesma etapa em uma capinha de verdade, ao lado da tampa e do clipe">
+</p>
+
+<p>
+  <img src="images/lid.jpg" width="56%" alt="Tampa, clipe e dois parafusos curtos acima da capinha aberta">
 </p>
 
 **A tampa deve fechar sem tocar na bateria nem prender um fio.** Se precisar de força, pare. Não use os parafusos para puxá-la.

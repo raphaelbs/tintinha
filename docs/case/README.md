@@ -111,8 +111,12 @@ Power off, unplug USB-C and remove the microSD card. Disconnect the battery by i
 5. **Finish the front.** Press both scarf pins into the holes below the display, knot on the left. Push the microSD strap through its slot and close both plugs.
 
 <p>
-  <img src="images/inside.jpg" width="49%" alt="Open back. The battery sits between the GPIO header and the buttons, with its cable around the outside of the header">
-  <img src="images/lid.jpg" width="49%" alt="The cover, the clip and the two short screws above the open case">
+  <img src="images/inside.jpg" width="56%" alt="Open back. The battery sits between the GPIO header and the buttons, with its cable around the outside of the header">
+  <img src="images/photo-battery.jpg" width="33%" alt="The same step in a real case, beside the cover and the clip">
+</p>
+
+<p>
+  <img src="images/lid.jpg" width="56%" alt="The cover, the clip and the two short screws above the open case">
 </p>
 
 **The cover must close without touching the battery or trapping a wire.** If it needs force, stop. Never use the screws to pull it shut.
