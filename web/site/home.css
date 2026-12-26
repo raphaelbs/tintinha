@@ -98,9 +98,21 @@ h1, .clock { transition: opacity .3s; }
 [data-sky=night] .go:not(.quiet) { color: #1f2d42; }
 .out { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px 0 0; }
 .out svg, .play svg { display: block; width: 24px; height: 24px; }
+.mute { width: 48px; min-height: 48px; padding: 12px; margin-left: auto; border-radius: 12px; }
+.mute svg { display: block; width: 24px; height: 24px; }
+.out { order: -2; }
+.mute { order: -1; }
 .play { display: flex; gap: 2px; margin-left: auto; }
+.foot:has(.mute:not([hidden])) :is(.play, .end) { margin-left: 0; }
 .play button { width: 48px; min-height: 48px; padding: 12px; border-radius: 12px; }
 .play button:disabled { opacity: .3; cursor: default; }
+
+/* What a chime sounds like, one word for each group of notes. */
+.rings { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.rings b { position: absolute; left: 0; top: 0; font: 400 clamp(34px, 4vw, 54px)/1 Tiny5, Figtree, sans-serif; color: #fff; -webkit-text-stroke: 7px #b8420c; paint-order: stroke fill; white-space: nowrap; translate: calc(var(--x, 250px) - var(--w, 100%)) calc(var(--y, 220px) - 50%); rotate: var(--tilt); animation: ring 1.24s steps(16) both; }
+.ring-0 { --tilt: -9deg; }
+.ring-1 { --tilt: 6deg; }
+.ring-2 { --tilt: -4deg; }
 
 /* Time left before the next scene, with one piece for each. */
 .time { position: absolute; inset: auto 0 0; height: 6px; display: flex; gap: 6px; }
@@ -124,6 +136,7 @@ h1, .clock { transition: opacity .3s; }
   h1 { left: 24px; top: 24px; bottom: auto; width: calc(100% - 160px); font-size: 2.1rem; }
   .foot { left: 24px; right: 24px; bottom: 24px; }
   .menu .foot { justify-content: center; }
+  .rings { --w: 50%; }
   .bubble svg { left: calc(50% - 12px); top: auto; bottom: -22px; transform: rotate(-90deg); }
   .flat { left: 50%; top: 53%; height: 56%; }
 }
@@ -152,6 +165,7 @@ h1, .clock { transition: opacity .3s; }
 @media (prefers-reduced-motion: no-preference) {
   .bubble.pop { animation: pop .22s steps(3); }
 }
+@keyframes ring { 0% { scale: .3; opacity: 0; } 12% { scale: 1.12; opacity: 1; } 22% { scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
 @keyframes pop { from { scale: .8; } }
 @media (prefers-reduced-motion: reduce) {
   .stage, .orb, .stars, h1, .clock, .flat { transition: none; }

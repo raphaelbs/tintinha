@@ -1,11 +1,12 @@
 import { t } from './i18n.js';
 import { capture, clearFrames, live } from './panel.js';
+import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id);
 const device = document.querySelector('.device');
 const storageKey = 'tintinha.settings.1';
 const down = new Map();
-let worker, storage, timer, audio, gain, audioStart = 0, sound = false, lastChime = -Infinity;
+let worker, storage, timer, lastChime = -Infinity;
 
 export function icon(el, name) {
   el.querySelector('use').setAttribute('href', 'icons.svg#' + name);
@@ -57,7 +58,7 @@ export function load(scene, epoch, onSleep) {
   down.clear();
   device.querySelectorAll('.pressed').forEach(key => key.classList.remove('pressed'));
   clearFrames();
-  stopSound();
+  sound.hush();
   device.dataset.state = 'loading';
   $('sync').textContent = '';
   const fail = err => {
@@ -79,9 +80,11 @@ export function load(scene, epoch, onSleep) {
         capture(data);
         break;
       case 'audio':
-        playSound(data.mono);
+        sound.play(data.mono);
         // Chunks of one chime arrive back to back. Explain a silent one once.
-        if (!sound && performance.now() - lastChime > 700) notice(t('The badge is chiming. Turn on sound to hear it.'));
+        if (!(sound.audible() && sound.awake()) && performance.now() - lastChime > 700) {
+          notice(t(sound.audible() ? 'The badge is chiming. Tap the page to hear it.' : 'The badge is chiming. Turn on sound to hear it.'));
+        }
         lastChime = performance.now();
         break;
       case 'keys':
@@ -119,46 +122,14 @@ export function load(scene, epoch, onSleep) {
   send({ type: 'load', scene: { ...scene, storage }, epoch });
 }
 
-// The badge writes 32 kHz stereo I²S. Both channels carry the same sample.
-// Schedule incoming chunks on the audio clock so small worker delays are inaudible.
-function playSound(mono) {
-  if (!sound || !audio || audio.state !== 'running') return;
-  const buffer = audio.createBuffer(1, mono.length, 32000);
-  const values = buffer.getChannelData(0);
-  for (let i = 0; i < values.length; i++) values[i] = mono[i] / 32768;
-  const node = audio.createBufferSource();
-  node.buffer = buffer;
-  node.connect(gain);
-  audioStart = Math.max(audio.currentTime + .025, audioStart);
-  node.start(audioStart);
-  audioStart += buffer.duration;
+function speaker() {
+  const on = sound.audible();
+  $('sound').setAttribute('aria-pressed', on);
+  $('sound').title = t(on ? 'Mute' : 'Turn sound on');
+  icon($('sound'), on ? 'sound' : 'mute');
 }
-
-function stopSound() {
-  if (!audio) return;
-  gain?.disconnect();
-  gain = audio.createGain();
-  gain.gain.value = .4;
-  gain.connect(audio.destination);
-  audioStart = 0;
-}
-
-$('sound').onclick = async () => {
-  if (!sound) {
-    try {
-      audio ||= new AudioContext();
-      await audio.resume();
-    } catch {
-      notice(t('Sound is unavailable in this browser.'));
-      return;
-    }
-  }
-  stopSound();
-  sound = !sound;
-  $('sound').setAttribute('aria-pressed', sound);
-  $('sound').title = t(sound ? 'Mute' : 'Turn sound on');
-  icon($('sound'), sound ? 'sound' : 'mute');
-};
+$('sound').onclick = () => { sound.mute(sound.audible()); speaker(); };
+speaker();
 
 export function press(key, source) {
   if (down.has(key)) return;

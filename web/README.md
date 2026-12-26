@@ -19,7 +19,7 @@ The simulator uses the [Gotinha Direta case](../docs/case/). Tap the upper orang
 
 ## Try a few minutes on the badge
 
-1. Turn on sound, choose **60×** and press **Play**. At 09:50 the ten-minute reminder should sound. The clock speeds up between RTC alarms and runs in real time while the badge is awake. Use **+1m**, **+15m** or **+1h** to jump straight to a later state. A jump can skip alerts.
+1. Choose **60×** and press **Play**. At 09:50 the ten-minute reminder should sound. The clock speeds up between RTC alarms and runs in real time while the badge is awake. Use **+1m**, **+15m** or **+1h** to jump straight to a later state. A jump can skip alerts.
 2. Choose **Overlapping calls**. Tap **Ploc** twice to finish one call early. Tintinha keeps her headphones on for the other call.
 3. Choose **Sleeping** and tap **Ploc**. Watch the calendar appear in the hammock. In **Late-night reminder**, switch off Wi-Fi in **Device** and advance five minutes to hear the cached alert.
 4. Choose **Firmware update** and tap **Ploc**. Tintinha peeks at her calendar, then asks about the new version. Tap **Ploc** again to **Install** and watch the drop fill up, or tap **Plic** first for **Not now**. The version is fictional and the badge returns to its original firmware after a mock restart. Nothing is downloaded or flashed.
@@ -49,7 +49,7 @@ Tap the clock to set the date and time. The demonstration uses the same local ci
 
 The page and a new badge start in the first of your system's languages that the badge speaks: English, Portuguese, Spanish, French, German or Chinese. The page also follows the light or dark colors of your system. Changing the language on the badge does not change the page.
 
-The demo starts with weather, animation and two reminders enabled and automatic installation off. Audio is muted until you turn it on. The [physical badge defaults](../SETUP.md) differ. Exit the menu to save badge settings in this browser. A fresh preset replaces the calendar and clears early finishes. Reloading starts the morning again. **Reset** also clears the saved settings.
+The demo starts with weather, animation and two reminders enabled and automatic installation off. Sound is on, and the browser lets it play after your first tap or key. The [physical badge defaults](../SETUP.md) differ. Exit the menu to save badge settings in this browser. A fresh preset replaces the calendar and clears early finishes. Reloading starts the morning again. **Reset** also clears the saved settings.
 
 ## What the simulator runs
 

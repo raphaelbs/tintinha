@@ -35,4 +35,4 @@ Preserve Tintinha's one-bit Quintal drawings and the 200 × 200 firmware display
 
 ## Accessibility and inclusion
 
-Support keyboard, mouse, touch and enlargement of the original display. Expose controls in text and keep sound optional.
+Support keyboard, mouse, touch and enlargement of the original display. Expose controls in text. Sound is on until someone mutes it, that choice is remembered, and every chime of the guided day also shows up as a word.

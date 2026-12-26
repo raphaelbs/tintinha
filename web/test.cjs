@@ -230,7 +230,7 @@ async function run(browser, url) {
   assert((await pixels(p)).equals(initial));
   console.log('PASS calendar peek during a sync, only the drop and the labels move, back to the same status');
 
-  await click('#sound');
+  assert.equal(await p.getAttribute('#sound', 'aria-pressed'), 'true', 'Sound is on until someone mutes it');
   await p.selectOption('#speed', '300');
   await click('#play');
   await p.waitForFunction(() => log.audio.length > 0);
@@ -242,7 +242,11 @@ async function run(browser, url) {
   assert(await p.evaluate(() => log.starts > 0));
   if (reference) assert(audio.equals(fs.readFileSync(path.join(reference, 'browser-reminder.wav')).subarray(44)));
   assert.equal(await p.evaluate(() => log.sleeps.at(-1).connections), 0);
+  const heard = await p.evaluate(() => log.starts);
   await click('#sound');
+  assert.equal(await p.getAttribute('#sound', 'aria-pressed'), 'false');
+  assert.equal(await p.evaluate(() => localStorage.getItem('tintinha.sound')), 'off');
+  assert(heard > 0);
   console.log('PASS accelerated RTC, offline reminder, 75,520 audio samples and Web Audio');
 
   await click('#agenda-tab');
@@ -820,10 +824,10 @@ async function start(browser, url) {
     await p.waitForTimeout(300);
     scenes.push({ clock: await p.textContent('#clock'), said: await said(), drawing: await paper() });
   }
-  assert.deepEqual(scenes.map(scene => scene.clock), ['09:45', '09:50', '10:05', '10:08', '14:30', '23:15']);
+  assert.deepEqual(scenes.map(scene => scene.clock), ['09:45', '09:50', '10:00', '10:08', '14:30', '23:15']);
   assert.equal(new Set(scenes.map(scene => scene.said)).size, 6);
   assert.equal(new Set(scenes.map(scene => scene.drawing.toString('base64'))).size, 6);
-  assert.equal(await buttons(), 'out,live');
+  assert.equal(await buttons(), 'out,live,sound');
   await p.click('#brand');
   await settled('menu');
   assert.deepEqual(errors, []);
@@ -855,6 +859,11 @@ async function start(browser, url) {
   assert.equal(await strip(), held, 'Pause should hold the scene');
   await m.click('#pause');
   await m.waitForFunction(() => document.querySelector('#clock').textContent === '09:50');
+  // The reminder rings by itself, in sound and in writing, until someone mutes it.
+  await m.waitForSelector('#rings b', { state: 'attached' });
+  assert.equal(await m.getAttribute('#sound', 'aria-pressed'), 'true');
+  await m.click('#sound');
+  assert.equal(await m.getAttribute('#sound', 'aria-pressed'), 'false');
   assert.deepEqual(wrong, []);
   await m.close();
   console.log('PASS start page, names and Back, live buttons, zoom, six firmware scenes, autoplay and pause');

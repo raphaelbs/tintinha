@@ -137,6 +137,7 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
     ground(flat, h * z / (distance - 20) / lens26);
     for (const pin of pins) place(pin, stack, z);
     balloon(stack);
+    rings(stack);
   }
 
   // A shadow on the ground while she stands.
@@ -172,6 +173,13 @@ export async function create({ stage, box, paper, reduce, stacked, press, releas
     pin.path.setAttribute('d', `M${tip} ${y}L${at.x} ${at.y}`);
     pin.dot.setAttribute('cx', at.x);
     pin.dot.setAttribute('cy', at.y);
+  }
+
+  // A chime pops up at the tip of the drop: left of her, or across her forehead when stacked.
+  function rings(stack) {
+    const edge = Math.min(project(-20, 44, 0).x, project(-20, 44, -9).x), { y } = project(-12, stack ? 53 : 50, 0);
+    $('rings').style.setProperty('--x', `${Math.round(stack ? w / 2 : Math.max(edge - 6, 250))}px`);
+    $('rings').style.setProperty('--y', `${Math.round(clamp(y, stack ? 150 : 205, h * .6))}px`);
   }
 
   // Beside her display, or above her when stacked.

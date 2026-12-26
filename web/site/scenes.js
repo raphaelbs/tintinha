@@ -30,7 +30,10 @@ export function scenario(name) {
       break;
     case 'reminder':
       time = '09:50';
-      tip = 'Turn on sound and advance to 09:59 to hear the one-minute reminder.';
+      tip = 'Advance to 09:59 to hear the one-minute reminder.';
+      break;
+    case 'start':
+      time = '10:00';
       break;
     case 'consecutive':
       time = '10:32';

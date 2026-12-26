@@ -1,7 +1,8 @@
 // The start page. She is the menu, tells a day in six scenes and answers to
 // her own buttons. The 3D model and the firmware are the simulator's.
 import { t } from './i18n.js';
-import { awake, key, shot } from './takes.js';
+import { awake, chime, key, shot } from './takes.js';
+import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage');
@@ -13,8 +14,8 @@ const lerp = (from, to, k) => from + (to - from) * k;
 // view: camera angles in degrees, millimeters that fit the height, camera height.
 const day = [
   { time: 585, shot: 'morning', say: 'Hi! I’m Tintinha. I help you never miss a meeting.', view: [18, 82, 75, 0], sky: 'dawn', sun: [.1, .56] },
-  { time: 590, shot: 'reminder', say: 'Psst! Your meeting starts in 10 minutes.', view: [6, 88, 48, -5], sky: 'dawn', sun: [.17, .5] },
-  { time: 605, shot: 'meeting', say: 'Your meeting has started. Anyone passing by can see that you’re busy.', view: [-16, 84, 49, -5], sky: 'noon', sun: [.26, .4] },
+  { time: 590, shot: 'reminder', ring: 'Ding-ding-ding!', say: 'Psst! Your meeting starts in 10 minutes.', view: [6, 88, 48, -5], sky: 'dawn', sun: [.17, .5] },
+  { time: 600, shot: 'start', ring: 'Ding-dang-dong!', say: 'Your meeting has started. Anyone passing by can see that you’re busy.', view: [-16, 84, 49, -5], sky: 'noon', sun: [.26, .4] },
   { time: 608, shot: 'meeting', then: 'over', say: 'Did the meeting end early? Press Ploc and I’ll show that you’re free.', view: [48, 80, 47, -12], sky: 'noon', sun: [.3, .36] },
   { time: 870, shot: 'free', say: 'You have no more meetings this afternoon. Enjoy it!', view: [14, 86, 49, -5], sky: 'dusk', sun: [.78, .5] },
   { time: 1395, shot: 'night', say: 'It’s late, so I’m going to sleep too. See you tomorrow!', view: [20, 82, 75, 0], sky: 'night' },
@@ -51,10 +52,41 @@ async function show(name) {
   wanted = name;
   try {
     const bits = await shot(name);
-    if (wanted === name) paint(bits);
+    if (wanted !== name) return false;
+    paint(bits);
+    return true;
   } catch (error) {
     console.warn(error);
   }
+}
+
+/* Sound, and the same in writing */
+// One word pops up beside her for every group of notes, also when she is muted.
+let ringing = [];
+function silence() {
+  sound.hush();
+  ringing.forEach(clearTimeout);
+  ringing = [];
+  $('rings').replaceChildren();
+}
+function ring(name, word) {
+  const mono = chime(name);
+  if (!mono?.length) return;
+  silence();
+  sound.play(mono);
+  ringing = sound.beats(mono).map((at, i) => setTimeout(() => {
+    const note = document.createElement('b');
+    note.textContent = t(word);
+    note.className = 'ring-' + i % 3;
+    $('rings').append(note);
+    note.onanimationend = () => note.remove();
+  }, at * 1000));
+}
+function speaker() {
+  const on = sound.audible();
+  $('sound').setAttribute('aria-pressed', on);
+  $('sound').title = t(on ? 'Mute' : 'Turn sound on');
+  $('sound').querySelector('use').setAttribute('href', 'icons.svg#' + (on ? 'sound' : 'mute'));
 }
 
 /* Balloon, clock and sky */
@@ -139,7 +171,7 @@ new ResizeObserver(() => { orbs(); body?.touch(); }).observe(stage);
 
 /* Controls */
 function controls(...ids) {
-  for (const id of ['out', 'go', 'live', 'print', 'play']) $(id).hidden = !ids.includes(id);
+  for (const id of ['out', 'go', 'live', 'print', 'sound', 'play']) $(id).hidden = !ids.includes(id);
   $('live').className = 'go quiet';
 }
 function icon(on) {
@@ -169,6 +201,7 @@ function leave(next) {
   stage.dataset.mode = next;
   stage.classList.toggle('menu', next === 'menu');
   clearTimeout(timer);
+  silence();
   playing = undefined;
   running = false;
   $('hello').hidden = next !== 'menu';
@@ -229,12 +262,13 @@ function story(play) {
   leave('day');
   running = play && !end;
   elapsed = 0;
-  controls('out', end ? 'live' : 'play');
+  controls('out', 'sound', end ? 'live' : 'play');
   if (end) $('live').className = 'go end';
   $('back').disabled = !step;
   icon(running);
   progress(day.length, step, end ? 1 : 0);
-  show(scene.shot);
+  const now = step;
+  show(scene.shot).then(shown => { if (shown && scene.ring && mode === 'day' && step === now) ring(scene.shot, scene.ring); });
   speak(scene.say);
   clockTo(scene.time);
   setSky(scene.sky, scene.sun);
@@ -269,7 +303,7 @@ function release(source) {
 }
 function play() {
   leave('live');
-  controls('out');
+  controls('out', 'sound');
   wanted = undefined;
   setSky('dawn', [.1, .5]);
   clockTo(585);
@@ -279,6 +313,7 @@ function play() {
   const badge = awake({
     // She may still be drawing after you leave.
     frame: bits => { if (mode === 'live') paint(bits); },
+    audio: mono => { if (mode === 'live') sound.play(mono); },
     keys: data => {
       for (const name of ['boot', 'power']) body.job(name, t(data[name][0]));
     },
@@ -290,6 +325,8 @@ function play() {
 
 $('go').onclick = async () => { if (await ready) { step = 0; story(!reduce.matches); } };
 $('live').onclick = async () => { if (await ready) play(); else location.href = 'simulator.html'; };
+$('sound').onclick = () => { sound.mute(sound.audible()); speaker(); };
+speaker();
 $('out').onclick = $('brand').onclick = home;
 $('next').onclick = () => { step++; story(running); };
 $('back').onclick = () => { step--; story(running); };
