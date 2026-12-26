@@ -52,7 +52,7 @@ struct WebServer {
     return reply.count(key) ? String(reply.at(key)) : String();
   }
   void send(int status, const char *, String body) {
-    if (opened || status != 200) sim::board.submitStatus = status;
+    if (opened || status != 200) sim::board.submitStatus = status, sim::board.answer = body;
     else sim::board.form = body;
   }
   void sendHeader(const char *name, String value, bool) {

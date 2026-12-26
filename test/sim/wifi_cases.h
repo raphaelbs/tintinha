@@ -15,6 +15,13 @@ static void lose(uint32_t at = start - 1150) {
   joining = "";
 }
 
+// A page has no internet, so it brings its own picture and asks for nothing else.
+static void savePage(const std::string &name, const String &html) {
+  assert(html.find("<html lang=") != String::npos && html.find("src=\"data:image/bmp;base64,Qk") != String::npos);
+  assert(html.find("src=http") == String::npos && html.find("<link") == String::npos && html.length() < 16000);
+  if (output) std::ofstream(std::string(output) + "/" + name + ".html") << html;
+}
+
 static void hint() {
   lose();
   const auto offline = board.panel;
@@ -70,8 +77,9 @@ static void phone() {
   assert(form.find("value=\"Neighbor &lt;2&gt;\" checked") != String::npos && form.find("id=o value=\"\">") != String::npos);
   assert(form.find("id=r1") != String::npos && form.find("id=r3") == String::npos);  // no duplicates or blanks
   assert(form.find("wrong password") == String::npos);
+  assert(board.answer.find("<b>Neighbor &lt;2&gt;</b>") != String::npos);
   capture("wifi-failed", board.frames.at(4));
-  if (output) std::ofstream(std::string(output) + "/wifi-form.html") << form;
+  savePage("wifi-form", form);
   puts("PASS  phone joins, sees no page, leaves, mistypes the password, tries again and the calendar syncs");
 }
 
@@ -137,6 +145,8 @@ static void firstSetup() {
   board.replies = {{{"s", "Home"}, {"p", ""}}};  // a password is missing
   wake(start - 1100, ploc, {{ploc, 0}, {ploc, 20000}});
   assert(board.submitStatus == 400 && joining.empty() && board.panel == empty);
+  assert(board.answer.find("href=/>") != String::npos);  // the way back to the form
+  savePage("wifi-check", board.answer);
   assert(board.form.find("<details open>") != String::npos);
   board.replies = {{{"s", "Home"}, {"p", "password"}, {"c", "https://script.google.com/x?t=1"}}};
   wake(start - 1050, ploc, {{ploc, 0}});
@@ -167,6 +177,8 @@ static void languages() {
     board.phoneOpens = 1000;
     board.replies = {{{"s", "Neighbor"}, {"p", "wrong password"}}};
     wake(start - 1000, ploc, {{ploc, 0}, {plic, 14000}, {ploc, 15000}});
+    savePage("wifi-page" + suffix, board.form);
+    savePage("wifi-sent" + suffix, board.answer);
     capture("wifi-failed" + suffix, board.frames.at(4));
     Buttons b;
     b.back();

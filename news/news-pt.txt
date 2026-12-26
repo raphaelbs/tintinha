@@ -1,5 +1,6 @@
 1.18.0
 Toques novos do passarinho Rabisco
+Nova página de Wi-Fi no celular
 1.17.0
 Teste a tela em vídeo
 1.16.0

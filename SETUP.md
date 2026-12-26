@@ -313,7 +313,7 @@ pio run
 bash test/simulate.sh .pio/screens
 ```
 
-Use `bash test/simulate.sh .pio/screens-en en` for English captures like the ones in the README. The simulator runs the wake, menu, drawing, weather and audio code with simulated peripherals, a fictional calendar and local HTTP fixtures. The optional output directory receives 200 × 200 PBM screens, intermediate poses and mono WAV recordings from the firmware's 32 kHz audio output.
+Use `bash test/simulate.sh .pio/screens-en en` for English captures like the ones in the README. The simulator runs the wake, menu, drawing, weather and audio code with simulated peripherals, a fictional calendar and local HTTP fixtures. The optional output directory receives 200 × 200 PBM screens, intermediate poses and mono WAV recordings from the firmware's 32 kHz audio output. `wifi-*.html` and `city-page.html` are the pages the badge serves to a phone.
 
 The [agenda tests](test/sim/agenda_cases.h) check the four-hour boundary, 15-minute blocks, local midnight, sync history and inactive hours. To recreate the README time lapses and screenshots, use Node.js 18 or newer and the English captures. The image packages are optional and stay under `.pio`. The renderer decodes each GIF and compares every frame with the capture. It writes to `.pio/preview` below. Omit that last argument to refresh `docs/` in place.
 

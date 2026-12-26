@@ -39,7 +39,7 @@ struct Device : PanelLog {
   uint32_t phoneJoins = 0, phoneLeaves = 0, phoneOpens = 1;  // ms after the hotspot starts, 0 = never
   std::vector<std::string> nearby;  // visible networks, strongest first
   std::vector<std::map<std::string, std::string>> replies;  // the form it sends each time: s, t, p and c
-  String form;
+  String form, answer;  // the page it opens and the one it gets after sending the form
   int submitStatus = 0;
   std::vector<String> weatherRequests;
   // The question about sharing reports is already answered with a no.

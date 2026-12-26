@@ -1,5 +1,6 @@
 1.18.0
 New ringtones from Rabisco the bird
+New Wi-Fi page on your phone
 1.17.0
 Test the screen on video
 1.16.0

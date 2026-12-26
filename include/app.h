@@ -265,6 +265,14 @@ void plocMenu(Str label);  // the selected drop bursts, before the screen it ope
 void drawLines(const char *title, const char *const *lines, int n, bool full);
 void drawQrScreen(const char *title, const char *qrText, const char *const *lines, int n, bool full);
 
+// Tintinha on the phone setup page: one of her drawings, 1 = ink, rows padded to a byte.
+enum class PhoneScene : uint8_t { Wifi, City, Trouble, Thanks };
+struct Drawing {
+  const uint8_t *bits;
+  int width, height;
+};
+Drawing phoneDrawing(PhoneScene scene);
+
 // Battery reading in the upper-right corner (-1 = USB, no battery).
 extern int uiBattPct;
 extern bool uiCharging;  // USB connected to a computer (charging)

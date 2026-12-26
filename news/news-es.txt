@@ -1,5 +1,6 @@
 1.18.0
 Tonos nuevos del pajarito Rabisco
+Nueva página de Wi-Fi en el móvil
 1.17.0
 Prueba la pantalla en vídeo
 1.16.0

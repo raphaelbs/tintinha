@@ -87,8 +87,9 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(PICK_CITY,     "Choose a city", "Escolha a cidade", "Elige la ciudad", "Choisir une ville", "Stadt wählen", "选择城市") \
   X(NO_CITY,       "City not found", "Cidade não encontrada", "Ciudad no encontrada", "Ville introuvable", "Ort nicht gefunden", "未找到城市") \
   X(SEARCH,        "Search", "Buscar", "Buscar", "Rechercher", "Suchen", "搜索") \
+  X(CITY_ASK,      "What city am I in?", "Em que cidade eu estou?", "¿En qué ciudad estoy?", "Je suis dans quelle ville ?", "In welcher Stadt bin ich?", "我在哪个城市？") \
   X(CITY_HINT,     "Enter a city, optionally followed by a comma and state. Pick the match on your badge.", "Digite a cidade. Se quiser, acrescente uma vírgula e o estado. Escolha o resultado no crachá.", "Escribe la ciudad y, si quieres, una coma y la región. Elige el resultado en la pantalla.", "Saisissez la ville, éventuellement suivie d’une virgule et de la région. Choisissez sur le badge.", "Stadt und optional nach einem Komma das Bundesland eingeben. Auf dem Badge auswählen.", "输入城市名，也可加上逗号和省名。在徽章上选择结果。") \
-  X(CITY_SENT,     "Choose a match on your badge. You can reconnect to your usual Wi-Fi.", "Escolha a cidade no crachá. Já pode voltar o celular para o seu Wi-Fi.", "Elige la ciudad en la pantalla. Ya puedes volver a tu Wi-Fi.", "Choisissez la ville sur le badge. Vous pouvez vous reconnecter à votre Wi-Fi.", "Stadt auf dem Badge auswählen. Du kannst wieder ins normale WLAN wechseln.", "请在徽章上选择城市。手机可以重新连接原来的 Wi-Fi。") \
+  X(CITY_SENT,     "Pick your city on my screen.", "Escolha a cidade na minha tela.", "Elige la ciudad en mi pantalla.", "Choisis la ville sur mon écran.", "Wähle die Stadt auf meinem Display.", "请在我的屏幕上选择城市。") \
   X(WX_SOURCE,     "IP location", "Cidade pelo IP", "Ciudad por IP", "Ville par IP", "Ort über IP", "IP 定位") \
   X(WX_CLEAR,      "Clear", "Céu limpo", "Despejado", "Dégagé", "Klar", "晴") \
   X(WX_PARTLY,     "Partly cloudy", "Poucas nuvens", "Pocas nubes", "Éclaircies", "Heiter", "少云") \
@@ -224,7 +225,7 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(TRY_AGAIN,     "Try again", "Tentar de novo", "Reintentar", "Réessayer", "Nochmal", "重试") \
   X(KEEP_NET,      "Keep it saved", "Manter salva", "Dejar guardada", "Garder ce réseau", "Behalten", "仍然保留") \
   /* Wi-Fi setup: page on the phone */ \
-  X(W_TITLE,       "Choose your Wi-Fi", "Escolha o seu Wi-Fi", "Elige tu Wi-Fi", "Choisis ton Wi-Fi", "Wähle dein WLAN", "选择你的 Wi-Fi") \
+  X(W_TITLE,       "Which <nobr>Wi-Fi</nobr> should I use?", "Qual <nobr>Wi-Fi</nobr> eu uso?", "¿Qué <nobr>Wi-Fi</nobr> uso?", "Quel <nobr>Wi-Fi</nobr> j’utilise ?", "Welches WLAN soll ich nehmen?", "我该用<nobr>哪个 Wi-Fi</nobr>？") \
   X(W_NETWORK,     "Network", "Rede", "Red", "Réseau", "Netzwerk", "网络") \
   X(W_NAME,        "Network name", "Nome da rede", "Nombre de la red", "Nom du réseau", "Name des Netzwerks", "网络名称") \
   X(W_OTHER,       "Another network", "Outra rede", "Otra red", "Autre réseau", "Anderes Netzwerk", "其他网络") \
@@ -242,8 +243,8 @@ enum Lang : uint8_t { LANG_EN, LANG_PT, LANG_ES, LANG_FR, LANG_DE, LANG_ZH, LANG
   X(W_CHECK_LINK,  "Check the calendar link", "Confira o link da agenda", "Revisa el enlace del calendario", "Vérifie le lien de l'agenda", "Kalenderlink prüfen", "请检查日历链接") \
   X(W_LINK_START,  "It should start with https://script.google.com.", "Ele deve começar com https://script.google.com.", "Debe empezar por https://script.google.com.", "Il doit commencer par https://script.google.com.", "Er muss mit https://script.google.com beginnen.", "链接应以 https://script.google.com 开头。") \
   X(W_BACK,        "Back", "Voltar", "Volver", "Retour", "Zurück", "返回") \
-  X(W_SAVED,       "Saved", "Salvo", "Guardado", "Enregistré", "Gespeichert", "已保存") \
-  X(W_TESTING,     "The badge is now testing <b>%s</b>. Look at its screen. You can reconnect your phone to your usual Wi-Fi.", "O crachá está testando <b>%s</b>. Olhe a tela dele. Você já pode voltar o celular para o seu Wi-Fi de sempre.", "El distintivo está probando <b>%s</b>. Mira su pantalla. Ya puedes volver a conectar el móvil a tu Wi-Fi habitual.", "Le badge teste maintenant <b>%s</b>. Regarde son écran. Tu peux reconnecter ton téléphone à ton Wi-Fi habituel.", "Das Badge testet jetzt <b>%s</b>. Schau auf sein Display. Du kannst dein Handy wieder mit deinem WLAN verbinden.", "徽章正在测试 <b>%s</b>，请查看它的屏幕。手机可以重新连接平常的 Wi-Fi 了。")
+  X(W_RECONNECT,   "You can reconnect your phone to your usual Wi-Fi.", "Você já pode voltar o celular para o seu Wi-Fi de sempre.", "Ya puedes volver a conectar el móvil a tu Wi-Fi habitual.", "Tu peux reconnecter ton téléphone à ton Wi-Fi habituel.", "Du kannst dein Handy wieder mit deinem WLAN verbinden.", "手机可以重新连接平常的 Wi-Fi 了。") \
+  X(W_TESTING,     "Saved! I’m testing <b>%s</b>. Look at my screen.", "Salvo! Estou testando <b>%s</b>. Olhe a minha tela.", "¡Guardado! Estoy probando <b>%s</b>. Mira mi pantalla.", "Enregistré ! Je teste <b>%s</b>. Regarde mon écran.", "Gespeichert! Ich teste <b>%s</b>. Schau auf mein Display.", "已保存！我正在测试 <b>%s</b>，请看我的屏幕。")
 // clang-format on
 
 enum Str : uint16_t {

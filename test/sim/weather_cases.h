@@ -113,6 +113,7 @@ static void locations() {
   wake(start - 1000, plic, b.presses);
   assert(!board.hotspot && board.submitStatus == 200 && board.form.find("name=q") != String::npos);
   assert(board.form.find("name=p") == String::npos && board.form.find("name=c") == String::npos);
+  if (output) std::ofstream(std::string(output) + "/city-page.html") << board.form;
   assert(board.weatherRequests.size() == 4);
   const String query = "?name=S%C3%A3o%20Paulo%2C%20SP&count=5&format=json&language=";
   assert(board.weatherRequests[2].find(query + (sampleLanguage == LANG_EN ? "en" : "pt")) != String::npos);

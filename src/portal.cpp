@@ -59,25 +59,90 @@ static String htmlEscape(const String &s) {
   return o;
 }
 
-static const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>Tintinha</title>
-<style>body{font:17px system-ui,sans-serif;max-width:420px;margin:24px auto;padding:0 16px;color:#111;background:#fff}
-h1{font-size:22px}label,summary{display:block;margin:16px 0 6px;font-weight:600}
-input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border:1px solid #888;border-radius:8px}
-button{margin-top:22px;width:100%;padding:14px;font-size:17px;border:0;border-radius:8px;background:#111;color:#fff}
-summary{display:list-item;cursor:pointer}small{color:#555;font-weight:400}.e{padding:12px;border-radius:8px;background:#fde8e8}
+// One request brings the whole page: the phone has no internet, and a login
+// sheet may block scripts and storage. The look follows web/site/theme.css. The
+// pixel corners are shadows on four sides, so a focus ring is never cut off.
+static const char PAGE_HEAD[] PROGMEM = R"HTML(><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Tintinha</title>
+<style>:root{--i:#1c2733;--m:#576776;--p:#fff;--s:#e3effa;--g:#bfd3e6;--l:#dfe5ea;--b:#275fa7}
+body{margin:0;font:17px/1.4 system-ui,sans-serif;color:var(--i);background:var(--p)}
+header{background:var(--s) radial-gradient(var(--g) 1px,transparent 1.3px) 0 0/18px 18px}
+header>div,main{display:flex;max-width:460px;margin:auto;padding:20px 16px 0;box-sizing:border-box}
+header>div{gap:20px;align-items:flex-end;justify-content:space-between}main{display:block;padding:8px 16px 32px}
+.a{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column}
+.w{width:104px;height:24px;stroke:var(--i);margin-bottom:auto}
+.b{position:relative;margin:24px 4px;padding:10px 12px;color:#1c2733;background:#fff;box-shadow:0 -4px #1c2733,0 4px #1c2733,-4px 0 #1c2733,4px 0 #1c2733;overflow-wrap:anywhere}
+.b svg{position:absolute;right:-24px;bottom:16px;width:24px;height:28px;fill:#fff}
+h1{margin:0;font-size:21px;line-height:1.2;text-wrap:balance;-webkit-hyphens:auto;hyphens:auto}h1 b{color:#b8420c;-webkit-hyphens:none;hyphens:none}.e{margin:4px 0 0;font-size:16px;line-height:1.3}
+img{display:block;width:46%;max-width:177px;height:auto;image-rendering:pixelated;mix-blend-mode:multiply}
+.k>div{flex-direction:column;align-items:center;gap:0;min-height:68vh}.k .a{align-items:center}
+.k img{width:236px;max-width:100%}.k .b{padding:12px 16px}.k .b svg{right:50%;bottom:-27px;margin-right:-12px;transform:rotate(90deg)}
+label,summary{display:block;margin:20px 0 8px;font-weight:650}
+input{font:inherit;color:inherit;background:var(--p);width:calc(100% - 6px);box-sizing:border-box;margin:3px;padding:12px;border:0;border-radius:0;box-shadow:0 -3px var(--m),0 3px var(--m),-3px 0 var(--m),3px 0 var(--m);-webkit-appearance:none;appearance:none}
+::placeholder{color:var(--m);opacity:1}:focus-visible{outline:3px solid var(--b);outline-offset:5px}
+button,.r{display:block;box-sizing:border-box;width:calc(100% - 8px);margin:28px 4px 20px;padding:14px;font:650 18px/1.3 system-ui,sans-serif;text-align:center;text-decoration:none;color:#1c2733;background:#ff783b;border:0;border-radius:0;box-shadow:0 -4px #ff783b,0 4px #ff783b,-4px 0 #ff783b,4px 0 #ff783b}
 .n input[type=radio]{position:absolute;opacity:0;width:0;padding:0}
-.n label{margin:0;padding:13px 12px;border:1px solid #ccc;border-bottom-width:0;font-weight:400;overflow-wrap:anywhere}
-.n label:first-of-type{border-radius:8px 8px 0 0}.n label:last-of-type{border-bottom-width:1px;border-radius:0 0 8px 8px}
-.n :checked+label{background:#111;color:#fff}.n :focus-visible+label{outline:3px solid #48f;outline-offset:-3px}
-#t{display:none;margin-top:8px}#o:checked~#t{display:block}
-.c{display:flex;align-items:center;gap:8px;font-weight:400}.c input{width:20px;height:20px;margin:0}</style></head><body>)HTML";
+.n label{margin:0;padding:14px 12px 14px 48px;border-bottom:2px solid var(--l);font-weight:500;overflow-wrap:anywhere;background:no-repeat 16px 14px/18px 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges' fill='%23718eaa' fill-rule='evenodd'%3E%3Cpath d='M4 0h1v2h1v2h1v1h1v1h1v3H8v1H7v1H2v-1H1V9H0V6h1V5h1V4h1V2h1zM4 3h1v1h1v1h1v1h1v3H7v1H2V9H1V6h1V5h1V4h1z'/%3E%3C/svg%3E")}
+.n :checked+label{font-weight:650;background-color:var(--s);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges' fill='%23ff783b'%3E%3Cpath d='M4 0h1v2h1v2h1v1h1v1h1v3H8v1H7v1H2v-1H1V9H0V6h1V5h1V4h1V2h1z'/%3E%3C/svg%3E")}
+.n :focus-visible+label{outline:3px solid var(--b);outline-offset:-3px}
+#t{display:none;margin:14px 3px 6px}#o:checked~#t{display:block}
+.c{display:flex;align-items:center;gap:12px;margin:8px 0 0;padding:10px 0;font-weight:500}.c input{width:22px;height:22px;margin:0;padding:0;box-shadow:none;-webkit-appearance:auto;appearance:auto;accent-color:var(--b)}
+summary{display:list-item;margin:8px 0 0;padding:10px 0;cursor:pointer}small{color:var(--m);font-size:15px;font-weight:400}input+small{display:block;margin-top:10px}
+@media(prefers-color-scheme:dark){:root{--i:#e8eef3;--m:#a5b4c1;--p:#131a21;--s:#2f4357;--g:#4b667f;--l:#283540;--b:#8bb8f2}img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
+@media(max-width:359px){header>div{gap:18px}.b{padding:10px}h1{font-size:18px}header:not(.k) img{width:42%}}</style></head><body>)HTML";
+
+// Her drawing goes in the page as a one-bit BMP, the badge's own format plus a
+// header. Phones read it and it costs no flash. Rows run upward, in 4-byte steps.
+static void addDrawing(String &p, const Drawing &art) {
+  const int bytes = (art.width + 7) / 8, row = (bytes + 3) & ~3;
+  const uint16_t size = 62 + row * art.height;
+  const uint8_t header[62] = {'B', 'M', uint8_t(size), uint8_t(size >> 8), 0, 0, 0, 0, 0, 0, 62, 0, 0, 0,
+                              40, 0, 0, 0, uint8_t(art.width), 0, 0, 0, uint8_t(art.height), 0, 0, 0, 1, 0, 1, 0,
+                              0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                              0xff, 0xff, 0xff, 0, 0x33, 0x27, 0x1c, 0};  // paper, ink (blue first)
+  auto at = [&](int i) -> uint8_t {
+    if (i < 62) return header[i];
+    if (i >= size) return 0;
+    const int x = (i - 62) % row, y = art.height - 1 - (i - 62) / row;
+    return x < bytes ? art.bits[y * bytes + x] : 0;
+  };
+  p += "<img alt=\"\" src=\"data:image/bmp;base64,";
+  static const char digits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  for (int i = 0; i < size; i += 3) {
+    const uint32_t group = at(i) << 16 | at(i + 1) << 8 | at(i + 2);
+    for (int shift = 18, n = 0; n < 4; n++, shift -= 6) p += i + n > size ? '=' : digits[group >> shift & 63];
+  }
+  p += "\">";
+}
+
+// She says the first words of every page. A page with nothing to fill in shows her larger.
+static String pageTop(PhoneScene scene, const String &words, bool large) {
+  static const char *const codes[] = {"en", "pt-BR", "es", "fr", "de", "zh-CN"};
+  static_assert(sizeof codes / sizeof codes[0] == LANG_COUNT);
+  String p;
+  p.reserve(10000);
+  p += "<!doctype html><html lang=";
+  p += codes[cfg.lang < LANG_COUNT ? cfg.lang : 0];
+  p += FPSTR(PAGE_HEAD);
+  p += large ? "<header class=k>" : "<header>";
+  p += "<div><div class=a><svg class=w viewBox=\"0 0 26 6\" shape-rendering=crispEdges role=img aria-label=Tintinha>"
+       "<path d=\"M0 1.5h3M1.5 2v4M4.5 0v1m0 1v4M6.5 6V2m.5.5h1m.5.5v3M10.5 1v4m.5-2.5h1m-1 3h1M13.5 0v1m0 1v4M15.5 6V2"
+       "m.5.5h1m.5.5v3M19.5 1v5m.5-3.5h1m.5.5v3M23.5 3v2m.5-2.5h1m0 3h-1m1.5.5V2\"/></svg><div class=b>";
+  p += words;
+  p += "<svg viewBox=\"0 0 6 7\" shape-rendering=crispEdges aria-hidden=true><path fill=#1c2733 d=\"M6 3H5V2H3V1H1V0H0v7h1V6h2"
+       "V5h2V4h1z\"/><path d=\"M5 3H3V2H1V1H0v5h1V5h2V4h2z\"/></svg></div></div>";
+  addDrawing(p, phoneDrawing(scene));
+  p += "</div></header><main>";
+  return p;
+}
+
+static String heading(const char *words) { return "<h1>" + String(words) + "</h1>"; }
 
 // No script is needed to pick a network: phones may block it on a login sheet.
 static String formPage(const std::vector<Nearby> &nearby, const String &chosen, const String &problem) {
-  String p = FPSTR(PAGE_HEAD);
-  p += "<h1>" + String(tr(S_W_TITLE)) + "</h1>";
-  if (problem.length()) p += "<p class=e>" + htmlEscape(problem) + "</p>";
+  String p = problem.length()
+                 ? pageTop(PhoneScene::Trouble, heading(tr(S_NO_JOIN)) + "<p class=e>" + htmlEscape(problem) + "</p>", false)
+                 : pageTop(PhoneScene::Wifi, heading(tr(S_W_TITLE)), false);
   p += "<form method=post action=/save><div class=n>";
   int listed = 0;
   bool checked = false;
@@ -90,30 +155,38 @@ static String formPage(const std::vector<Nearby> &nearby, const String &chosen, 
   }
   const bool other = !listed || (chosen.length() && !checked);
   p += "<input type=radio name=s required id=o value=\"\"" + String(other ? " checked" : "") + "><label for=o>" +
-       tr(S_W_OTHER) + "</label><input id=t name=t maxlength=32 autocomplete=off autocapitalize=off placeholder=\"" +
-       tr(S_W_NAME) + "\" value=\"" + (other ? htmlEscape(chosen) : String()) + "\"></div><label for=p>" +
-       tr(S_W_PASSWORD) + "</label><input id=p name=p type=password maxlength=63 autocomplete=off autocapitalize=off "
-       "placeholder=\"" + tr(S_W_OPEN_NET) + "\"><label class=c><input type=checkbox "
+       tr(S_W_OTHER) + "</label><input id=t name=t maxlength=32 autocomplete=off autocapitalize=off aria-label=\"" +
+       tr(S_W_NAME) + "\" placeholder=\"" + tr(S_W_NAME) + "\" value=\"" + (other ? htmlEscape(chosen) : String()) +
+       "\"></div><label for=p>" + tr(S_W_PASSWORD) + "</label><input id=p name=p type=password maxlength=63 "
+       "autocomplete=off autocapitalize=off placeholder=\"" + tr(S_W_OPEN_NET) + "\"><label class=c><input type=checkbox "
        "onclick=\"document.getElementById('p').type=this.checked?'text':'password'\">" + tr(S_W_SHOW) +
-       "</label><details" + (calendarUrl() ? "" : " open") + "><summary>" + tr(S_W_CAL_LINK) + " <small>" +
-       tr(S_W_OPTIONAL) + "</small></summary><input name=c type=url placeholder=\"" + tr(S_W_KEEP_LINK) + "\"><small>" +
-       tr(S_W_LINK_HINT) + "</small></details><button>" + tr(S_W_CONNECT) + "</button></form><p><small>" +
-       tr(S_W_FOOTER) + "</small></p></body></html>";
-  return p;
-}
-
-static String messagePage(const char *title, const String &text) {
-  String p = FPSTR(PAGE_HEAD);
-  p += "<h1>" + String(title) + "</h1><p>" + text + "</p></body></html>";
+       "</label><noscript><style>.c{display:none}</style></noscript><details" + (calendarUrl() ? "" : " open") +
+       "><summary>" + tr(S_W_CAL_LINK) + " <small>" + tr(S_W_OPTIONAL) + "</small></summary><input name=c type=url aria-label=\"" +
+       tr(S_W_CAL_LINK) + "\" placeholder=\"" + tr(S_W_KEEP_LINK) + "\"><small>" + tr(S_W_LINK_HINT) +
+       "</small></details><button>" + tr(S_W_CONNECT) + "</button></form><small>" + tr(S_W_FOOTER) +
+       "</small></main></body></html>";
   return p;
 }
 
 static String cityPage() {
-  String p = FPSTR(PAGE_HEAD);
-  p += "<h1>" + String(tr(S_CORRECT_CITY)) + "</h1><p>" + tr(S_CITY_HINT) +
-       "</p><form method=post action=/save><label for=q>" + tr(S_CITY) +
-       "</label><input id=q name=q required minlength=2 maxlength=80 autocomplete=address-level2>"
-       "<button>" + tr(S_SEARCH) + "</button></form><p><small>Open-Meteo · GeoNames</small></p></body></html>";
+  String p = pageTop(PhoneScene::City, heading(tr(S_CITY_ASK)), false);
+  p += "<form method=post action=/save><label for=q>" + String(tr(S_CITY)) +
+       "</label><input id=q name=q required minlength=2 maxlength=80 autocomplete=address-level2 aria-describedby=h>"
+       "<small id=h>" + tr(S_CITY_HINT) + "</small><button>" + tr(S_SEARCH) +
+       "</button></form><small>Open-Meteo · GeoNames</small></main></body></html>";
+  return p;
+}
+
+static String checkPage(PhoneScene scene, Str title, Str text) {
+  String p = pageTop(scene, heading(tr(title)) + "<p class=e>" + tr(text) + "</p>", true);
+  p += "<a class=r href=/>" + String(tr(S_W_BACK)) + "</a></main></body></html>";
+  return p;
+}
+
+// The hotspot closes after this one. The result appears on the badge.
+static String sentPage(const char *words) {
+  String p = pageTop(PhoneScene::Thanks, heading(words), true);
+  p += "<p>" + String(tr(S_W_RECONNECT)) + "</p></main></body></html>";
   return p;
 }
 
@@ -228,12 +301,11 @@ static SetupResult setupFromPhone(String *cityQuery, SetupStart start) {
       String query = server.arg("q");
       query.trim();
       if (query.length() < 2 || query.length() > 80) {
-        server.page(400, messagePage(tr(S_W_CHECK), String(tr(S_CITY_HINT)) +
-                    " <a href=/>" + tr(S_W_BACK) + "</a>"));
+        server.page(400, checkPage(PhoneScene::City, S_W_CHECK, S_CITY_HINT));
         return;
       }
       *cityQuery = query;
-      server.page(200, messagePage(tr(S_CITY), tr(S_CITY_SENT)));
+      server.page(200, sentPage(tr(S_CITY_SENT)));
       saved = true;
       return;
     }
@@ -245,11 +317,11 @@ static SetupResult setupFromPhone(String *cityQuery, SetupStart start) {
     const bool open = ap != nearby.end() && ap->open;
     if (!p.length() && !open && known >= 0) p = netAt(known).pass;  // only the link changed
     if (s.length() < 1 || s.length() > 32 || (p.length() ? p.length() < 8 || p.length() > 63 : !open && ap != nearby.end())) {
-      server.page(400, messagePage(tr(S_W_CHECK), String(tr(S_W_CHECK_TEXT)) + " <a href=/>" + tr(S_W_BACK) + "</a>"));
+      server.page(400, checkPage(PhoneScene::Trouble, S_W_CHECK, S_W_CHECK_TEXT));
       return;
     }
     if (c.length() && !c.startsWith("https://script.google")) {
-      server.page(400, messagePage(tr(S_W_CHECK_LINK), String(tr(S_W_LINK_START)) + " <a href=/>" + tr(S_W_BACK) + "</a>"));
+      server.page(400, checkPage(PhoneScene::Trouble, S_W_CHECK_LINK, S_W_LINK_START));
       return;
     }
     newSsid = s;
@@ -257,7 +329,7 @@ static SetupResult setupFromPhone(String *cityQuery, SetupStart start) {
     if (c.length()) setCalendarUrl(c.c_str());
     char msg[400];
     snprintf(msg, sizeof msg, tr(S_W_TESTING), htmlEscape(s).c_str());
-    server.page(200, messagePage(tr(S_W_SAVED), msg));
+    server.page(200, sentPage(msg));
     saved = true;
   });
   server.onNotFound([&] {  // captive-portal probes (Android, iOS, Windows) land here

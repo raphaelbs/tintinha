@@ -1023,3 +1023,10 @@ void drawUpdateFailed() {
 
 #include "paneltest.h"
 #include "paneltour.h"
+
+Drawing phoneDrawing(PhoneScene scene) {
+  const quintal::Sprite &art = scene == PhoneScene::Wifi ? quintal::idle
+                             : scene == PhoneScene::City ? quintal::afternoon_unknown
+                             : scene == PhoneScene::Trouble ? quintal::sick : quintal::happy;
+  return {art.bits, art.width, art.height};
+}
